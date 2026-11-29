@@ -17,7 +17,6 @@ use super::Ctx;
 use super::fetch::SecExt;
 use crate::log::Fatal;
 use crate::model::{Entry, Section, SectionState, Value};
-use crate::quirks::Quirk;
 use perl_compat::perl_truthy;
 use serde_json::{Map, Value as J};
 
@@ -201,9 +200,9 @@ fn del_field(st: &mut SectionState, sh: &mut SharedLists, key: &str, f: &str) {
 }
 
 /// `$dst->set_datafield($df, $src->get_field($sf))`: the value is copied
-/// by reference (lists and name lists are shared, BB-026/B21).
+/// by reference (lists are shared, B21); name lists are copied (BB-026,
+/// fixed in biber 2.23).
 fn copy_field(
-    ctx: &Ctx,
     st: &mut SectionState,
     sh: &mut SharedLists,
     src: &str,
@@ -219,7 +218,7 @@ fn copy_field(
         _ => (e.derivedfields.get(sf).cloned().flatten(), false),
     };
     let val = match val {
-        Some(Value::Names(id)) if !ctx.cfg.quirks.on(Quirk::SharedNamelists) => {
+        Some(Value::Names(id)) => {
             Some(Value::Names(shared::clone_names(&mut st.section.names, id)))
         }
         v => v,

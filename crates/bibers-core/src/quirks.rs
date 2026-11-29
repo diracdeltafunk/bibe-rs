@@ -40,6 +40,7 @@ pub const RETIRED: &[&str] = &[
     "tool-comments-last-file",
     "tool-drops-preambles",
     "unicode-output-nul-check",
+    "shared-namelists",
 ];
 
 /// A reproduced biber bug.
@@ -56,9 +57,6 @@ pub enum Quirk {
     /// label part on the same field (other nameparts, name template or
     /// visibility) reuses the first one's cache.
     LabelcacheFieldKey,
-    /// BB-026 (`shared-namelists`): inherited/XDATA name lists are shared
-    /// with the parent (one name-list id), so per-list state is shared.
-    SharedNamelists,
     /// BB-050 (`bltxml-eprint-attrs`): a misplaced parenthesis makes the
     /// biblatexml `eprint` `type`/`class` attributes ignored.
     BltxmlEprintAttrs,
@@ -120,7 +118,6 @@ impl Quirk {
         Quirk::EntryScopedOptionsIgnored,
         Quirk::SortColumnType,
         Quirk::LabelcacheFieldKey,
-        Quirk::SharedNamelists,
         Quirk::BltxmlEprintAttrs,
         Quirk::BltxmlUriEscape,
         Quirk::BltxmlRelatedoptions,
@@ -142,7 +139,6 @@ impl Quirk {
             Quirk::EntryScopedOptionsIgnored => "entry-scoped-options-ignored",
             Quirk::SortColumnType => "sort-column-type",
             Quirk::LabelcacheFieldKey => "labelcache-field-key",
-            Quirk::SharedNamelists => "shared-namelists",
             Quirk::BltxmlEprintAttrs => "bltxml-eprint-attrs",
             Quirk::BltxmlUriEscape => "bltxml-uri-escape",
             Quirk::BltxmlRelatedoptions => "bltxml-relatedoptions",
@@ -229,13 +225,13 @@ mod tests {
             .unwrap();
         assert_eq!(retired, ["zero-is-empty", "sortkey-eval"]);
         assert!(!q.on(Quirk::SortColumnType));
-        assert!(q.on(Quirk::SharedNamelists));
+        assert!(q.on(Quirk::LabelcacheFieldKey));
         assert!(q.apply_fix_list("bogus").is_err());
     }
 
     #[test]
     fn retired_names_are_not_live() {
-        assert_eq!(RETIRED.len(), 33);
+        assert_eq!(RETIRED.len(), 34);
         for r in RETIRED {
             assert!(Quirk::from_name(r).is_none(), "{r}");
         }

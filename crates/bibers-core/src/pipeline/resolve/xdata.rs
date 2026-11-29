@@ -244,7 +244,7 @@ fn resolve_entry(ctx: &mut Ctx, st: &mut SectionState, x: &mut Xd, key: &str) ->
                         if f == "ids" {
                             continue;
                         }
-                        copy_field(ctx, st, &mut x.sh, &xkey, &f, key, &f);
+                        copy_field(st, &mut x.sh, &xkey, &f, key, &f);
                         ctx.run
                             .annotations
                             .inherit_annotations(&xcite, &entry_key_s, &f, &f, None);
@@ -461,7 +461,7 @@ fn granular(
             );
         }
     } else {
-        copy_field(ctx, st, &mut x.sh, xkey, xdatafield, key, reffield);
+        copy_field(st, &mut x.sh, xkey, xdatafield, key, reffield);
         ctx.run
             .annotations
             .inherit_annotations(xcite, entry_key, xdatafield, reffield, None);

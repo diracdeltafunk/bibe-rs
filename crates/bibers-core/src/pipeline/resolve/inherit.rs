@@ -76,7 +76,7 @@ pub fn set_inherit_from(
         if fc(&f) == "annotation" || fc(&f) == "shorthand" {
             continue;
         }
-        copy_field(ctx, st, sh, parent, &f, key, &f);
+        copy_field(st, sh, parent, &f, key, &f);
     }
     for df in datefield_stems(ctx) {
         let f = format!("{df}datesplit");
@@ -274,7 +274,7 @@ fn inherit_from(
                     continue;
                 }
                 if !st.section.entries[key].field_exists(&target) || fot == "true" {
-                    copy_field(ctx, st, &mut inh.sh, parent, source, key, &target);
+                    copy_field(st, &mut inh.sh, parent, source, key, &target);
                     ctx.run.annotations.inherit_annotations(
                         &source_key,
                         &target_key,
@@ -348,7 +348,7 @@ fn inherit_from(
                 continue;
             }
             if !st.section.entries[key].field_exists(&f) || override_target == "true" {
-                copy_field(ctx, st, &mut inh.sh, parent, &f, key, &f);
+                copy_field(st, &mut inh.sh, parent, &f, key, &f);
                 ctx.run
                     .annotations
                     .inherit_annotations(&source_key, &target_key, &f, &f, None);

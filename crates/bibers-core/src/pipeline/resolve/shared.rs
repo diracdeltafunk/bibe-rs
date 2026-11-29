@@ -101,8 +101,8 @@ pub fn is_array(v: &Value) -> bool {
     )
 }
 
-/// A deep copy of a name list (new list and name ids), for the
-/// `shared-namelists` quirk fixed (BB-026).
+/// A deep copy of a name list (new list and name ids): inherited name lists
+/// are not shared with the parent (BB-026, fixed in biber 2.23).
 pub fn clone_names(arena: &mut NameArena, id: NameListId) -> NameListId {
     let src = arena.list(id).clone();
     let names = src
