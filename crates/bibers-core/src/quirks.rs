@@ -4,7 +4,7 @@
 //! Quirks whose bug biber has since fixed are retired: they are listed in
 //! [`RETIRED`] and `--fix-quirks` ignores them with a warning.
 
-/// `--fix-quirks` names of quirks retired in bibers 0.2.23 because biber 2.23
+/// `--fix-quirks` names of quirks retired in bibers 2.23.0 because biber 2.23
 /// fixed the bug (docs/compat.md §2).
 pub const RETIRED: &[&str] = &[
     "blx-defaults-override-conf",
