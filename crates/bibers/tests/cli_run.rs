@@ -166,6 +166,31 @@ fn unreadable_data_source_is_an_error() {
     assert!(!blg.contains("is empty, ignoring"));
 }
 
+/// A quirk retired because biber 2.23 fixed the bug is still accepted by
+/// `--fix-quirks`, with one WARN per name; an unknown name is an error.
+#[test]
+fn retired_quirk_names_warn() {
+    let d = case_dir("tdata/general");
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_bibers"))
+        .args([
+            "--noconf",
+            "-q",
+            "--fix-quirks=zero-is-empty,sort-column-type,zero-is-empty,sortkey-eval",
+            "general.bcf",
+        ])
+        .current_dir(d.path())
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(0));
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    assert_eq!(
+        stderr,
+        "bibers: WARN - quirk 'zero-is-empty' no longer exists (biber 2.23 fixed it); ignoring\n\
+         bibers: WARN - quirk 'sortkey-eval' no longer exists (biber 2.23 fixed it); ignoring\n"
+    );
+    assert_eq!(run(d.path(), &["--fix-quirks=zero-is-empty,bogus", "x"]), 2);
+}
+
 /// `-O -` into a pipe whose reader has gone is an ERROR (exit 2), not a
 /// silent success (DC-069).
 #[cfg(unix)]

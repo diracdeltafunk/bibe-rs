@@ -22,7 +22,6 @@ use crate::env::Env;
 use crate::files::{Lookup, locate_data_file};
 use crate::log::{Fatal, Logger};
 use crate::perlish::{nfd, sort_by_order, split_comma, truthy};
-use crate::quirks::Quirk;
 use crate::xmlin::{XHash, XVal, parse_document, xmlin_document};
 use crate::{biber_error, debug, info};
 use sourcemap::SourceMaps;
@@ -831,21 +830,13 @@ pub fn apply_bcf(
                 maps.append(&mut first.maps);
                 first.maps = maps;
             }
-            let dm: Vec<SourceMaps> = docmaps
-                .iter()
-                .filter(|m| matches!(m.level.as_deref(), Some("driver" | "style")))
-                .cloned()
-                .collect();
-            if !dm.is_empty() {
-                let mut all = usms;
-                all.extend(dm);
-                cfg.biber.set("sourcemap", BiberValue::Sourcemap(all));
-            } else if cfg.quirks.on(Quirk::ConfSourcemapsDropped) {
-                // BB-052: the config file's maps are dropped.
-                cfg.biber.set("sourcemap", BiberValue::Sourcemap(docmaps));
-            } else {
-                cfg.biber.set("sourcemap", BiberValue::Sourcemap(usms));
-            }
+            usms.extend(
+                docmaps
+                    .iter()
+                    .filter(|m| matches!(m.level.as_deref(), Some("driver" | "style")))
+                    .cloned(),
+            );
+            cfg.biber.set("sourcemap", BiberValue::Sourcemap(usms));
         } else {
             cfg.biber.set("sourcemap", BiberValue::Sourcemap(docmaps));
         }
@@ -948,12 +939,7 @@ pub fn apply_bcf(
         all_have_base &= has_base;
         unts.insert(name, parts);
     }
-    let base_ok = if cfg.quirks.on(Quirk::UniquenameBaseCheckGlobal) {
-        checkbase
-    } else {
-        checkbase && all_have_base
-    };
-    if !base_ok {
+    if !(checkbase && all_have_base) {
         biber_error!(
             log,
             "The uniquenametemplate must contain at least one 'base' part otherwise name disambiguation is impossible"
@@ -1276,8 +1262,7 @@ pub fn apply_bcf(
             labelprefix: lpn,
             filters,
         };
-        // BB-054: biber's de-duplication never matches.
-        if !cfg.quirks.on(Quirk::DuplicateDatalists) && doc.datalists.contains(&dl) {
+        if doc.datalists.contains(&dl) {
             continue;
         }
         doc.datalists.push(dl);

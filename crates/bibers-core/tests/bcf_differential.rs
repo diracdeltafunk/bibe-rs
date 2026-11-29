@@ -162,6 +162,14 @@ fn run_case(
     }
 }
 
+/// Cases whose vectors (recorded from biber 2.22) show a bug biber 2.23
+/// fixed, and bibers with it: BB-052 and BB-054 (their quirks are retired).
+/// Regenerating the vectors from biber 2.23 makes this list unnecessary.
+const FIXED_IN_2_23: &[&str] = &[
+    "bugs/bb-052-conf-sourcemaps-dropped",
+    "bugs/bb-054-duplicate-datalists",
+];
+
 #[test]
 fn bcf_state_matches_biber() {
     let data = data_dir();
@@ -178,6 +186,9 @@ fn bcf_state_matches_biber() {
         }
         if case["opts"].is_null() {
             continue; // CLI error before Biber->new: covered by the CLI tests
+        }
+        if FIXED_IN_2_23.contains(&id.as_str()) {
+            continue;
         }
         let rest: Vec<String> = case["rest"]
             .as_array()

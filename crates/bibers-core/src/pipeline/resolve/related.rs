@@ -8,10 +8,7 @@ use md5::{Digest, Md5};
 use perl_compat::perl_truthy;
 use serde_json::Value as J;
 
-/// The derived date fields `clone` copies (Entry.pm:177-180): `yeardivision`
-/// is listed twice and `endyeardivision` is missing (BB-093, quirk
-/// `clone-endyeardivision`), so clones lose it. With the quirk fixed the
-/// second `yeardivision` is read as `endyeardivision`.
+/// The derived date fields `clone` copies (Entry.pm:177-180).
 const CLONE_DATE_META: [&str; 12] = [
     "dateunspecified",
     "datesplit",
@@ -22,7 +19,7 @@ const CLONE_DATE_META: [&str; 12] = [
     "dateuncertain",
     "enddateuncertain",
     "yeardivision",
-    "yeardivision",
+    "endyeardivision",
     "era",
     "endera",
 ];
@@ -196,19 +193,7 @@ fn clone(ctx: &mut Ctx, st: &mut SectionState, sh: &mut SharedLists, src: &str, 
         s.slots.get("xdatarefs").cloned().unwrap_or(J::Null),
     );
     for df in &stems {
-        for (i, dsf) in CLONE_DATE_META.into_iter().enumerate() {
-            // The duplicated `yeardivision` (index 9) is biber's typo for
-            // `endyeardivision`.
-            let dsf = if i == 9
-                && !ctx
-                    .cfg
-                    .quirks
-                    .on(crate::quirks::Quirk::CloneEndyeardivision)
-            {
-                "endyeardivision"
-            } else {
-                dsf
-            };
+        for dsf in CLONE_DATE_META {
             let f = format!("{df}{dsf}");
             if let Some(Some(v)) = s.derivedfields.get(&f)
                 && super::truthy(Some(v))

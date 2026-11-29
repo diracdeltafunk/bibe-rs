@@ -16,10 +16,7 @@
 //!   with them, so removing the *last* one leaves a trailing comma
 //!   ([`join_removable`]);
 //! - a placeholder's value is decided by its first occurrence in the
-//!   entry (substitutions are global over the entry string);
-//! - the "dangling comma" cleanup `s/,(?:\n\s+)?\}\}/}}/g`
-//!   (DataList.pm:2222) runs over the whole entry, user data included
-//!   (BB-015, [`Quirk::BblCommaCleanup`]).
+//!   entry (substitutions are global over the entry string).
 
 use rustc_hash::FxHashMap as HashMap;
 use std::collections::BTreeMap;
@@ -43,7 +40,6 @@ use crate::model::{
 use crate::output::Text;
 use crate::par;
 use crate::pipeline::{Ctx, Processed};
-use crate::quirks::Quirk;
 
 /// `$BBL_VERSION` (Constants.pm:53).
 pub const BBL_VERSION: &str = "3.3";
@@ -196,39 +192,6 @@ fn join_removable(items: &[Option<String>]) -> String {
     s
 }
 
-/// The "dangling comma" cleanup `s/,(?:\n\s+)?\}\}/}}/gxms`
-/// (DataList.pm:2222), applied to a whole instantiated entry (BB-015).
-pub fn dangling_comma_cleanup(s: &str) -> String {
-    /// The end of a match starting at the `,` at `i`.
-    fn match_at(s: &str, i: usize) -> Option<usize> {
-        let rest = &s[i + 1..];
-        if rest.starts_with("}}") {
-            return Some(i + 3);
-        }
-        // `\n\s+` then `}}`
-        let after_nl = rest.strip_prefix('\n')?;
-        let tail = after_nl.trim_start_matches(is_perl_space);
-        (tail.len() < after_nl.len() && tail.starts_with("}}")).then(|| s.len() - tail.len() + 2)
-    }
-    let mut out = String::with_capacity(s.len());
-    let mut copied = 0;
-    let mut from = 0;
-    while let Some(off) = s[from..].find(',') {
-        let i = from + off;
-        match match_at(s, i) {
-            Some(end) => {
-                out.push_str(&s[copied..i]);
-                out.push_str("}}");
-                copied = end;
-                from = end;
-            }
-            None => from = i + 1,
-        }
-    }
-    out.push_str(&s[copied..]);
-    out
-}
-
 /// `join_name` (Utils.pm:1104): whitespace → `\bibnamedelimb `, unescaped
 /// `~` → `\bibnamedelima `, and either after a `.` → `\bibnamedelimi`.
 pub fn join_name(s: &str) -> String {
@@ -281,8 +244,8 @@ pub fn join_name(s: &str) -> String {
 }
 
 /// `rangelen` (Utils.pm:1638): the number of pages in a range field, or
-/// `-1` if it can't be computed. `zero_digit_quirk` reproduces BB-016.
-pub fn rangelen(ranges: &[Vec<Option<String>>], zero_digit_quirk: bool) -> String {
+/// `-1` if it can't be computed.
+pub fn rangelen(ranges: &[Vec<Option<String>>]) -> String {
     let is_num = |s: &str| {
         !s.is_empty()
             && s.chars().all(|c| {
@@ -322,15 +285,7 @@ pub fn rangelen(ranges: &[Vec<Option<String>>], zero_digit_quirk: bool) -> Strin
                         if i >= nv.len() {
                             nv.resize(i + 1, None);
                         }
-                        let present = match nv[i] {
-                            None => false,
-                            Some(c) if zero_digit_quirk => perl_truthy(&c.to_string()),
-                            Some(_) => true,
-                        };
-                        if present {
-                            continue;
-                        }
-                        nv[i] = Some(*mc);
+                        nv[i].get_or_insert(*mc);
                     }
                     n = nv.iter().rev().flatten().collect();
                 }
@@ -687,7 +642,6 @@ struct Prep {
     index: HashMap<Sym, Vec<(Helper, usize)>>,
     /// `$dm->get_constant_value('nameparts')`.
     nameparts: Vec<String>,
-    /// The date stems last built (they change under BB-028).
     /// [`wraplines`].
     wrap: Option<i64>,
 }
@@ -733,53 +687,6 @@ impl Prep {
     fn fields<'a>(&'a self, at: &'a [Vec<usize>; 8], h: Helper) -> impl Iterator<Item = Sym> + 'a {
         let list = &self.lists[h as usize];
         at[h as usize].iter().map(move |&i| list[i])
-    }
-}
-
-/// The date field stems each `set_output_entry` call sees.
-///
-/// BB-028: the date-meta loop's variable aliases the shared helper list
-/// `$dmh->{datefields}`, so `s/date$//` strips it in place: the n-th entry
-/// that reaches the loop (counted across sections) sees the list stripped n
-/// times. The lists only change until no name ends in `date` any more, so
-/// they are computed up front: `states[min(n, last)]`.
-struct DateStems {
-    states: Vec<Vec<DateStem>>,
-    /// The quirk is on (otherwise `states` has one list, the plain stems).
-    mutating: bool,
-}
-
-impl DateStems {
-    fn new(datefields: &[String], mutating: bool) -> Self {
-        let build = |l: &[String]| l.iter().map(|d| DateStem::new(d)).collect::<Vec<_>>();
-        let strip = |l: &[String]| -> Vec<String> {
-            l.iter()
-                .map(|d| d.strip_suffix("date").unwrap_or(d).to_string())
-                .collect()
-        };
-        if !mutating {
-            return DateStems {
-                states: vec![build(&strip(datefields))],
-                mutating,
-            };
-        }
-        let mut cur = datefields.to_vec();
-        let mut states = vec![build(&cur)];
-        loop {
-            let next = strip(&cur);
-            if next == cur {
-                break;
-            }
-            states.push(build(&next));
-            cur = next;
-        }
-        DateStems { states, mutating }
-    }
-
-    /// The stems for the `n`-th entry (1-based) to reach the date loop.
-    fn for_call(&self, n: usize) -> &[DateStem] {
-        let i = if self.mutating { n } else { 0 };
-        &self.states[i.min(self.states.len() - 1)]
     }
 }
 
@@ -953,18 +860,10 @@ fn uri_string(log: &mut Logger, s: &str) -> Result<String, Fatal> {
     }
 }
 
-/// Whether `set_output_entry` reaches the date-meta loop for `key` (BB-028).
-fn reaches_date_loop(dm: &DataModel, st: &SectionState, key: &str) -> bool {
-    st.section.bibentry(key).is_some_and(|be| {
-        let et = be.entrytype();
-        et != "set" && !dm.entrytype_is_skipout(et)
-    })
-}
-
 /// `set_output_entry` (bbl.pm:196): the template of one entry, or `None`
 /// for entry types the data model skips. `stems` are the date field stems
-/// this call sees ([`DateStems`]); lists shared with other entries are left
-/// to [`resolve_shared`].
+/// (the data model's date fields without `date`); lists shared with other
+/// entries are left to [`resolve_shared`].
 fn set_output_entry(
     ctx: &Ctx,
     log: &mut Logger,
@@ -1261,9 +1160,7 @@ fn set_output_entry(
         }
     }
 
-    // Date meta-information. BB-028: the loop variable aliases the shared
-    // helper list, so `s/date$//` strips it in place for later entries
-    // (`stems`, see [`DateStems`]).
+    // Date meta-information.
     for d in stems {
         let stem = &d.stem;
         let unspec = be.get_field(&d.unspecified);
@@ -1322,7 +1219,6 @@ fn set_output_entry(
     }
 
     // Ranges
-    let zero_quirk = ctx.cfg.quirks.on(Quirk::RangelenZeroDigit);
     for rfield_sym in p.fields(&present, Helper::Ranges) {
         let rfield = rfield_sym.as_str();
         let Some(Value::Ranges(rf)) = be.get_field_sym(rfield_sym) else {
@@ -1349,10 +1245,7 @@ fn set_output_entry(
             "      \\field{{{rfield}}}{{{}}}\n",
             pr.join("\\bibrangessep ")
         ));
-        text.push_str(&format!(
-            "      \\range{{{rfield}}}{{{}}}\n",
-            rangelen(rf, zero_quirk)
-        ));
+        text.push_str(&format!("      \\range{{{rfield}}}{{{}}}\n", rangelen(rf)));
     }
 
     // Verbatim fields
@@ -1796,13 +1689,13 @@ pub(crate) fn find_output_encoding(ctx: &mut Ctx) -> Result<Encoding, Fatal> {
 pub fn encode_output(ctx: &mut Ctx, text: &str) -> Result<Vec<u8>, Fatal> {
     match utf8_output(ctx, &[text])? {
         Ok(()) => Ok(text.as_bytes().to_vec()),
-        Err(enc) => Ok(enc.encode_layer(text, ctx.cfg.quirks.on(Quirk::PerlioEncodingSplit))),
+        Err(enc) => Ok(enc.encode_layer(text)),
     }
 }
 
 /// [`encode_output`] of a text in pieces: the bytes to write, in pieces.
 /// UTF-8 output reuses the pieces instead of copying; other encodings encode the whole text
-/// (the encoding layer's buffering is observable, [`Quirk::PerlioEncodingSplit`]).
+/// (the line-by-line state of `needs_lines` encodings spans the pieces).
 pub fn encode_output_text(ctx: &mut Ctx, text: Text) -> Result<Vec<Vec<u8>>, Fatal> {
     let pieces: Vec<&str> = text.pieces().iter().map(String::as_str).collect();
     Ok(match utf8_output(ctx, &pieces)? {
@@ -1811,10 +1704,7 @@ pub fn encode_output_text(ctx: &mut Ctx, text: Text) -> Result<Vec<Vec<u8>>, Fat
             .into_iter()
             .map(String::into_bytes)
             .collect(),
-        Err(e) => vec![e.encode_layer(
-            &text.into_string(),
-            ctx.cfg.quirks.on(Quirk::PerlioEncodingSplit),
-        )],
+        Err(e) => vec![e.encode_layer(&text.into_string())],
     })
 }
 
@@ -1911,18 +1801,15 @@ const RENDER_BLOCK: usize = 1024;
 /// of the entries in memory.
 pub fn render_text(ctx: &mut Ctx, processed: &mut Processed) -> Result<Option<Text>, Fatal> {
     let prep = Prep::new(ctx.dm, wraplines(ctx));
-    let stems = DateStems::new(
-        &ctx.dm.helpers.datefields,
-        ctx.cfg.quirks.on(Quirk::DatefieldHelperMutation),
-    );
-    let mut date_calls = 0;
+    let stems: Vec<DateStem> = (ctx.dm.helpers.datefields.iter())
+        .map(|d| DateStem::new(d.strip_suffix("date").unwrap_or(d)))
+        .collect();
     let others = ctx
         .cfg
         .biber
         .get_str("others_string")
         .unwrap_or("others")
         .to_string();
-    let comma_quirk = ctx.cfg.quirks.on(Quirk::BblCommaCleanup);
 
     // The sortinit collators, one per sorting locale of a data list.
     let mut collators: BTreeMap<Option<String>, ucollate::Collator> = BTreeMap::new();
@@ -1941,15 +1828,14 @@ pub fn render_text(ctx: &mut Ctx, processed: &mut Processed) -> Result<Option<Te
 
     // create_output_section, per section in processing order. Templates
     // are built in citekey order (their side effects on shared state are
-    // order-dependent: BB-028, 05-B21) and instantiated for every output
+    // order-dependent: 05-B21) and instantiated for every output
     // list right away: an instantiation only depends on the template and
     // the list's final state, and the templates are never all alive at once.
     //
     // Here in blocks of citekeys: a block's templates are built in
     // parallel, then their shared lists output (05-B21) and their messages
     // emitted in citekey order, then they are instantiated in parallel and
-    // the entries' data freed. The BB-028 date stems of each call are known
-    // up front ([`DateStems`]).
+    // the entries' data freed.
     let mut sections: Vec<SectionOut> = Vec::new();
     for st in processed.sections.iter_mut() {
         let mut shared = SharedLists::new(st);
@@ -1973,16 +1859,7 @@ pub fn render_text(ctx: &mut Ctx, processed: &mut Processed) -> Result<Option<Te
             .collect();
         let mut has_entries = false;
         let keys = st.section.citekeys.clone();
-        // The date-loop call number of each citekey's entry.
-        let calls: Vec<usize> = keys
-            .iter()
-            .map(|k| {
-                if reaches_date_loop(ctx.dm, st, k) {
-                    date_calls += 1;
-                }
-                date_calls
-            })
-            .collect();
+
         let idx: Vec<usize> = (0..keys.len()).collect();
         let mut result = Ok(());
         for block in idx.chunks(RENDER_BLOCK) {
@@ -1990,15 +1867,7 @@ pub fn render_text(ctx: &mut Ctx, processed: &mut Processed) -> Result<Option<Te
                 let (c, sti, sh): (&Ctx, &SectionState, &SharedLists) = (ctx, st, &shared);
                 par::map(block, |&i| {
                     let mut log = c.log.fork();
-                    let t = set_output_entry(
-                        c,
-                        &mut log,
-                        sh,
-                        &prep,
-                        stems.for_call(calls[i]),
-                        sti,
-                        &keys[i],
-                    );
+                    let t = set_output_entry(c, &mut log, sh, &prep, &stems, sti, &keys[i]);
                     (t, log)
                 })
             };
@@ -2034,11 +1903,7 @@ pub fn render_text(ctx: &mut Ctx, processed: &mut Processed) -> Result<Option<Te
                             state: dl.state.as_ref(),
                             collator: colls[li],
                         };
-                        let mut es = instantiate_entry(&lv, t, k);
-                        if comma_quirk {
-                            es = dangling_comma_cleanup(&es);
-                        }
-                        out.push((li, pos, es));
+                        out.push((li, pos, instantiate_entry(&lv, t, k)));
                     }
                     out
                 })
@@ -2083,15 +1948,7 @@ pub fn render_text(ctx: &mut Ctx, processed: &mut Processed) -> Result<Option<Te
     };
     let recoder =
         (safechars || enc.is_some()).then(|| ctx.cfg.recoder(latex_recode::RecodeOptions::BIBER));
-    // UnicodeOutputNulCheck: biber's NUL test misfires for UTF-16/32.
-    let nul_check = ctx.cfg.quirks.on(Quirk::UnicodeOutputNulCheck);
-    let unencodable = |e: Encoding, nul: bool, s: &str| {
-        if nul {
-            e.has_unencodable(s)
-        } else {
-            e.has_unencodable_char(s)
-        }
-    };
+
     let sortdebug = ctx.cfg.biber.is_true("sortdebug");
 
     let mut out = Text::default();
@@ -2102,7 +1959,7 @@ pub fn render_text(ctx: &mut Ctx, processed: &mut Processed) -> Result<Option<Te
     if let Some(pa) = sections.last().and_then(|s| s.st.preamble.as_ref()) {
         let mut pa = pa.join("%\n");
         if let Some(r) = &recoder
-            && (safechars || enc.is_some_and(|e| unencodable(e, nul_check, &nfc(&pa))))
+            && (safechars || enc.is_some_and(|e| e.has_unencodable_char(&nfc(&pa))))
         {
             pa = r.encode(&pa);
         }
@@ -2128,7 +1985,7 @@ pub fn render_text(ctx: &mut Ctx, processed: &mut Processed) -> Result<Option<Te
                     if safechars {
                         es = r.encode(&es);
                     } else if let Some(e) = enc
-                        && unencodable(e, nul_check, &nfc(&es))
+                        && e.has_unencodable_char(&nfc(&es))
                     {
                         es = r.encode(&es);
                         ctx.log.biber_warn(format!(
@@ -2166,18 +2023,6 @@ pub fn render_text(ctx: &mut Ctx, processed: &mut Processed) -> Result<Option<Te
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn dangling_commas() {
-        assert_eq!(dangling_comma_cleanup("a={b},}}%"), "a={b}}}%");
-        assert_eq!(dangling_comma_cleanup("{Foo {bar,}}"), "{Foo {bar}}");
-        assert_eq!(dangling_comma_cleanup("x,\n   }}y"), "x}}y");
-        assert_eq!(dangling_comma_cleanup("x,\n}}"), "x,\n}}");
-        assert_eq!(dangling_comma_cleanup("x,}y"), "x,}y");
-        assert_eq!(dangling_comma_cleanup("x,\n \n\u{2003}}}y,"), "x}}y,");
-        assert_eq!(dangling_comma_cleanup(",,}},\n}},\n }"), ",}},\n}},\n }");
-        assert_eq!(dangling_comma_cleanup("é,}}ü,"), "é}}ü,");
-    }
 
     #[test]
     fn piecewise_nfc() {
@@ -2229,7 +2074,7 @@ mod tests {
             "\u{FDEF}",
             "\u{FDF0}\u{FFFD}",
         ] {
-            let slow = Encoding::UTF8.encode_layer(s, true);
+            let slow = Encoding::UTF8.encode_layer(s);
             assert_eq!(slow == s.as_bytes(), !has_noncharacter(s), "{s:?}");
         }
         let long = "é".repeat(3000) + "\u{10FFFF}";
@@ -2248,12 +2093,11 @@ mod tests {
     #[test]
     fn range_lengths() {
         let r = |a: &str, b: Option<&str>| vec![vec![Some(a.to_string()), b.map(str::to_string)]];
-        assert_eq!(rangelen(&r("105", Some("10")), true), "11");
-        assert_eq!(rangelen(&r("105", Some("10")), false), "6");
-        assert_eq!(rangelen(&r("135", Some("38")), true), "4");
-        assert_eq!(rangelen(&r("100", Some("")), true), "-1");
-        assert_eq!(rangelen(&r("5", None), true), "1");
-        assert_eq!(rangelen(&r("iv", Some("x")), true), "7");
+        assert_eq!(rangelen(&r("105", Some("10"))), "6");
+        assert_eq!(rangelen(&r("135", Some("38"))), "4");
+        assert_eq!(rangelen(&r("100", Some(""))), "-1");
+        assert_eq!(rangelen(&r("5", None)), "1");
+        assert_eq!(rangelen(&r("iv", Some("x"))), "7");
     }
 
     #[test]

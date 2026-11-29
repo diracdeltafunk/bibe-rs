@@ -253,11 +253,20 @@ pub fn setup(args: &[String], env: &Env) -> SetupResult {
         }
     };
     let mut quirks = Quirks::default();
-    if let Some(Val::Scalar(list)) = opts.remove("fix_quirks")
-        && let Err(e) = quirks.apply_fix_list(&list)
-    {
-        eprint_flush(&format!("bibers: {e}\n"));
-        return Exit(2);
+    if let Some(Val::Scalar(list)) = opts.remove("fix_quirks") {
+        match quirks.apply_fix_list(&list) {
+            Ok(retired) => {
+                for name in retired {
+                    eprint_flush(&format!(
+                        "bibers: WARN - quirk '{name}' no longer exists (biber 2.23 fixed it); ignoring\n"
+                    ));
+                }
+            }
+            Err(e) => {
+                eprint_flush(&format!("bibers: {e}\n"));
+                return Exit(2);
+            }
+        }
     }
     // DC-068: worker threads for the per-entry loops (0 or absent: the
     // default, `$BIBERS_THREADS` or the number of cores).

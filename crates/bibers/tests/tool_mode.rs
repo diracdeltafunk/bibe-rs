@@ -1,6 +1,7 @@
-//! Tool mode (`--tool`) and bibtex output: file handling and the fixed
-//! behaviour of the tool-mode quirks. Output equality with biber is checked
-//! by the `tool/` corpus suite.
+//! Tool mode (`--tool`) and bibtex output: file handling, the output of
+//! biber bugs fixed in biber 2.23, and the fixed behaviour of the biblatexml
+//! writer quirks. Output equality with biber is checked by the `tool/`
+//! corpus suite.
 
 use std::path::Path;
 
@@ -61,34 +62,11 @@ fn output_names() {
     assert_eq!(tool_output_name(".bib", "_bibertool.bib"), "_bibertool.bib");
 }
 
+/// BB-047, BB-153, BB-154, BB-155, BB-156 (fixed in biber 2.23).
 #[test]
-fn quirks_reproduced_by_default() {
+fn tool_output() {
     let d = setup();
     assert_eq!(run(d.path(), &["--noconf", "--tool", "d.bib", "e.bib"]), 0);
-    let out = read(&d.path().join("d_bibertool.bib"));
-    assert!(out.contains("DATE = {1999-00}"), "{out}");
-    assert!(out.contains("DATE = {2020},"), "{out}");
-    assert!(out.contains("{1=Lit}"), "{out}");
-    assert!(!out.contains("PREAMBLE"), "{out}");
-    assert!(!out.contains("@COMMENT{First}") && out.contains("@COMMENT{Second}"));
-}
-
-#[test]
-fn quirks_fixed() {
-    let d = setup();
-    assert_eq!(
-        run(
-            d.path(),
-            &[
-                "--noconf",
-                "--tool",
-                "--fix-quirks=bibtex-unspecified-dates,bibtex-literal-annotations,tool-comments-last-file,tool-drops-preambles,bibtex-winters-typo",
-                "d.bib",
-                "e.bib"
-            ]
-        ),
-        0
-    );
     let out = read(&d.path().join("d_bibertool.bib"));
     assert!(out.contains("DATE = {1999-XX}"), "{out}");
     assert!(out.contains("DATE = {2020-32}"), "{out}");
@@ -102,6 +80,7 @@ fn quirks_fixed() {
     assert!(first < second);
 }
 
+/// BB-048 (fixed in biber 2.23): a literal `?` does not force recoding.
 #[test]
 fn question_mark_recoding() {
     let d = setup();
@@ -109,21 +88,6 @@ fn question_mark_recoding() {
         run(
             d.path(),
             &["--noconf", "--tool", "--output-encoding=latin1", "d.bib"]
-        ),
-        0
-    );
-    let blg = read(&d.path().join("d.bib.blg"));
-    assert!(blg.contains("The entry 'a' has characters which cannot be encoded in 'latin1'"));
-    assert_eq!(
-        run(
-            d.path(),
-            &[
-                "--noconf",
-                "--tool",
-                "--output-encoding=latin1",
-                "--fix-quirks=bibtex-encoding-question-mark",
-                "d.bib"
-            ]
         ),
         0
     );
@@ -191,8 +155,9 @@ const BLTX_DATA: &str = "@book{k1, ids={alias1,alias2}, author={Doe, John and Ro
 author+an:default={1=corr; 2:family=fam}, title={T}, keywords={a,b}, \
 date={2001-02-03T00:30:00}}\n";
 
-/// The biblatexml writer quirks (BB-182, 183, 186, 187): reproduced by
-/// default, and the fixed output keeps the data.
+/// The biblatexml writer quirks (BB-182, 183, 187): reproduced by default,
+/// and the fixed output keeps the data. A midnight time is kept (BB-186,
+/// fixed in biber 2.23).
 #[test]
 fn biblatexml_writer_quirks() {
     let d = tempfile::tempdir().unwrap();
@@ -203,8 +168,8 @@ fn biblatexml_writer_quirks() {
         "<bltx:keywords>a,b</bltx:keywords>",
         "<bltx:name annotation=\"corr\">",
         "annotation=\"fam\">Roe</bltx:namepart>",
-        "<bltx:date>2001-02-03T00:30:00</bltx:date>",
     ];
+    let date = "<bltx:date>2001-02-03T00:30:00</bltx:date>";
     assert_eq!(
         run(
             d.path(),
@@ -214,6 +179,7 @@ fn biblatexml_writer_quirks() {
     );
     let quirky = read(&out);
     assert!(quirky.contains("<bltx:item>alias1</bltx:item>"), "{quirky}");
+    assert!(quirky.contains(date), "{quirky}");
     for l in lost {
         assert!(!quirky.contains(l), "{l} in\n{quirky}");
     }
@@ -224,7 +190,7 @@ fn biblatexml_writer_quirks() {
                 "-q",
                 "--tool",
                 "--output-format=biblatexml",
-                "--fix-quirks=bltxml-xsv-fields,bltxml-ids-output,bltxml-name-annotations,zero-is-empty",
+                "--fix-quirks=bltxml-xsv-fields,bltxml-ids-output,bltxml-name-annotations",
                 "t.bib",
             ]
         ),

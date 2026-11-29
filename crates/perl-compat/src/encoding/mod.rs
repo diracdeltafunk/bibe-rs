@@ -15,18 +15,18 @@
 //! `UTF-7`, `gsm0338` and the `MIME-*` encodings are known but not supported
 //! ([`lookup`] returns [`Lookup::Unsupported`]).
 //!
-//! Output goes through [`Encoding::encode_layer`], a simulation of a PerlIO
-//! `:encoding(…)` layer: Perl encodes the stream in 1024-byte chunks of its
-//! internal UTF-8 (BB-152) and line by line for `needs_lines` encodings.
+//! Output goes through [`Encoding::encode_layer`]: each character encoded
+//! whole, with `\x{XXXX}` for unmappable ones, line by line for
+//! `needs_lines` encodings.
 //!
 //! ```
 //! use perl_compat::encoding::find_encoding;
 //! let e = find_encoding("latin1").unwrap();
 //! assert_eq!(e.name(), "iso-8859-1");
 //! assert!(e.can_encode('é') && !e.can_encode('€'));
-//! assert_eq!(e.encode_layer("é€", true), b"\xe9\\x{20ac}".to_vec());
+//! assert_eq!(e.encode_layer("é€"), b"\xe9\\x{20ac}".to_vec());
 //! assert_eq!(find_encoding("applemacce").unwrap().name(), "MacCentralEurRoman");
-//! assert_eq!(find_encoding("Shift_JIS").unwrap().encode_layer("あ", true), b"\x82\xa0");
+//! assert_eq!(find_encoding("Shift_JIS").unwrap().encode_layer("あ"), b"\x82\xa0");
 //! ```
 
 mod alias;
@@ -156,64 +156,28 @@ impl Encoding {
         }
     }
 
-    /// The bytes a PerlIO `:encoding(<self>)` output layer writes for `s`
-    /// (`$PerlIO::encoding::fallback`: unmappable characters become
-    /// `\x{XXXX}`). With `chunked`, Perl's 1024-byte buffering is reproduced
-    /// (BB-152: a character cut by a buffer boundary may become
-    /// `\x{fffd}`s); without, each character is encoded whole.
-    pub fn encode_layer(&self, s: &str, chunked: bool) -> Vec<u8> {
-        const BUFSIZ: usize = 1024; // PerlIOEncode_get_base
-        struct Layer<'a> {
-            enc: &'a Encoding,
-            st: LayerState,
-            buf: Vec<u8>,
-            out: Vec<u8>,
-            bufsiz: usize,
-        }
-        impl Layer<'_> {
-            /// `PerlIOEncode_flush` (write case).
-            fn flush(&mut self) {
-                if !self.buf.is_empty() {
-                    let (o, rest) = self
-                        .enc
-                        .encode_chunk(&self.buf, Check::PERLIO, &mut self.st);
-                    self.out.extend(o);
-                    let rest = rest.min(self.buf.len());
-                    self.buf.drain(..rest);
-                }
-            }
-            /// `PerlIOBuf_write`.
-            fn write(&mut self, mut p: &[u8]) {
-                while !p.is_empty() {
-                    let n = (self.bufsiz - self.buf.len()).min(p.len());
-                    self.buf.extend_from_slice(&p[..n]);
-                    p = &p[n..];
-                    if self.buf.len() >= self.bufsiz {
-                        self.flush();
-                    }
-                }
-            }
-        }
-        let mut l = Layer {
-            enc: self,
-            st: LayerState::default(),
-            buf: Vec::with_capacity(BUFSIZ),
-            out: Vec::with_capacity(s.len()),
-            bufsiz: if chunked { BUFSIZ } else { usize::MAX },
-        };
-        if self.needs_lines() {
-            // `PerlIOEncode_write` with NEEDS_LINES: flush after each newline.
-            for piece in s.as_bytes().split_inclusive(|b| *b == b'\n') {
-                l.write(piece);
-                if piece.ends_with(b"\n") {
-                    l.flush();
-                }
-            }
+    /// The bytes a PerlIO `:encoding(<self>)` output layer without buffer
+    /// limits writes for `s` (`$PerlIO::encoding::fallback`: unmappable
+    /// characters become `\x{XXXX}`): each character is encoded whole, and
+    /// `needs_lines` encodings are flushed after every newline.
+    pub fn encode_layer(&self, s: &str) -> Vec<u8> {
+        let mut st = LayerState::default();
+        let mut buf = Vec::new();
+        let mut out = Vec::with_capacity(s.len());
+        let pieces: Vec<&[u8]> = if self.needs_lines() {
+            s.as_bytes().split_inclusive(|b| *b == b'\n').collect()
         } else {
-            l.write(s.as_bytes());
+            vec![s.as_bytes()]
+        };
+        for piece in pieces {
+            // `PerlIOEncode_flush` (write case): what the encoder leaves is
+            // carried into the next flush.
+            buf.extend_from_slice(piece);
+            let (o, rest) = self.encode_chunk(&buf, Check::PERLIO, &mut st);
+            out.extend(o);
+            buf.drain(..rest.min(buf.len()));
         }
-        l.flush(); // close
-        l.out
+        out
     }
 
     /// `encode($enc, $s, sub {"\0"})`: the encoding of the complete string
@@ -221,15 +185,6 @@ impl Encoding {
     /// "can this entry be encoded" test, bbl.pm:741).
     pub fn encode_nul_fallback(&self, s: &str) -> Vec<u8> {
         self.encode_cb(s, &|_| vec![0u8])
-    }
-
-    /// `encode($enc, $s)` (CHECK 0): unmappable characters become the
-    /// encoding's substitution character (`?` for most) and one-way
-    /// fallback mappings are used. biber's bibtex output tests
-    /// `encode($outenc, NFC($s)) =~ /\?/` (Output/bibtex.pm:401).
-    pub fn encode_default(&self, s: &str) -> Vec<u8> {
-        let mut st = LayerState::default();
-        self.encode_chunk(s.as_bytes(), Check::DEFAULT, &mut st).0
     }
 
     /// `encode($enc, $s, $coderef)`: unmappable characters are replaced by
@@ -245,23 +200,18 @@ impl Encoding {
         self.encode_chunk(s.as_bytes(), chk, &mut st).0
     }
 
-    /// `encode($enc, $s, sub {"\0"}) =~ /\0/`. For UTF-16/32 this is true for
-    /// almost any string (biber's test misfires; reproduced).
-    pub fn has_unencodable(&self, s: &str) -> bool {
-        self.encode_nul_fallback(s).contains(&0)
-    }
-
-    /// What [`has_unencodable`](Self::has_unencodable) means to test: does
-    /// `s` contain a character the encoding cannot represent? Differs only
-    /// for UTF-16/32 and UCS-2, where the NUL test misfires (UCS-2 cannot
-    /// represent characters above U+FFFF; noncharacters become U+FFFD).
+    /// Does `s` contain a character the encoding cannot represent? For most
+    /// encodings `encode($enc, $s, sub {"\0"}) =~ /\0/`; for UTF-16/32 and
+    /// UCS-2, whose code units contain NUL bytes, the characters are checked
+    /// directly (UCS-2 cannot represent characters above U+FFFF;
+    /// noncharacters become U+FFFD).
     pub fn has_unencodable_char(&self, s: &str) -> bool {
         match self.0 {
             Inner::Uni(u) => s.chars().any(|c| {
                 let v = c as u32;
                 (u.ucs2 && v > 0xFFFF) || (v & 0xFFFE) == 0xFFFE || (0xFDD0..=0xFDEF).contains(&v)
             }),
-            _ => self.has_unencodable(s),
+            _ => self.encode_nul_fallback(s).contains(&0),
         }
     }
 
@@ -481,49 +431,14 @@ fn utf8_encode(buf: &[u8], strict: bool, chk: Check<'_>) -> (Vec<u8>, usize) {
 mod tests {
     use super::*;
 
-    /// Expected outputs recorded from perl 5.42 (O3): `print` of `"a" x
-    /// (1024 - split) . $ch . "Z"` to a `:encoding($enc)` file handle.
+    /// Characters are encoded whole wherever they fall in the stream.
     #[test]
-    fn perlio_layer_buffer_splits() {
-        let tail = |enc: &str, ch: &str, split: usize| -> String {
-            let e = find_encoding(enc).unwrap();
-            let s = format!("{}{ch}Z", "a".repeat(1024 - split));
-            let out = e.encode_layer(&s, true);
-            String::from_utf8_lossy(&out[1024 - split..]).into_owned()
-        };
-        let f = |n: usize| format!("{}Z", "\\x{fffd}".repeat(n));
-        assert_eq!(tail("ascii", "é", 1), f(2));
-        assert_eq!(tail("ascii", "λ", 1), f(2));
-        assert_eq!(tail("ascii", "ﬁ", 1), f(3));
-        assert_eq!(tail("ascii", "ﬁ", 2), f(2));
-        assert_eq!(tail("ascii", "😀", 1), f(4));
-        assert_eq!(tail("ascii", "😀", 2), f(3));
-        assert_eq!(tail("ascii", "😀", 3), f(2));
-        assert_eq!(tail("latin1", "é", 1), "\u{FFFD}Z"); // byte E9 (lossy view)
-        assert_eq!(tail("latin1", "λ", 1), f(2));
-        assert_eq!(tail("latin1", "€", 1), f(3));
-        assert_eq!(tail("latin1", "€", 2), f(2));
-        assert_eq!(tail("cp1252", "€", 1), "\u{FFFD}Z"); // byte 80
-        assert_eq!(tail("cp1252", "€", 2), "\u{FFFD}Z");
-        assert_eq!(tail("cp1252", "\u{2010}", 1), "\\x{2010}Z");
-        assert_eq!(tail("cp1252", "\u{2010}", 2), "\\x{2010}Z");
-        // E2 has an entry in cp1252's root page, so E2 81 is carried even
-        // though no cp1252 character starts with E2 81.
-        assert_eq!(tail("cp1252", "\u{2041}", 2), "\\x{2041}Z");
-        assert_eq!(tail("cp1252", "\u{3042}", 2), f(2));
-        assert_eq!(tail("shiftjis", "\u{3042}", 2), "\u{FFFD}\u{FFFD}Z"); // 82 A0
-        assert_eq!(tail("iso-2022-jp", "\u{3042}", 2), f(1));
-        assert_eq!(tail("hz", "\u{4E00}", 2), "~{R;~}Z");
-        // A carried fragment shifts the next boundary (1023 + 1024).
+    fn layer_encodes_characters_whole() {
         let e = find_encoding("latin1").unwrap();
-        for (pos, want) in [(2046, "\\x{fffd}\\x{fffd}Z"), (2047, "\\x{03bb}Z")] {
-            let s = format!("{}é{}λZ", "a".repeat(1023), "b".repeat(pos - 1025));
-            let out = e.encode_layer(&s, true);
-            assert_eq!(String::from_utf8_lossy(&out[pos - 1..]), want, "λ at {pos}");
-        }
-        // Short strings and UTF-8 are unaffected.
-        assert_eq!(e.encode_layer("é€", true), e.encode_layer("é€", false));
-        assert_eq!(Encoding::UTF8.encode_layer("λ", true), "λ".as_bytes());
+        let s = format!("{}λé😀Z", "a".repeat(1023));
+        let out = e.encode_layer(&s);
+        assert_eq!(&out[1023..], b"\\x{03bb}\xe9\\x{1f600}Z");
+        assert_eq!(Encoding::UTF8.encode_layer("λ"), "λ".as_bytes());
     }
 
     #[test]
@@ -531,16 +446,16 @@ mod tests {
         // Recorded from O3.
         let e = find_encoding("UTF-8").unwrap();
         assert_eq!(
-            e.encode_layer("a\u{FDD0}\u{FFFF}b", true),
+            e.encode_layer("a\u{FDD0}\u{FFFF}b"),
             b"a\\x{FDD0}\\x{FFFF}b"
         );
         let e = find_encoding("UTF-16").unwrap();
         let s = format!("{}\u{3042}z", "a".repeat(1022));
-        let out = e.encode_layer(&s, true);
+        let out = e.encode_layer(&s);
         assert_eq!(out.len(), 2050);
         assert_eq!(&out[2046..], b"\x30\x42\x00z");
         let e = find_encoding("iso-2022-kr").unwrap();
-        assert_eq!(e.encode_layer("a\nb", true), b"\x1b$)Ca\n\x1b$)Cb");
+        assert_eq!(e.encode_layer("a\nb"), b"\x1b$)Ca\n\x1b$)Cb");
     }
 
     #[test]
@@ -548,19 +463,18 @@ mod tests {
         assert!(
             find_encoding("cp1252")
                 .unwrap()
-                .has_unencodable("a\u{2041}")
+                .has_unencodable_char("a\u{2041}")
         );
-        assert!(!find_encoding("cp1252").unwrap().has_unencodable("a€"));
-        assert!(find_encoding("UTF-16").unwrap().has_unencodable("a"));
+        assert!(!find_encoding("cp1252").unwrap().has_unencodable_char("a€"));
         assert!(
             !find_encoding("iso-2022-kr")
                 .unwrap()
-                .has_unencodable("a\u{3042}\u{2041}")
+                .has_unencodable_char("a\u{3042}\u{2041}")
         );
         assert!(
             find_encoding("iso-2022-jp")
                 .unwrap()
-                .has_unencodable("\u{2041}")
+                .has_unencodable_char("\u{2041}")
         );
         let u = find_encoding("UTF-16").unwrap();
         assert!(!u.has_unencodable_char("a\u{1F600}"));
@@ -572,7 +486,7 @@ mod tests {
         // A surrogate pair across the 1024-byte read chunks (perl croaks).
         let mut s = "a".repeat(510);
         s.push('\u{1F600}');
-        let bytes = u.encode_layer(&s, false);
+        let bytes = u.encode_layer(&s);
         assert_eq!(bytes.len(), 2 + 1020 + 4);
         assert_eq!(
             u.decode_layer(&bytes).unwrap_err(),
@@ -585,7 +499,7 @@ mod tests {
     fn round_trips() {
         let e = find_encoding("cp1252").unwrap();
         assert_eq!(
-            e.decode_layer(&e.encode_layer("Œuvre €5", true)).unwrap(),
+            e.decode_layer(&e.encode_layer("Œuvre €5")).unwrap(),
             "Œuvre €5"
         );
         let e = find_encoding("latin9").unwrap();

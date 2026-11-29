@@ -11,17 +11,8 @@
 //! of the section's global data list (bibtex.pm:459-470), preceded by the
 //! used `@string` macros and followed by the `@comment`s of the data.
 //!
-//! Reproduced biber behaviour (docs/biber-bugs.md):
-//! - values equal to `0` are dropped, as are year-0 dates and midnight
-//!   times (BB-056, [`Quirk::ZeroIsEmpty`]);
-//! - the `dates` class of `--output-field-order` matches the stripped,
-//!   mutated date field list (BB-028, [`Quirk::DatefieldHelperMutation`]);
-//! - the `winterS` year division is lost (BB-047,
-//!   [`Quirk::BibtexWinterSTypo`]);
-//! - with a non-UTF-8 output encoding, any literal `?` forces LaTeX
-//!   recoding of the entry (BB-048, [`Quirk::BibtexEncodingQuestionMark`]);
-//! - `--output-safechars` recodes the whole entry, keys and verbatim fields
-//!   included (BB-046).
+//! Reproduced biber behaviour (docs/biber-bugs.md): `--output-safechars`
+//! recodes the whole entry, keys and verbatim fields included (BB-046).
 //!
 //! The order of the `OPTIONS` field's options (Perl hash order in biber) is
 //! sorted by option name (DC-054).
@@ -41,7 +32,6 @@ use crate::config::blx::{OptValue, map_boolean_tostring_raw};
 use crate::log::Fatal;
 use crate::model::{Entry, Name, NameListId, SectionState, Value};
 use crate::pipeline::{Ctx, Processed, resolve};
-use crate::quirks::Quirk;
 
 /// The pseudo-section bibtex output is written from.
 pub const SECTION: &str = "99999";
@@ -85,7 +75,6 @@ struct Opts {
     wraplines: i64,
     xnamesep_out: String,
     xdata: XdataRefs,
-    zero_is_empty: bool,
     all_macrodefs: bool,
     no_macrodefs: bool,
 }
@@ -201,7 +190,7 @@ impl Opts {
             },
             xnamesep_out: s("output_xnamesep"),
             xdata: XdataRefs::new(ctx),
-            zero_is_empty: ctx.cfg.quirks.on(Quirk::ZeroIsEmpty),
+
             all_macrodefs: b.is_true("output_all_macrodefs"),
             no_macrodefs: b.is_true("output_no_macrodefs"),
         })
@@ -216,15 +205,6 @@ impl Opts {
     /// The casing function alone (macros, `@comment`, `@string`).
     fn casing(&self, s: &str) -> String {
         self.case.apply(s)
-    }
-
-    /// Perl truthiness of an output value (BB-056: `0` is false).
-    fn present(&self, s: &str) -> bool {
-        if self.zero_is_empty {
-            perl_truthy(s)
-        } else {
-            !s.is_empty()
-        }
     }
 
     /// `--output-indent`: indent character and count.
@@ -318,8 +298,7 @@ fn map_boolean_tostring(ctx: &Ctx, opt: &str, val: &str) -> String {
 }
 
 /// The year-division month codes of `construct_datetime` (bibtex.pm:654).
-/// BB-047: biber's map has `WinterS` where the data has `winterS`.
-fn yeardivision(s: &str, typo: bool) -> Option<&'static str> {
+fn yeardivision(s: &str) -> Option<&'static str> {
     Some(match s {
         "spring" => "21",
         "summer" => "22",
@@ -332,8 +311,7 @@ fn yeardivision(s: &str, typo: bool) -> Option<&'static str> {
         "springS" => "29",
         "summerS" => "30",
         "autumnS" => "31",
-        "WinterS" if typo => "32",
-        "winterS" if !typo => "32",
+        "winterS" => "32",
         "Q1" => "33",
         "Q2" => "34",
         "Q3" => "35",
@@ -369,23 +347,16 @@ impl Writer {
 
     /// `construct_datetime` (bibtex.pm:646): rebuild an ISO 8601-2 date from
     /// its parts, deleting them from the (copied) entry.
-    fn construct_datetime(&self, ctx: &Ctx, be: &mut Entry, d: &str) -> String {
-        let o = &self.opts;
+    fn construct_datetime(be: &mut Entry, d: &str) -> String {
         let get = |be: &Entry, f: &str| -> Option<String> {
             let v = be.get_field(&format!("{d}{f}"))?;
             Some(val_str(Some(v)))
         };
         // `my $x = …` truthiness of a date part
-        let present = |v: &Option<String>| v.as_deref().is_some_and(|s| o.present(s));
+        let present = |v: &Option<String>| v.as_deref().is_some_and(|s| !s.is_empty());
         let mut datestring = String::new();
-        // Quirk `bibtex-unspecified-dates`: `sprintf('%.2d', 'XX')` is `00`.
-        let xx_quirk = ctx.cfg.quirks.on(Quirk::BibtexUnspecifiedDates);
         let pad2_unspec = |v: &str| {
-            if !xx_quirk && v == "XX" {
-                v.to_string()
-            } else {
-                pad2(v)
-            }
+            if v == "XX" { v.to_string() } else { pad2(v) }
         };
         let mut overridey: Option<String> = None;
         let mut overridem: Option<String> = None;
@@ -428,12 +399,11 @@ impl Writer {
             }
         }
 
-        let typo = ctx.cfg.quirks.on(Quirk::BibtexWinterSTypo);
         if let Some(s) = get(be, "yeardivision").filter(|s| perl_truthy(s)) {
-            overridem = yeardivision(&s, typo).map(str::to_string);
+            overridem = yeardivision(&s).map(str::to_string);
         }
         if let Some(s) = get(be, "endyeardivision").filter(|s| perl_truthy(s)) {
-            overrideem = yeardivision(&s, typo).map(str::to_string);
+            overrideem = yeardivision(&s).map(str::to_string);
         }
 
         // `$a || $b`
@@ -657,16 +627,9 @@ impl Writer {
     fn construct_annotation(ctx: &Ctx, key: &str, field: &str, name: &str) -> String {
         let ann = &ctx.run.annotations;
         let mut out = Vec::new();
-        // Literal annotations lose their quotes (quirk
-        // `bibtex-literal-annotations`).
-        let keep_literal = !ctx.cfg.quirks.on(Quirk::BibtexLiteralAnnotations);
         let v = |a: &crate::model::Annotation| {
             let s = a.value.clone().unwrap_or_default();
-            if keep_literal && a.literal {
-                format!("\"{s}\"")
-            } else {
-                s
-            }
+            if a.literal { format!("\"{s}\"") } else { s }
         };
         if let Some(a) = ann
             .field
@@ -793,16 +756,16 @@ impl Writer {
         // Date fields
         for d in resolve::datefield_stems(ctx) {
             let year = be.get_field(&format!("{d}year"));
-            if !year.is_some_and(|v| self.opts.present(&val_str(Some(v)))) {
+            if !year.is_some_and(|v| !val_str(Some(v)).is_empty()) {
                 continue;
             }
             if d.is_empty() && self.opts.legacy_dates {
                 let val = val_str(be.get_field("year"));
-                if self.opts.present(&val) {
+                if !val.is_empty() {
                     if !val_truthy(be.get_field("day")) && !val_truthy(be.get_field("endyear")) {
                         acc.insert(self.opts.outmap("year"), val);
                         let mval = val_str(be.get_field("month"));
-                        if self.opts.present(&mval) {
+                        if !mval.is_empty() {
                             let m = if self.opts.nostdmacros {
                                 mval
                             } else {
@@ -817,7 +780,7 @@ impl Writer {
                     ));
                 }
             }
-            let ds = self.construct_datetime(ctx, &mut be, &d);
+            let ds = Self::construct_datetime(&mut be, &d);
             acc.insert(self.opts.outmap(&format!("{d}date")), ds);
         }
 
@@ -832,7 +795,7 @@ impl Writer {
         // Standard fields
         for f in &dmh.fields {
             let v = val_str(be.get_field(f));
-            if be.get_field(f).is_none() || !self.opts.present(&v) {
+            if be.get_field(f).is_none() || v.is_empty() {
                 continue;
             }
             let v = if self.opts.resolve_xdata {
@@ -842,7 +805,7 @@ impl Writer {
             };
             let k = self.opts.outmap(f);
             // Could have been set in dates above (MONTH, YEAR).
-            if !acc.get(&k).is_some_and(|x| self.opts.present(x)) {
+            if !acc.get(&k).is_some_and(|x| !x.is_empty()) {
                 acc.insert(k, v);
             }
         }
@@ -934,12 +897,11 @@ impl Writer {
         };
 
         // Order of fields
-        let datefields_now = resolve::datefields_now(ctx);
         let class = |c: &str| -> Vec<String> {
             match c {
                 "names" => dmh.namelists.clone(),
                 "lists" => dmh.lists.clone(),
-                _ => datefields_now.clone(),
+                _ => dmh.datefields.clone(),
             }
         };
         for field in split_field_order(&self.opts.field_order) {
@@ -948,8 +910,8 @@ impl Writer {
                 let mut done = Vec::new();
                 for k in acc.keys() {
                     let sk = fc(strip_annotation(k, &self.opts.in_ann_marker));
-                    // `first {…}` returns the element: a false one (`''`
-                    // from `date`, BB-028) does not count.
+                    // `first {…}` returns the element: a false one does not
+                    // count.
                     if members
                         .iter()
                         .find(|m| fc(m) == sk)
@@ -965,7 +927,7 @@ impl Writer {
             } else {
                 let k = self.opts.outmap(&field);
                 if let Some(value) = acc.remove(&k)
-                    && self.opts.present(&value)
+                    && !value.is_empty()
                 {
                     out.push_str(&self.bibfield(ctx, &k, &value, max_field_len));
                 }
@@ -996,16 +958,7 @@ impl Writer {
         }
         let enc = crate::output::bbl::find_output_encoding(ctx)?;
         let n = nfc(&text);
-        // BB-048: biber tests `encode($outenc, NFC($acc)) =~ /\?/` (CHECK 0:
-        // unmappable characters become the substitution character), which
-        // also matches a literal `?` (and, in UTF-16/32, any code unit with
-        // a 0x3F byte). Fixed: test for unencodable characters.
-        let bad = if ctx.cfg.quirks.on(Quirk::BibtexEncodingQuestionMark) {
-            enc.encode_default(&n).contains(&b'?')
-        } else {
-            enc.has_unencodable_char(&n)
-        };
-        if bad {
+        if enc.has_unencodable_char(&n) {
             let r = recoder.encode(&text);
             ctx.log.biber_warn(format!(
                 "The entry '{key}' has characters which cannot be encoded in '{outenc}'. Recoding problematic characters into macros."
@@ -1115,8 +1068,8 @@ impl Writer {
             }
             put("\n");
         }
-        // Quirk `tool-drops-preambles` fixed: the data's `@preamble`s.
-        if tool && !ctx.cfg.quirks.on(Quirk::ToolDropsPreambles) {
+        // The data's `@preamble`s.
+        if tool {
             let pre: Vec<&String> = processed
                 .sections
                 .iter()
@@ -1153,9 +1106,8 @@ impl Writer {
                     && l.namehashtemplatename == "global"
             });
         // biber dies (`->[0]->get_keys` on undef) when the global sorting
-        // template is not the list's (e.g. biber.conf's `sortingtemplatename`
-        // with `blx-defaults-override-conf` fixed); bibers uses the section's
-        // first entry list instead.
+        // template is not the list's (e.g. biber.conf's `sortingtemplatename`);
+        // bibers uses the section's first entry list instead.
         let list = list.or_else(|| {
             processed
                 .sections

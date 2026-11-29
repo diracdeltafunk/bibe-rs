@@ -32,7 +32,6 @@ use crate::log::Fatal;
 use crate::model::{DataList, ListState, NameArena, NameListId, Section, SectionState, Value};
 use crate::model::{PMap as Map, PV as J};
 use crate::perlish::{numify, truthy};
-use crate::quirks::{Quirk, Quirks};
 use rustc_hash::FxHashMap as HashMap;
 use serde_json::Value as SJ;
 use std::rc::Rc;
@@ -53,7 +52,6 @@ pub fn uniqueness(ctx: &mut Ctx, st: &mut SectionState, list: usize) -> Result<(
     } = st;
     let entries = entry_infos(ctx, section);
     let converged = run_with(
-        ctx.cfg.quirks,
         &section.names,
         &entries,
         &mut datalists[list],
@@ -128,8 +126,8 @@ fn entry_infos(ctx: &Ctx, section: &Section) -> Vec<EntryInfo> {
 /// Run the uniqueness loop on a data list (the part of
 /// [`uniqueness`] that doesn't need the option store).
 /// Returns `false` if the iteration was stopped at [`MAX_PASSES`].
-pub fn run(quirks: Quirks, names: &NameArena, entries: &[EntryInfo], dl: &mut DataList) -> bool {
-    run_with(quirks, names, entries, dl, true)
+pub fn run(names: &NameArena, entries: &[EntryInfo], dl: &mut DataList) -> bool {
+    run_with(names, entries, dl, true)
 }
 
 /// [`run`]. Unless `whole_state`, what no later phase reads is left out of
@@ -137,7 +135,6 @@ pub fn run(quirks: Quirks, names: &NameArena, entries: &[EntryInfo], dl: &mut Da
 /// `uniquelistcount`) and the names' `basenamestring` and `namestring(s)`
 /// (moved into the passes' cache instead of copied).
 fn run_with(
-    quirks: Quirks,
     names: &NameArena,
     entries: &[EntryInfo],
     dl: &mut DataList,
@@ -149,7 +146,6 @@ fn run_with(
         .is_some_and(|v| truthy(v.as_str()));
     let mut state = dl.state.take().unwrap_or_default();
     let mut u = Uniq {
-        quirks,
         names,
         entries,
         nld: NameListData::take(&mut state),
@@ -742,7 +738,6 @@ impl Trie {
 // ---------------------------------------------------------------------------
 
 struct Uniq<'a> {
-    quirks: Quirks,
     names: &'a NameArena,
     entries: &'a [EntryInfo],
     nld: NameListData,
@@ -784,10 +779,6 @@ struct NameRef {
 }
 
 impl<'a> Uniq<'a> {
-    fn leak(&self) -> bool {
-        self.quirks.on(Quirk::PerNameOptionLeak)
-    }
-
     fn names_of(&mut self, nl: NameListId) -> Rc<Vec<NameRef>> {
         let names = self.names;
         self.lists
@@ -887,28 +878,12 @@ impl<'a> Uniq<'a> {
         false
     }
 
-    /// The per-name uniquename values of a list's names, as the first name
-    /// loop of `create_uniquename_info`/`generate_uniquename` sees them:
-    /// per-name overrides leak to following names (BB-019,
-    /// `per-name-option-leak`). Returns the value per name and the value
-    /// left in `$un` after the loop.
-    fn name_uns(
-        &self,
-        base: &Option<String>,
-        ns: &[NameRef],
-    ) -> (Vec<Option<String>>, Option<String>) {
-        let leak = self.leak();
-        let mut un = base.clone();
-        let mut out = Vec::with_capacity(ns.len());
-        for n in ns {
-            if let Some(o) = &n.uniquename {
-                un = Some(o.clone());
-            } else if !leak {
-                un = base.clone();
-            }
-            out.push(un.clone());
-        }
-        (out, un)
+    /// The per-name uniquename values of a list's names: the name's own
+    /// override, else the list's value `base`.
+    fn name_uns(base: &Option<String>, ns: &[NameRef]) -> Vec<Option<String>> {
+        ns.iter()
+            .map(|n| n.uniquename.clone().or_else(|| base.clone()))
+            .collect()
     }
 
     /// `create_uniquename_info` (Biber.pm:3475).
@@ -916,10 +891,7 @@ impl<'a> Uniq<'a> {
         // `reset_uniquenamecount`
         let mut unc = NameCount::default();
         let mut unc_all = NameCount::default();
-        let leak = self.leak();
-        let skip_entry = self.quirks.on(Quirk::UniquenameFalseSkipsEntry);
-        let minyear_visible = self.quirks.on(Quirk::UniquenameMinyearVisibility);
-        'main: for e in self.entries {
+        for e in self.entries {
             let list = self.names.list(e.nl);
             let nlid = e.nl;
             let mut base_un = e.uniquename.clone();
@@ -934,7 +906,7 @@ impl<'a> Uniq<'a> {
                 .slots
                 .get("morenames")
                 .is_some_and(|v| truthy(v.as_str()));
-            let (uns, final_un) = self.name_uns(&base_un, &names);
+            let uns = Self::name_uns(&base_un, &names);
 
             let mut trunc = vec![false; names.len()];
             let mut skip = vec![false; names.len()];
@@ -943,14 +915,10 @@ impl<'a> Uniq<'a> {
             for (i, n) in names.iter().enumerate() {
                 let un = uns[i].as_deref().unwrap_or("");
                 if un == "false" {
-                    if skip_entry {
-                        continue 'main;
-                    }
                     skip[i] = true;
                     continue;
                 }
                 let visible = matches!(un, "allinit" | "allfull")
-                    || (minyear_visible && matches!(un, "minyearinit" | "minyearfull"))
                     || ul_n.is_some_and(|u| n.index <= u)
                     || morenames
                     || num_names <= e.maxcn
@@ -984,9 +952,8 @@ impl<'a> Uniq<'a> {
                 if skip[i] {
                     continue;
                 }
-                let un = if leak { &final_un } else { &uns[i] };
                 let d = self.data(nlid, n);
-                let (scope, key) = match un.as_deref().unwrap_or("") {
+                let (scope, key) = match uns[i].as_deref().unwrap_or("") {
                     "init" | "full" | "allinit" | "allfull" => {
                         ("global".to_string(), d.joined.clone())
                     }
@@ -1033,11 +1000,9 @@ impl<'a> Uniq<'a> {
 
     /// `generate_uniquename` (Biber.pm:3653).
     fn generate_uniquename(&mut self) {
-        let leak = self.leak();
-        let skip_entry = self.quirks.on(Quirk::UniquenameFalseSkipsEntry);
         let mut unc = self.unc.take().unwrap_or_default();
         let mut unc_all = self.unc_all.take().unwrap_or_default();
-        'main: for e in self.entries {
+        for e in self.entries {
             let list = self.names.list(e.nl);
             let nlid = e.nl;
             let mut base_un = e.uniquename.clone();
@@ -1052,21 +1017,16 @@ impl<'a> Uniq<'a> {
                 .slots
                 .get("morenames")
                 .is_some_and(|v| truthy(v.as_str()));
-            let (uns, final_un) = self.name_uns(&base_un, &names);
+            let uns = Self::name_uns(&base_un, &names);
 
             let mut trunc = vec![false; names.len()];
             let mut skip = vec![false; names.len()];
             for (i, n) in names.iter().enumerate() {
                 let un = uns[i].as_deref().unwrap_or("");
                 if un == "false" {
-                    if skip_entry {
-                        continue 'main;
-                    }
                     skip[i] = true;
                     continue;
                 }
-                // Unlike create_uniquename_info, minyear* doesn't make
-                // every name visible here (BB-095).
                 let visible = matches!(un, "allinit" | "allfull")
                     || ul_n.is_some_and(|u| n.index <= u)
                     || morenames
@@ -1093,7 +1053,7 @@ impl<'a> Uniq<'a> {
                 if skip[i] {
                     continue;
                 }
-                let un = if leak { &final_un } else { &uns[i] };
+                let un = &uns[i];
                 let d = self.data(nlid, n);
                 let scope = if is_min(un.as_deref().unwrap_or("")) {
                     s_or_empty(self.nld.nd(nlid, &n.nid).get("unmininfo"))
@@ -1145,7 +1105,6 @@ impl<'a> Uniq<'a> {
     fn create_uniquelist_info(&mut self) {
         // `reset_uniquelistcount`
         let mut ulc = ListCount::default();
-        let double = self.quirks.on(Quirk::UniquelistMinyearDoubleCount);
         for e in self.entries {
             let ul = self.entry_ul(e);
             let ul = ul.as_deref().unwrap_or("");
@@ -1176,10 +1135,6 @@ impl<'a> Uniq<'a> {
             }
             let year = e.labelyear.as_deref();
             if ul == "minyear" {
-                // BB-097: the complete list is counted twice.
-                if double {
-                    ulc.add_final(&joined, None);
-                }
                 ulc.add_final(&joined, year);
             } else {
                 ulc.add_final(&joined, None);
@@ -1433,7 +1388,7 @@ mod tests {
         };
         dl.slots.insert("unulchanged", SJ::from("1"));
         let t = std::time::Instant::now();
-        run(Quirks::default(), &arena, &entries, &mut dl);
+        run(&arena, &entries, &mut dl);
         let elapsed = t.elapsed();
         let st = dl.state.unwrap().to_json();
         // Every list differs from the others at the 4th name.

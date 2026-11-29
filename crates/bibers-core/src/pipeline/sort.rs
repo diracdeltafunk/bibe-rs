@@ -340,10 +340,6 @@ impl<'a> Gen<'a> {
         normalise_string_sort_with(self.cfg, s, &pats)
     }
 
-    fn quirk(&self, q: Quirk) -> bool {
-        self.cfg.quirks.on(q)
-    }
-
     /// `getblxoption($secnum, $opt, $entrytype, $citekey)` (defined values).
     fn opt(&self, opt: &str, et: Option<&str>, key: Option<&str>) -> Option<&'a OptValue> {
         self.cfg
@@ -360,11 +356,10 @@ impl<'a> Gen<'a> {
         self.opt(opt, et, key).is_some_and(OptValue::truthy)
     }
 
-    /// Whether a scalar field value counts as present: Perl truthiness, so
-    /// `0` is missing (BB-055, `zero-is-empty`), unless that quirk is fixed.
+    /// Whether a field value counts as present (a string value `0` does).
     fn present(&self, v: Option<&Value>) -> bool {
         match v {
-            Some(Value::Str(s)) if !self.quirk(Quirk::ZeroIsEmpty) => !s.is_empty(),
+            Some(Value::Str(s)) => !s.is_empty(),
             other => value_true(other),
         }
     }
@@ -750,14 +745,12 @@ impl<'a> Gen<'a> {
             .and_then(J::as_str))
     }
 
-    /// `_namestring` (Internals.pm:1589). Per-name and per-namelist
-    /// `useprefix` and `sortingnamekeytemplatename` overrides leak to the
-    /// following names (BB-019, `per-name-option-leak`).
+    /// `_namestring` (Internals.pm:1589), with per-namelist and per-name
+    /// `useprefix` and `sortingnamekeytemplatename` overrides.
     fn namestring(&self, key: &str, be: &Entry, field: &str) -> String {
         let Some(Value::Names(nlid)) = be.get_field(field) else {
             return String::new();
         };
-        let leak = self.quirk(Quirk::PerNameOptionLeak);
         let et = be.entrytype();
         let names = self.sec.names.list(*nlid);
         let count = names.names.len();
@@ -810,19 +803,9 @@ impl<'a> Gen<'a> {
         let mut out = String::new();
         for nid in names.names.iter().take(take) {
             let n = self.sec.names.name(*nid);
-            let mut n_useprefix = useprefix.clone();
-            if let Some(u) = slot_str(&n.slots, "useprefix") {
-                n_useprefix = Some(u.to_string());
-            }
-            let mut n_snkname = snkname.clone();
-            if let Some(s) = slot_str(&n.slots, "sortingnamekeytemplatename") {
-                n_snkname = s.to_string();
-            }
-            if leak {
-                useprefix = n_useprefix.clone();
-                snkname = n_snkname.clone();
-            }
-            let Some(snk) = self.snk.and_then(|m| m.get(&n_snkname)) else {
+            let n_useprefix = slot_str(&n.slots, "useprefix").or(useprefix.as_deref());
+            let n_snkname = slot_str(&n.slots, "sortingnamekeytemplatename").unwrap_or(&snkname);
+            let Some(snk) = self.snk.and_then(|m| m.get(n_snkname)) else {
                 continue;
             };
             for kp in &snk.template {
@@ -837,7 +820,7 @@ impl<'a> Gen<'a> {
                                     .cfg
                                     .blx
                                     .registry
-                                    .map_boolean_tonum("useprefix", n_useprefix.as_deref()),
+                                    .map_boolean_tonum("useprefix", n_useprefix),
                                 Some(o) => self.opt_str(o, Some(et), Some(key)).map(str::to_string),
                                 None => None,
                             };

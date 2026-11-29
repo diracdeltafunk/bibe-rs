@@ -286,11 +286,12 @@ fn bb094_fixed() {
     assert_eq!(l2, pairs(&[("a", "00"), ("b", "01"), ("c", "02")]));
 }
 
-/// BB-096 fixed: a fixed width index of 0 applies (`C` for Cat and Cow).
+/// BB-096 (fixed in biber 2.23): a fixed width index of 0 applies (`C` for
+/// Cat and Cow).
 #[test]
-fn bb096_fixed() {
+fn bb096_index_zero() {
     let id = "bugs/bb-096-label-global-index-zero";
-    let Some(l) = fixed_labels(id, "L1", &[Quirk::LabelGlobalIndexZero]) else {
+    let Some(l) = fixed_labels(id, "L1", &[]) else {
         return;
     };
     assert_eq!(

@@ -25,7 +25,6 @@ use crate::model::{
 use crate::model::{PMap as Map, PV as J};
 use crate::par;
 use crate::perlish::{fc, lc, numify, truthy};
-use crate::quirks::Quirk;
 use md5::{Digest, Md5};
 use perl_compat::regex::PerlRegex;
 use perl_compat::unicode::{Prop, is_perl_space};
@@ -535,10 +534,6 @@ impl H<'_> {
             .get_undef_secnum(self.cfg.quirks, self.secnum, opt, et, key)
     }
 
-    fn leak(&self) -> bool {
-        self.cfg.quirks.on(Quirk::PerNameOptionLeak)
-    }
-
     fn uniquename_template(&self, name: &str) -> Option<&[UniquenamePart]> {
         match self.cfg.blx.global("uniquenametemplate") {
             Some(OptValue::UniquenameTemplates(m)) => m.get(name).map(Vec::as_slice),
@@ -588,15 +583,14 @@ fn namehash_tname<'x>(
 }
 
 /// Append the namehash parts of `n` to `hashkey`, under the namehash
-/// template in force, `nhtname` (a per-name template replaces it for the
-/// following names with the `per-name-option-leak` quirk, BB-019). With
+/// template of the name list, `nhtname`, unless the name has its own. With
 /// `strip`, each part goes through `strip_nonamestring` for that field.
-fn push_name_hashparts<'x>(
+fn push_name_hashparts(
     h: &H,
     log: &mut Logger,
     hashkey: &mut String,
-    n: &'x Name,
-    nhtname: &mut &'x str,
+    n: &Name,
+    nhtname: &str,
     strip: Option<Option<&str>>,
 ) -> Result<(), Fatal> {
     if let Some(hid) = slot_str(&n.slots, "hashid").filter(|s| truthy(Some(s))) {
@@ -604,9 +598,6 @@ fn push_name_hashparts<'x>(
         return Ok(());
     }
     let n_nht = slot_str(&n.slots, "namehashtemplatename").unwrap_or(nhtname);
-    if h.leak() {
-        *nhtname = n_nht;
-    }
     let scopes = h.need_nht(log, n_nht)?;
     for (i, nt) in h.nameparts().iter().enumerate() {
         let scope = scopes.get(i).copied().unwrap_or(HashScope::Nothing);
@@ -623,7 +614,6 @@ fn push_name_hashparts<'x>(
 }
 
 /// `_getnamehash` (Internals.pm:39): namehash (`bib` false) or bibnamehash.
-/// A per-name `namehashtemplatename` leaks to the following names (BB-019).
 ///
 /// Reading the visibility autovivifies `{namelistdata}{$nlid}` in biber: the
 /// caller does that ([`viv_namelistdata`]), so that this can run in parallel.
@@ -641,11 +631,11 @@ pub(crate) fn getnamehash(
     let count = names.names.len();
     let nlk = nlid.key();
     let visible = nld_num(dl, &nlk, if bib { "visbib" } else { "viscite" });
-    let mut nhtname = namehash_tname(h, sec, dl, key, nlid);
+    let nhtname = namehash_tname(h, sec, dl, key, nlid);
     let mut hashkey = String::new();
     for nid in names.names.iter().take(first_n(visible, count)) {
         let n = sec.names.name(*nid);
-        push_name_hashparts(h, log, &mut hashkey, n, &mut nhtname, None)?;
+        push_name_hashparts(h, log, &mut hashkey, n, nhtname, None)?;
     }
     if !nohashothers(h, sec, et, key, nlid)
         && ((visible < count as f64) || truthy(slot_str(&names.slots, "morenames")))
@@ -665,12 +655,12 @@ pub(crate) fn getfullhash(
     nlid: NameListId,
 ) -> Result<String, Fatal> {
     let names = sec.names.list(nlid);
-    let mut nhtname = namehash_tname(h, sec, dl, key, nlid);
+    let nhtname = namehash_tname(h, sec, dl, key, nlid);
     let mut hashkey = String::new();
     for nid in &names.names {
         let n = sec.names.name(*nid);
         let strip = Some(names.type_.as_deref());
-        push_name_hashparts(h, log, &mut hashkey, n, &mut nhtname, strip)?;
+        push_name_hashparts(h, log, &mut hashkey, n, nhtname, strip)?;
     }
     if truthy(slot_str(&names.slots, "morenames")) {
         hashkey.push('+');
@@ -738,21 +728,17 @@ pub(crate) fn getnamehash_u(
     let nld = nld_peek(dl, &nlkey);
     let visible = nld_num(dl, &nlkey, "viscite");
     let mut read = Vec::new();
-    let mut untname = slot_str(&names.slots, "uniquenametemplatename")
+    let untname = slot_str(&names.slots, "uniquenametemplatename")
         .or_else(|| {
             h.opt("uniquenametemplatename", None, Some(key))
                 .and_then(OptValue::as_str)
         })
-        .unwrap_or(&dl.uniquenametemplatename)
-        .to_string();
+        .unwrap_or(&dl.uniquenametemplatename);
     let mut hashkey = String::new();
     for nid in names.names.iter().take(first_n(visible, count)) {
         let n = sec.names.name(*nid);
-        let n_unt = slot_str(&n.slots, "uniquenametemplatename").unwrap_or(&untname);
+        let n_unt = slot_str(&n.slots, "uniquenametemplatename").unwrap_or(untname);
         let template = h.uniquename_template(n_unt).unwrap_or(&[]);
-        if h.leak() && n_unt != untname {
-            untname = n_unt.to_string();
-        }
         for nps in template {
             if nps.disambiguation.as_deref() == Some("none") {
                 continue;
@@ -1171,7 +1157,7 @@ pub(crate) struct NameDis {
 /// `process_namedis` (Biber.pm:1771): name strings and disambiguation
 /// schemata for every name of the entry. Per-namelist and per-name
 /// `uniquenametemplatename`/`uniquename` (and per-namelist `uniquelist`)
-/// overrides leak to the following names and name lists (BB-019).
+/// override the entry's values for that name list and name.
 pub(crate) fn process_namedis(
     h: &H,
     log: &mut Logger,
@@ -1183,37 +1169,27 @@ pub(crate) fn process_namedis(
         return Ok(Vec::new());
     };
     let et = be.entrytype();
-    let leak = h.leak();
     let e_un = opt_string(h.opt("uniquename", Some(et), Some(key)));
     let e_ul = opt_string(h.opt("uniquelist", Some(et), Some(key)));
     let e_unt = opt_string(h.opt("uniquenametemplatename", None, Some(key)))
         .unwrap_or_else(|| list_untname.to_string());
-    let (mut un, mut ul, mut untname) = (e_un.clone(), e_ul.clone(), e_unt.clone());
     let mut out = Vec::new();
     for pn in &h.dm.helpers.namelistsall {
         let Some(Value::Names(nlid)) = be.get_field(pn) else {
             continue;
         };
         let nl = sec.names.list(*nlid);
-        if !leak {
-            (un, ul, untname) = (e_un.clone(), e_ul.clone(), e_unt.clone());
-        }
-        if let Some(v) = slot_str(&nl.slots, "uniquenametemplatename") {
-            untname = v.to_string();
-        }
-        if let Some(v) = slot_str(&nl.slots, "uniquelist") {
-            ul = Some(v.to_string());
-        }
-        if let Some(v) = slot_str(&nl.slots, "uniquename") {
-            un = Some(v.to_string());
-        }
+        let untname = slot_str(&nl.slots, "uniquenametemplatename").unwrap_or(&e_unt);
+        let ul = slot_str(&nl.slots, "uniquelist")
+            .map(str::to_string)
+            .or_else(|| e_ul.clone());
+        let un = slot_str(&nl.slots, "uniquename")
+            .map(str::to_string)
+            .or_else(|| e_un.clone());
         for nid in &nl.names {
             let n = sec.names.name(*nid);
-            let mut n_unt = untname.clone();
-            if let Some(v) = slot_str(&n.slots, "uniquenametemplatename") {
-                n_unt = v.to_string();
-            }
-            let tmpl = match h.uniquename_template(&n_unt) {
+            let n_unt = slot_str(&n.slots, "uniquenametemplatename").unwrap_or(untname);
+            let tmpl = match h.uniquename_template(n_unt) {
                 Some(t) => t,
                 None => {
                     biber_error!(
@@ -1223,14 +1199,9 @@ pub(crate) fn process_namedis(
                     &[]
                 }
             };
-            let mut n_un = un.clone();
-            if let Some(v) = slot_str(&n.slots, "uniquename") {
-                n_un = Some(v.to_string());
-            }
-            if leak {
-                untname = n_unt.clone();
-                un = n_un.clone();
-            }
+            let n_un = slot_str(&n.slots, "uniquename")
+                .map(str::to_string)
+                .or_else(|| un.clone());
             let use_ok = |npn: &str| {
                 let m = format!("use{npn}");
                 let mut ok = opt_true(h.opt(&m, Some(et), Some(key)));
@@ -1928,17 +1899,7 @@ fn process_workuniqueness(
         })
     };
 
-    let skip = if h.cfg.quirks.on(Quirk::WorkuniqSkipbibToken) {
-        // BB-027: only the literal token `skipbib` in the `options` field.
-        match be.get_field("options") {
-            Some(Value::List(o)) => o.iter().any(|x| x == "skipbib"),
-            Some(Value::Str(s)) if truthy(Some(s)) => s == "skipbib",
-            _ => false,
-        }
-    } else {
-        opt_true(h.opt("skipbib", Some(et), Some(key)))
-    };
-    if skip {
+    if opt_true(h.opt("skipbib", Some(et), Some(key))) {
         return Ok(());
     }
 

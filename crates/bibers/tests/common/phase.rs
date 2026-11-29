@@ -210,12 +210,10 @@ fn check_one(
             if target.phase == "process_entries_pre" {
                 lists::init_list(&mut st, i);
             }
-            let pre = if target.phase == "generate_sortdataschema" {
-                lists::filter_list(&mut ctx, &mut st, i)
-            } else {
-                Ok(())
-            };
-            pre.and_then(|_| f(&mut ctx, &mut st, i))
+            if target.phase == "generate_sortdataschema" {
+                lists::filter_list(&mut st, i);
+            }
+            f(&mut ctx, &mut st, i)
         } else {
             panic!("unknown phase {}", target.phase);
         };

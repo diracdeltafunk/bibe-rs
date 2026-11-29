@@ -126,8 +126,7 @@ impl Engine<'_, '_> {
     }
 
     fn mlr(&mut self, step: &MapStep, attr: &str, ml: &str) -> Option<String> {
-        let fixed = !self.ctx.cfg.quirks.on(Quirk::SmapMapuniqOutsideForeach);
-        maploopreplace(&mut self.ctx.cfg.sourcemap_run, step.get(attr), ml, fixed)
+        maploopreplace(&mut self.ctx.cfg.sourcemap_run, step.get(attr), ml)
     }
 
     fn fail(&mut self, step: &MapStep, prefix: &str, msg: &str) -> StepResult {
@@ -413,13 +412,7 @@ impl Engine<'_, '_> {
         if truthy("map_entrykey_allnocited") && !allnocite {
             return Ok(self.fail(step, &keyp, "Key is not \\nocite{*}'ed"));
         }
-        // BB-031: without \nocite{*} this applies to every entry.
-        let not_starnocited = if self.ctx.cfg.quirks.on(Quirk::SmapStarnocited) {
-            allnocite && (is_cite || is_nocite)
-        } else {
-            !allnocite || is_cite || is_nocite
-        };
-        if truthy("map_entrykey_starnocited") && not_starnocited {
+        if truthy("map_entrykey_starnocited") && (!allnocite || is_cite || is_nocite) {
             return Ok(self.fail(
                 step,
                 &keyp,

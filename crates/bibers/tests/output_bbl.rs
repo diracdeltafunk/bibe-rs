@@ -46,9 +46,9 @@ fn deferred(case: &Case) -> Option<&'static str> {
 }
 
 /// Render biber's final section states for `case` with bibers' writer
-/// (setup with the case's arguments, `extra_args` first). Returns the
-/// output bytes and the output encoding name.
-fn render_final_states(case: &Case, extra_args: &[&str]) -> Result<(Vec<u8>, String), String> {
+/// (setup with the case's arguments). Returns the output bytes and the
+/// output encoding name.
+fn render_final_states(case: &Case) -> Result<(Vec<u8>, String), String> {
     let dumps = match phase_dumps(case, &corpus_root()) {
         Ok(d) => d,
         Err(e) => return Err(format!("phase dumps: {e}")),
@@ -74,11 +74,7 @@ fn render_final_states(case: &Case, extra_args: &[&str]) -> Result<(Vec<u8>, Str
         }
     }
 
-    let mut setup_for = case.clone();
-    for (i, a) in extra_args.iter().enumerate() {
-        setup_for.spec.args.insert(i, a.to_string());
-    }
-    let (_work, env, s) = match common::phase::setup_case(&setup_for) {
+    let (_work, env, s) = match common::phase::setup_case(case) {
         Ok(x) => x,
         Err(code) => return Err(format!("bibers setup exited with {code}")),
     };
@@ -133,7 +129,7 @@ fn run_case(case: &Case) -> Outcome {
         // biber stopped before writing any output.
         return Outcome::Skip("empty expected .bbl".into());
     }
-    let (bytes, enc_name) = match render_final_states(case, &[]) {
+    let (bytes, enc_name) = match render_final_states(case) {
         Ok(x) => x,
         Err(e) => return Outcome::Fail(e),
     };
@@ -249,41 +245,26 @@ fn bbl_writer_matches_biber() {
     );
 }
 
-/// The output-related quirk switches change what they should
-/// (`--fix-quirks`, docs/compat.md §2).
+/// Output bugs fixed in biber 2.23 (docs/compat.md §2: their quirks are
+/// retired).
 #[test]
-fn quirk_switches() {
+fn fixed_output_bugs() {
     if !o3_available() {
         eprintln!("skipping: oracle O3 not built");
         return;
     }
-    let text = |id: &str, extra: &[&str]| {
-        let (b, _) = render_final_states(&common::phase::find_case(id), extra).expect("renders");
+    let text = |id: &str| {
+        let (b, _) = render_final_states(&common::phase::find_case(id)).expect("renders");
         String::from_utf8(b).unwrap()
     };
-    // BB-015
-    let on = text("bugs/bb-015-bbl-comma-cleanup", &[]);
-    let off = text(
-        "bugs/bb-015-bbl-comma-cleanup",
-        &["--fix-quirks=bbl-comma-cleanup"],
-    );
-    assert!(on.contains("\\field{title}{Foo {bar}}"));
-    assert!(off.contains("\\field{title}{Foo {bar,}}"));
-    assert!(!off.contains(",}}%"), "structural commas are still cleaned");
-    // BB-016
-    let on = text("bugs/bb-016-rangelen-zero-digit", &[]);
-    let off = text(
-        "bugs/bb-016-rangelen-zero-digit",
-        &["--fix-quirks=rangelen-zero-digit"],
-    );
-    assert_ne!(on, off);
-    // BB-028: with the quirk fixed every entry gets its updatedate flags.
-    let n = |s: &str| s.matches("\\true{updatedatecirca}").count();
-    let on = text("bugs/bb-028-datefield-helper-mutation", &[]);
-    let off = text(
-        "bugs/bb-028-datefield-helper-mutation",
-        &["--fix-quirks=datefield-helper-mutation"],
-    );
-    assert_eq!(n(&on), 1);
-    assert!(n(&off) > 1);
+    // BB-015: field data keeps its `,}}`.
+    let t = text("bugs/bb-015-bbl-comma-cleanup");
+    assert!(t.contains("\\field{title}{Foo {bar,}}"), "{t}");
+    assert!(!t.contains(",}}%"), "structural commas are still cleaned");
+    // BB-016: a `0` digit of an abbreviated range end counts.
+    let t = text("bugs/bb-016-rangelen-zero-digit");
+    assert!(t.contains("\\range{pages}{6}"), "{t}");
+    // BB-028: every entry gets its updatedate flags.
+    let t = text("bugs/bb-028-datefield-helper-mutation");
+    assert!(t.matches("\\true{updatedatecirca}").count() > 1, "{t}");
 }

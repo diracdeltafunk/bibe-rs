@@ -4,9 +4,7 @@
 //! Precedence (docs/research/02 §3.4):
 //! * biber options: command line > biber.conf > `.bcf` > defaults (the
 //!   `.bcf` only sets options that are not explicit);
-//! * biblatex options: `.bcf` > hard-coded defaults > biber.conf (BB-053:
-//!   the defaults are applied after the config file; quirk
-//!   `blx-defaults-override-conf`).
+//! * biblatex options: `.bcf` > biber.conf > hard-coded defaults.
 
 pub mod biber_opts;
 pub mod blx;
@@ -22,7 +20,7 @@ pub use blx::{BlxOptions, OptValue, Registry, Scope};
 
 use crate::datamodel::DataModel;
 use crate::env::{Env, basename, catfile};
-use crate::quirks::{Quirk, Quirks};
+use crate::quirks::Quirks;
 
 /// A datafield set member before resolution against the data model.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -392,17 +390,11 @@ pub fn initopts(
         Some(CliValue::Str(s)) => Some(s.clone()),
         _ => None,
     };
-    if !quirks.on(Quirk::BlxDefaultsOverrideConf) {
-        apply_blx_defaults(&mut cfg);
-    }
+    apply_blx_defaults(&mut cfg);
     if let Some(cf) = &configfile {
         let conf = conf_file::read_conf(env, cf)?;
         cfg.names_rawdata |= conf_file::mentions(&conf, "rawdata");
         notes.extend(conf_file::apply_conf(&mut cfg, &conf));
-    }
-    // BB-053: biber applies the biblatex defaults after the config file.
-    if quirks.on(Quirk::BlxDefaultsOverrideConf) {
-        apply_blx_defaults(&mut cfg);
     }
 
     // Command-line overrides everything else.

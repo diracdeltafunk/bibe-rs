@@ -59,7 +59,6 @@ use crate::config::Config;
 use crate::debug;
 use crate::log::{Fatal, Logger};
 use crate::model::{Section, SectionState};
-use crate::quirks::Quirk;
 use perl_compat::case::fc_eq;
 use perl_compat::regex::{CaptureDigits, expand_imatches, imatch, ireplace, split_default_xsvsep};
 use perl_compat::truth::{num_cmp_str, perl_truthy};
@@ -170,22 +169,15 @@ pub fn mapuniq_id(n: u64) -> String {
 }
 
 /// `Biber::Utils::maploopreplace` (Utils.pm:1773-1786): substitute
-/// `$MAPLOOP`, `$MAPUNIQVAL` and `$MAPUNIQ`, but only inside a `map_foreach`
-/// loop with a (perl-)true loop value (BB-034).
-///
-/// With the quirk fixed (`bb034_fixed`), `$MAPUNIQ`/`$MAPUNIQVAL` are also
-/// substituted outside loops (`$MAPLOOP` stays literal there).
+/// `$MAPUNIQVAL` and `$MAPUNIQ`, and `$MAPLOOP` inside a `map_foreach` loop
+/// with a (perl-)true loop value (it stays literal outside loops).
 pub(crate) fn maploopreplace(
     run: &mut MapRunState,
     s: Option<&str>,
     maploop: &str,
-    bb034_fixed: bool,
 ) -> Option<String> {
     let s = s?;
     let in_loop = perl_truthy(maploop);
-    if !in_loop && !bb034_fixed {
-        return Some(s.to_string());
-    }
     let mut s = if in_loop {
         s.replace("$MAPLOOP", maploop)
     } else {
@@ -556,8 +548,7 @@ impl Engine<'_> {
     }
 
     fn mlr(&mut self, step: &MapStep, attr: &str, ml: &str) -> Option<String> {
-        let fixed = !self.cfg.quirks.on(Quirk::SmapMapuniqOutsideForeach);
-        maploopreplace(self.run, step.get(attr), ml, fixed)
+        maploopreplace(self.run, step.get(attr), ml)
     }
 
     /// A failed condition: `map_final` → `next MAP`, else `next` (step),
@@ -746,13 +737,7 @@ impl Engine<'_> {
         if truthy("map_entrykey_allnocited") && !allnocite {
             return Ok(self.fail(step, &keyp, format_args!("Key is not \\nocite{{*}}'ed")));
         }
-        // BB-031: without \nocite{*} this applies to every entry.
-        let not_starnocited = if self.cfg.quirks.on(Quirk::SmapStarnocited) {
-            allnocite && (is_cite || is_nocite)
-        } else {
-            !allnocite || is_cite || is_nocite
-        };
-        if truthy("map_entrykey_starnocited") && not_starnocited {
+        if truthy("map_entrykey_starnocited") && (!allnocite || is_cite || is_nocite) {
             let m = "Key is \\nocite{*}'ed but also either \\cite'd or explicitly \\nocited";
             return Ok(self.fail(step, &keyp, format_args!("{m}")));
         }
@@ -898,14 +883,7 @@ impl Engine<'_> {
                         return Ok(StepResult::Flow(Flow::NextStep));
                     }
                 }
-                // BB-030: the value comes from the entry being mapped, not
-                // from the entry target.
-                let src: &RawEntry = if self.cfg.quirks.on(Quirk::SmapEntrytargetSource) {
-                    entry
-                } else {
-                    target(entry, news, tgt)
-                };
-                let v = src
+                let v = target(entry, news, tgt)
                     .get(&nfc(&fieldsource))
                     .map(str::to_string)
                     .unwrap_or_default();
@@ -1016,17 +994,17 @@ mod tests {
         assert_eq!(mapuniq_id(1).len(), 9);
         assert_ne!(mapuniq_id(1), mapuniq_id(2));
         let mut r = MapRunState::default();
-        let a = maploopreplace(&mut r, Some("k:$MAPLOOP:$MAPUNIQ"), "x", false).unwrap();
+        let a = maploopreplace(&mut r, Some("k:$MAPLOOP:$MAPUNIQ"), "x").unwrap();
         assert_eq!(a, format!("k:x:{}", mapuniq_id(1)));
-        let b = maploopreplace(&mut r, Some("$MAPUNIQVAL"), "x", false).unwrap();
+        let b = maploopreplace(&mut r, Some("$MAPUNIQVAL"), "x").unwrap();
         assert_eq!(b, mapuniq_id(1));
-        // BB-034: not substituted outside a foreach loop
+        // Outside a foreach loop only `$MAPLOOP` stays literal.
         assert_eq!(
-            maploopreplace(&mut r, Some("$MAPUNIQ"), "", false).unwrap(),
-            "$MAPUNIQ"
+            maploopreplace(&mut r, Some("$MAPUNIQ"), "").unwrap(),
+            mapuniq_id(2)
         );
         assert_eq!(
-            maploopreplace(&mut r, Some("$MAPLOOP"), "0", false).unwrap(),
+            maploopreplace(&mut r, Some("$MAPLOOP"), "0").unwrap(),
             "$MAPLOOP"
         );
     }
@@ -1085,11 +1063,8 @@ mod tests {
     }
 
     /// Map `entry` with `smaps` in a section citing `a` (no `\nocite{*}`).
-    fn run(smaps: Vec<SourceMaps>, fix: &[Quirk], entry: &mut RawEntry) -> MapOutcome {
+    fn run(smaps: Vec<SourceMaps>, entry: &mut RawEntry) -> MapOutcome {
         let mut cfg = Config::default();
-        for q in fix {
-            cfg.quirks.fix(*q);
-        }
         cfg.biber.set("sourcemap", BiberValue::Sourcemap(smaps));
         let dm = DataModel::default();
         let doc = Document::default();
@@ -1144,7 +1119,6 @@ mod tests {
                     ])]],
                 ),
             ],
-            &[],
             &mut e,
         );
         assert_eq!(
@@ -1153,7 +1127,10 @@ mod tests {
         );
     }
 
-    fn bb030(fix: &[Quirk]) -> RawEntry {
+    /// BB-030 (fixed in biber 2.23): `map_field_source` on an entry target
+    /// reads the target's field.
+    #[test]
+    fn entrytarget_source() {
         let mut e = entry();
         let out = run(
             vec![maps(
@@ -1172,24 +1149,17 @@ mod tests {
                     ]),
                 ]],
             )],
-            fix,
             &mut e,
         );
         assert_eq!(out.created_keys, vec!["n".to_string()]);
-        out.new_entries.into_iter().next().unwrap()
+        let new = out.new_entries.into_iter().next().unwrap();
+        assert_eq!(new.fields, vec![("note".into(), "NEW".into())]);
     }
 
+    /// BB-031 (fixed in biber 2.23): `map_entrykey_starnocited` needs a
+    /// `\nocite{*}`.
     #[test]
-    fn bb030_entrytarget_source() {
-        assert_eq!(bb030(&[]).fields, vec![("note".into(), "T".into())]);
-        assert_eq!(
-            bb030(&[Quirk::SmapEntrytargetSource]).fields,
-            vec![("note".into(), "NEW".into())]
-        );
-    }
-
-    #[test]
-    fn bb031_starnocited() {
+    fn starnocited() {
         let smaps = || {
             vec![maps(
                 "user",
@@ -1201,15 +1171,14 @@ mod tests {
             )]
         };
         let mut e = entry();
-        run(smaps(), &[], &mut e);
-        assert_eq!(e.get("note"), Some("STAR"));
-        let mut e = entry();
-        run(smaps(), &[Quirk::SmapStarnocited], &mut e);
+        run(smaps(), &mut e);
         assert_eq!(e.get("note"), None);
     }
 
+    /// BB-034 (fixed in biber 2.23): `$MAPUNIQ` is substituted outside
+    /// `map_foreach` maps.
     #[test]
-    fn bb034_mapuniq_outside_foreach() {
+    fn mapuniq_outside_foreach() {
         let smaps = || {
             vec![maps(
                 "user",
@@ -1220,10 +1189,7 @@ mod tests {
             )]
         };
         let mut e = entry();
-        run(smaps(), &[], &mut e);
-        assert_eq!(e.get("note"), Some("$MAPLOOP-$MAPUNIQ"));
-        let mut e = entry();
-        run(smaps(), &[Quirk::SmapMapuniqOutsideForeach], &mut e);
+        run(smaps(), &mut e);
         assert_eq!(
             e.get("note"),
             Some(format!("$MAPLOOP-{}", mapuniq_id(1)).as_str())

@@ -7,7 +7,6 @@ use crate::log::Fatal;
 use crate::model::{Entry, SectionState, Value};
 use crate::pipeline::Ctx;
 use crate::pipeline::fetch::SecExt;
-use crate::quirks::Quirk;
 use crate::{biber_error, info};
 use perl_compat::perl_truthy;
 
@@ -68,15 +67,10 @@ pub fn validate_datamodel(ctx: &mut Ctx, st: &mut SectionState) -> Result<(), Fa
         msgs.extend(check_data_constraints(dm, st, &mut sh, &key, &hd));
         for m in msgs {
             if die {
-                // BB-067: the entry lands in biber_error's `$nodie` slot.
-                if ctx.cfg.quirks.on(Quirk::DieondatamodelNoExit) {
-                    ctx.log.biber_error_nodie(crate::loc!(), &m);
-                } else {
-                    let r = biber_error!(ctx.log, "{m}");
-                    if r.is_err() {
-                        sh.store(st);
-                        return r;
-                    }
+                let r = biber_error!(ctx.log, "{m}");
+                if r.is_err() {
+                    sh.store(st);
+                    return r;
                 }
             } else {
                 warn_entry(ctx, st, &key, m);

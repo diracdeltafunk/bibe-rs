@@ -14,7 +14,6 @@ use crate::config::blx::{OptValue, Scope};
 use crate::config::{Config, DfsMember};
 use crate::env::{Env, catfile};
 use crate::perlish::{lc, nfd};
-use crate::quirks::Quirk;
 use crate::xmlin::{XHash, XVal, xmlin};
 
 /// The config file name.
@@ -227,18 +226,15 @@ pub fn apply_conf(cfg: &mut Config, conf: &XHash) -> ConfNotes {
                 }
             }
             "labelalphanametemplate" => {
-                // BB-083: each template replaces the whole option, so only
-                // the last survives. With the quirk fixed they accumulate.
                 let mut acc = BTreeMap::new();
                 for t in XHashList::of(v) {
                     let (name, parts) = labelalphaname_template(t);
-                    if cfg.quirks.on(Quirk::ConfLabelalphanameLastWins) {
-                        acc = BTreeMap::new();
-                    }
                     acc.insert(name, parts);
+                }
+                if !acc.is_empty() {
                     cfg.blx.set_global(
                         "labelalphanametemplate",
-                        OptValue::LabelAlphaNameTemplates(acc.clone()),
+                        OptValue::LabelAlphaNameTemplates(acc),
                     );
                 }
             }

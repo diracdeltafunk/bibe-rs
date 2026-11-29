@@ -14,7 +14,6 @@ use crate::biber_error;
 use crate::log::Fatal;
 use crate::model::{Section, SectionState, Value};
 use crate::pipeline::Ctx;
-use crate::quirks::Quirk;
 use serde_json::{Value as J, json};
 use std::collections::HashSet;
 
@@ -111,8 +110,7 @@ pub fn resolve_ref_aliases(st: &mut SectionState, key: &str) {
 struct Xd {
     g: InhGraph,
     sh: SharedLists,
-    /// XDATA entries whose references were resolved (for the
-    /// `xdata-rerefs` quirk fixed).
+    /// XDATA entries whose references were resolved.
     done: HashSet<String>,
 }
 
@@ -224,13 +222,13 @@ fn resolve_entry(ctx: &mut Ctx, st: &mut SectionState, x: &mut Xd, key: &str) ->
                 )?;
                 continue;
             }
-            // Recurse into the XDATA entry's own references, every time it
-            // is referenced (BB-025).
+            // Recurse into the XDATA entry's own references, the first time
+            // it is referenced.
             let has_refs = st.section.entries[&xkey]
                 .slots
                 .get("xdatarefs")
                 .is_some_and(J::is_array);
-            if has_refs && (ctx.cfg.quirks.on(Quirk::XdataRerefs) || x.done.insert(xkey.clone())) {
+            if has_refs && x.done.insert(xkey.clone()) {
                 resolve_entry(ctx, st, x, &xkey)?;
             }
             let xcite = st.section.entries[&xkey].citekey().to_string();
@@ -354,7 +352,6 @@ fn granular(
             ),
         );
     };
-    let quirk_index = ctx.cfg.quirks.on(Quirk::XdataNameIndex);
     let refidx = (refposition - 1).max(0) as usize;
     if dm.field_is_type("list", "name", reffield) {
         let target = st.section.entries[key]
@@ -373,15 +370,8 @@ fn granular(
             let end = (at + 1).min(tl.names.len());
             tl.names.splice(at..end, srcnames);
             let ids = tl.names.clone();
-            // BB-024: 0-based, and the last name is not re-indexed.
-            let n = if quirk_index {
-                ids.len().saturating_sub(1)
-            } else {
-                ids.len()
-            };
-            for (i, id) in ids.iter().take(n).enumerate() {
-                let idx = if quirk_index { i } else { i + 1 };
-                arena.name_mut(*id).index = Some(idx.to_string().into());
+            for (i, id) in ids.iter().enumerate() {
+                arena.name_mut(*id).index = Some((i + 1).to_string().into());
             }
             let count = arena.list(src).names.len();
             for i in 1..=count {
@@ -408,11 +398,7 @@ fn granular(
             let i = if n > size { size - 1 } else { n - 1 };
             let i = if i < 0 { size + i } else { i };
             let name = names[i as usize];
-            arena.name_mut(name).index = Some(if quirk_index {
-                (refposition - 1).to_string().into()
-            } else {
-                refposition.to_string().into()
-            });
+            arena.name_mut(name).index = Some(refposition.to_string().into());
             let tl = arena.list_mut(target);
             if refidx < tl.names.len() {
                 tl.names[refidx] = name;

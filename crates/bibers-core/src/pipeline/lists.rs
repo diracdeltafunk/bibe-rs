@@ -4,7 +4,6 @@
 use super::{Ctx, LIST_PHASES};
 use crate::model::{Entry, Value};
 use crate::perlish::{lc, truthy};
-use crate::quirks::Quirk;
 use crate::{log::Fatal, model::SectionState};
 
 /// `Biber::process_lists` (Biber.pm:3085-3183): for every data list of the
@@ -37,7 +36,7 @@ pub fn process_lists(ctx: &mut Ctx, st: &mut SectionState) -> Result<(), Fatal> 
             if *name == "generate_sortdataschema" {
                 // Filtering must come before sorting/labelling so that there
                 // are no gaps in e.g. extradate (Biber.pm:3134).
-                filter_list(ctx, st, i)?;
+                filter_list(st, i);
             }
             crate::par::timed(name, || phase(ctx, st, i))?;
             if *name == "uniqueness" && ctx.run.free_dead_state {
@@ -72,13 +71,13 @@ pub fn init_list(st: &mut SectionState, i: usize) {
 }
 
 /// The list filtering block of `process_lists` (Biber.pm:3134-3168),
-/// including `check_list_filter` (Biber.pm:3190) and the set-member re-add
-/// (BB-018, `filter-readds-sets`).
-pub fn filter_list(ctx: &mut Ctx, st: &mut SectionState, list: usize) -> Result<(), Fatal> {
+/// including `check_list_filter` (Biber.pm:3190) and the re-add of the
+/// members of sets that passed the filter.
+pub fn filter_list(st: &mut SectionState, list: usize) {
     let dl = &st.datalists[list];
     // `if (my $filters = $list->get_filters)`: any array is true.
     let Some(serde_json::Value::Array(filters)) = dl.slots.get("filters") else {
-        return Ok(());
+        return;
     };
     let sec = &st.section;
     let keys = dl.keys.clone().unwrap_or_default();
@@ -105,37 +104,23 @@ pub fn filter_list(ctx: &mut Ctx, st: &mut SectionState, list: usize) -> Result<
         .iter()
         .filter(|k| sec.bibentry(k).is_some_and(|e| e.entrytype() == "set"))
         .collect();
-    let has_entryset = |e: &Entry| match e.get_field("entryset") {
-        Some(Value::Str(s)) => truthy(Some(s)),
-        Some(_) => true,
-        None => false,
-    };
-    let mut readd = Vec::new();
-    for k in &keys {
-        let Some(be) = sec.bibentry(k) else { continue };
-        let add = if ctx.cfg.quirks.on(Quirk::FilterReaddsSets) {
-            // `first {$be->get_field('entryset')} @sets` ignores `$_`: the
-            // first set key is returned (and tested for truth) whenever the
-            // entry has an `entryset` at all.
-            has_entryset(be) && sets.first().is_some_and(|s| truthy(Some(s)))
-        } else {
-            sets.iter().any(|s| {
-                sec.bibentry(s)
-                    .and_then(|e| e.get_field("entryset"))
-                    .and_then(Value::as_list)
-                    .is_some_and(|m| m.iter().any(|x| x == k))
-            })
-        };
-        if add {
-            readd.push(k.clone());
-        }
-    }
+    let readd: Vec<String> = (keys.iter())
+        .filter(|k| {
+            sec.bibentry(k).is_some()
+                && sets.iter().any(|s| {
+                    sec.bibentry(s)
+                        .and_then(|e| e.get_field("entryset"))
+                        .and_then(Value::as_list)
+                        .is_some_and(|m| m.iter().any(|x| x == *k))
+                })
+        })
+        .cloned()
+        .collect();
     flist.extend(readd);
     // `uniq`
     let mut seen = std::collections::HashSet::new();
     flist.retain(|k| seen.insert(k.clone()));
     st.datalists[list].keys = Some(flist);
-    Ok(())
 }
 
 /// `check_list_filter` (Biber.pm:3190).

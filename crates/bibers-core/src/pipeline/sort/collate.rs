@@ -14,10 +14,7 @@
 //!   them (BB-043) and why a quote in a `--collate-options` value breaks the
 //!   eval and leaves such columns unsorted (BB-045);
 //! * `sortcase`/`sortupper` override `-c level`/`-c upper_before_lower`
-//!   (BB-101);
-//! * the value is spliced into `q{…}`: unbalanced braces or a trailing
-//!   backslash make the eval fail and give an `undef` key, which sorts
-//!   first; `\\`, `\{`, `\}` are unescaped (BB-017, `sortkey-eval`).
+//!   (BB-101).
 //!
 //! Each distinct collator configuration is built once and each (column
 //! code, value) key is computed once, as biber's cache does.
@@ -28,7 +25,6 @@ use crate::info;
 use crate::log::Fatal;
 use crate::model::SectionState;
 use crate::perlish::{looks_like_number, numify, truthy};
-use crate::quirks::Quirk;
 use serde_json::Value as J;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
@@ -67,41 +63,6 @@ struct StrCol {
     change: Change,
     /// The code string without the value (the cache key prefix).
     code: String,
-}
-
-/// Perl's `q{…}` parsing of `value` followed by biber's closing brace:
-/// `None` if the code would not compile (BB-017).
-fn perl_q_brace(value: &str) -> Option<String> {
-    let mut out = String::with_capacity(value.len());
-    let mut depth = 1usize;
-    let mut it = value.chars().peekable();
-    while let Some(c) = it.next() {
-        match c {
-            '\\' => match it.peek() {
-                Some(&n @ ('\\' | '{' | '}')) => {
-                    out.push(n);
-                    it.next();
-                }
-                // A trailing backslash escapes the closing brace.
-                None => return None,
-                Some(_) => out.push('\\'),
-            },
-            '{' => {
-                depth += 1;
-                out.push(c);
-            }
-            '}' => {
-                depth -= 1;
-                if depth == 0 {
-                    // The rest of the value would be Perl code.
-                    return None;
-                }
-                out.push(c);
-            }
-            _ => out.push(c),
-        }
-    }
-    (depth == 1).then_some(out)
 }
 
 /// The value as a Perl `int` sort key: `looks_like_number ? SvIV : 2e9`.
@@ -184,7 +145,6 @@ pub fn sort_list(ctx: &mut Ctx, st: &mut SectionState, list: usize) -> Result<()
     let ltype = dl.type_.clone();
     let lname = dl.name.clone();
     let tmpl = list_sorting_template(ctx.cfg, dl);
-    let quirks = ctx.cfg.quirks;
 
     // Locale: biber --sortlocale > template locale > global sortlocale.
     let tlocale = tmpl
@@ -402,14 +362,9 @@ pub fn sort_list(ctx: &mut Ctx, st: &mut SectionState, list: usize) -> Result<()
                 row.push(Cell::Str(Some(Rc::clone(hit))));
                 continue;
             }
-            let value = if quirks.on(Quirk::SortkeyEval) {
-                perl_q_brace(v)
-            } else {
-                Some(v.to_string())
-            };
-            let coll = match (&col.cobj, value.as_ref()) {
-                (CObj::Broken, _) | (_, None) => None,
-                (CObj::Main, Some(_)) => {
+            let coll = match &col.cobj {
+                CObj::Broken => None,
+                CObj::Main => {
                     if let Some(l) = &col.change.level {
                         main_state.0 = perl_level(l);
                     }
@@ -418,7 +373,7 @@ pub fn sort_list(ctx: &mut Ctx, st: &mut SectionState, list: usize) -> Result<()
                     }
                     Some(colls.get(main_locale.as_deref(), main_state.0, main_state.1))
                 }
-                (CObj::New(sl), Some(_)) => {
+                CObj::New(sl) => {
                     let loc = colls.locale_for(Some(sl));
                     infos.extend(colls.override_infos(loc.as_deref()));
                     let level = col
@@ -434,7 +389,7 @@ pub fn sort_list(ctx: &mut Ctx, st: &mut SectionState, list: usize) -> Result<()
                 None => None,
                 Some(Err(e)) => return biber_error!(ctx.log, "{e}"),
                 Some(Ok(c)) => {
-                    let kb: Rc<[u8]> = c.sort_key(value.as_deref().unwrap_or("")).into();
+                    let kb: Rc<[u8]> = c.sort_key(v).into();
                     if !kb.is_empty() {
                         cache.insert(ck, Rc::clone(&kb));
                     }
@@ -480,18 +435,6 @@ pub fn sort_list(ctx: &mut Ctx, st: &mut SectionState, list: usize) -> Result<()
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn q_brace() {
-        assert_eq!(perl_q_brace("abc").as_deref(), Some("abc"));
-        assert_eq!(perl_q_brace("a{b}c").as_deref(), Some("a{b}c"));
-        assert_eq!(perl_q_brace("a\\\\b").as_deref(), Some("a\\b"));
-        assert_eq!(perl_q_brace("a\\{b").as_deref(), Some("a{b"));
-        assert_eq!(perl_q_brace("a\\xb").as_deref(), Some("a\\xb"));
-        assert_eq!(perl_q_brace("The Foo\\"), None);
-        assert_eq!(perl_q_brace("a}b"), None);
-        assert_eq!(perl_q_brace("a{b"), None);
-    }
 
     #[test]
     fn int_keys() {

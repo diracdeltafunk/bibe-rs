@@ -84,40 +84,12 @@ fn warn_entry(ctx: &mut Ctx, st: &mut SectionState, key: &str, msg: String) {
     ctx.log.biber_warn(msg);
 }
 
-/// `$dmh->{datefields}` after one more `foreach my $df (…) { $df =~
-/// s/date$// }` (Entry.pm:175, 696, 1117; bbl.pm:457): the loop variable
-/// aliases the shared helper array, which is stripped in place once per
-/// loop (BB-028, quirk `datefield-helper-mutation`). Returns the stems the
-/// loop sees.
-pub fn datefield_stems(ctx: &mut Ctx) -> Vec<String> {
-    let strip = |d: &mut String| {
-        if d.ends_with("date") {
-            d.truncate(d.len() - 4);
-        }
-    };
-    if ctx.cfg.quirks.on(Quirk::DatefieldHelperMutation) {
-        let v = ctx
-            .run
-            .datefields
-            .get_or_insert_with(|| ctx.dm.helpers.datefields.clone());
-        v.iter_mut().for_each(strip);
-        v.clone()
-    } else {
-        let mut v = ctx.dm.helpers.datefields.clone();
-        v.iter_mut().for_each(strip);
-        v
-    }
-}
-
-/// `$dmh->{datefields}` as it currently is (not stripped again).
-pub fn datefields_now(ctx: &Ctx) -> Vec<String> {
-    match (
-        &ctx.run.datefields,
-        ctx.cfg.quirks.on(Quirk::DatefieldHelperMutation),
-    ) {
-        (Some(v), true) => v.clone(),
-        _ => ctx.dm.helpers.datefields.clone(),
-    }
+/// The stems of `$dmh->{datefields}` (`foreach my $df (…) { $df =~
+/// s/date$// }`, Entry.pm:175, 696, 1117; bbl.pm:457).
+pub fn datefield_stems(ctx: &Ctx) -> Vec<String> {
+    (ctx.dm.helpers.datefields.iter())
+        .map(|d| d.strip_suffix("date").unwrap_or(d).to_string())
+        .collect()
 }
 
 /// `$section->{state}` (a Perl hash, autovivified).
