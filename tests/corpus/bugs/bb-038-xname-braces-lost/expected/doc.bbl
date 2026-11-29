@@ -47,7 +47,7 @@
     \entry{x1}{misc}{}{}
       \name{author}{2}{}{%
         {{un=0,uniquepart=base,hash=b0d38355a35982b18ae2aae32eb89e9d}{%
-           family={Barnes\bibnamedelimb Noble},
+           family={{Barnes Noble}},
            familyi={B\bibinitperiod},
            given={Ann},
            giveni={A\bibinitperiod},

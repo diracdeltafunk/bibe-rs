@@ -21,12 +21,12 @@
   \datalist[entry]{nyt/global//global/global/global}
     \entry{B}{book}{}{}
       \name{author}{3}{}{%
-        {{un=1,uniquepart=given,hash=858fcf9483ec29b7707a7dda2dde7a6f}{%
+        {{un=0,uniquepart=base,hash=858fcf9483ec29b7707a7dda2dde7a6f}{%
            family={Brown},
            familyi={B\bibinitperiod},
            given={Bill},
            giveni={B\bibinitperiod},
-           givenun=1}}%
+           givenun=0}}%
         {{un=0,uniquepart=base,hash=44ead23be83c95954eea7abe97f0cb47}{%
            family={Doe},
            familyi={D\bibinitperiod},
@@ -65,12 +65,12 @@
            given={John},
            giveni={J\bibinitperiod},
            givenun=0}}%
-        {{un=1,uniquepart=given,hash=3402e48ad20aec46b51fd1a626538089}{%
+        {{un=0,uniquepart=base,hash=3402e48ad20aec46b51fd1a626538089}{%
            family={Brown},
            familyi={B\bibinitperiod},
            given={Alice},
            giveni={A\bibinitperiod},
-           givenun=1}}%
+           givenun=0}}%
         {{un=0,uniquepart=base,hash=0616da10b7426e29d55fe6ac0c912a37}{%
            family={Jones},
            familyi={J\bibinitperiod},

@@ -298,11 +298,12 @@ Test2::Util::Facets2Legacy                         1.302219         site
 Test2::Util::HashBase                              1.302219         site
 Test2::Util::Trace                                 1.302219         site
 Text::Balanced                                     2.06             core
-Text::BibTeX                                       0.91             site
-Text::BibTeX::Entry                                0.88             site
-Text::BibTeX::File                                 0.88             site
-Text::BibTeX::Name                                 0.88             site
-Text::BibTeX::NameFormat                           0.88             site
+Text::BibTeX                                       1.00             site
+Text::BibTeX::Entry                                1.00             site
+Text::BibTeX::Error                                1.00             site
+Text::BibTeX::File                                 1.00             site
+Text::BibTeX::Name                                 1.00             site
+Text::BibTeX::NameFormat                           1.00             site
 Text::CSV                                          2.06             site
 Text::CSV_XS                                       1.61             site
 Text::Diff                                         1.46             site

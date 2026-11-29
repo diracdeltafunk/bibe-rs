@@ -1,4 +1,3 @@
-WARN - Datamodel:  entry 'alias6' (bibtex-aliases.bib): Invalid entry type '' - defaulting to 'misc'
 WARN - Datamodel: customa entry 'alias4' (bibtex-aliases.bib): Invalid field 'author' for entrytype 'customa'
 WARN - Datamodel: customa entry 'alias4' (bibtex-aliases.bib): Invalid field 'title' for entrytype 'customa'
 WARN - Datamodel: customb entry 'alias3' (bibtex-aliases.bib): Invalid field 'author' for entrytype 'customb'

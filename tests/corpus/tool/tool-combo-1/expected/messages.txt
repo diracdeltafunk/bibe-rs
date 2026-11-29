@@ -1,4 +1,4 @@
-WARN - BibTeX subsystem: substring 2, warning: empty substring
+WARN - BibTeX subsystem: tool.bib, line 100, name 2, warning: empty name
 WARN - Date in entry 'dt1' has DAY or ENDYEAR, cannot be output in legacy format.
 WARN - Field 'lista' in book entry 'gxd1' references field 'location' position 5 in entry 'gxd3' and this position does not exist, not resolving (section 99999)
 WARN - Field 'note' in book entry 'gxd1' references XDATA field 'note' in entry 'gxd2' and this field does not exist, not resolving (section 99999)

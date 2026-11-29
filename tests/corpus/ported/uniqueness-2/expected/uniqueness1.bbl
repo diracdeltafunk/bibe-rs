@@ -590,9 +590,9 @@
     \entry{test2}{book}{}{}
       \name{author}{1}{}{%
         {{hash=fede58a5a1f61f41c668b20dc5d0a9c2}{%
-           family={Jones},
+           family={{Jones}},
            familyi={J\bibinitperiod},
-           given={Henry},
+           given={{Henry}},
            giveni={H\bibinitperiod}}}%
       }
       \strng{namehash}{fede58a5a1f61f41c668b20dc5d0a9c2}

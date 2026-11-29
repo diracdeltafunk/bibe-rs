@@ -78,7 +78,7 @@
       \field{labeltitlesource}{title}
       \field{title}{f}
       \true{nocite}
-      \field{pages}{{12\bibrangedash 15}}
+      \field{pages}{12-15}
       \range{pages}{-1}
     \endentry
     \entry{r7}{misc}{}{}
@@ -98,8 +98,8 @@
       \field{labeltitlesource}{title}
       \field{title}{h}
       \true{nocite}
-      \field{pages}{12 }
-      \range{pages}{-1}
+      \field{pages}{12}
+      \range{pages}{1}
     \endentry
     \entry{r9}{misc}{}{}
       \field{sortinit}{i}

@@ -319,13 +319,13 @@
       \field{year}{2000}
       \true{nocite}
     \endentry
-    \entry{S6}{set}{}{}
-      \set{m6a,m6b}
+    \entry{S1}{set}{}{}
+      \set{m1a,m1b}
       \field{sortinit}{1}
       \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
     \endentry
-    \entry{S1}{set}{}{}
-      \set{m1a,m1b}
+    \entry{S2}{set}{}{}
+      \set{m2a,m2b}
       \field{sortinit}{1}
       \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
     \endentry
@@ -334,18 +334,18 @@
       \field{sortinit}{1}
       \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
     \endentry
-    \entry{S5}{set}{}{}
-      \set{m5a,m5b}
-      \field{sortinit}{1}
-      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
-    \endentry
     \entry{S4}{set}{}{}
       \set{m4a,m4b}
       \field{sortinit}{1}
       \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
     \endentry
-    \entry{S2}{set}{}{}
-      \set{m2a,m2b}
+    \entry{S5}{set}{}{}
+      \set{m5a,m5b}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+    \endentry
+    \entry{S6}{set}{}{}
+      \set{m6a,m6b}
       \field{sortinit}{1}
       \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
     \endentry

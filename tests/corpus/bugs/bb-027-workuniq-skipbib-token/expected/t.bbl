@@ -40,6 +40,7 @@
       \field{sortinithash}{d7095fff47cda75ca2589920aae98399}
       \field{extradatescope}{labelyear}
       \field{labeldatesource}{}
+      \true{singletitle}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{title}{T5}
@@ -91,6 +92,7 @@
       \field{sortinithash}{b2f54a9081ace9966a7cb9413811edb4}
       \field{extradatescope}{labelyear}
       \field{labeldatesource}{}
+      \true{singletitle}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{title}{T3}

@@ -126,41 +126,17 @@
     \endentry
   \enddatalist
   \datalist[entry]{nty/global//global/global/global}
-    \entry{ctan}{online}{}{}
-      \field{labelalpha}{CTAN06}
-      \field{sortinit}{2}
-      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
-      \field{addendum}{NF1}
-      \field{annotation}{This is an \texttt{online} entry. The \textsc{url}, which is given in the \texttt{url} field, is transformed into a clickable link if \texttt{hyperref} support has been enabled. Note the format of the \texttt{urldate} field (\texttt{yyyy-mm-dd}) in the database file. It is also possible to use the fields \texttt{urlday}\slash \texttt{urlmonth}\slash \texttt{urlyear} instead. Also note the \texttt{label} field which may be used as a fallback by citation styles which need an \texttt{author} and\slash or a \texttt{year}}
-      \field{label}{CTAN}
-      \field{langid}{english}
-      \field{langidopts}{variant=american}
-      \field{note}{Overwrite note}
-      \field{subtitle}{The Comprehensive TeX Archive Network}
-      \field{urlday}{1}
-      \field{urlmonth}{10}
-      \field{urlyear}{2006}
-      \field{userb}{NF2}
-      \field{year}{2006}
-      \field{urldateera}{ce}
-      \verb{urlraw}
-      \verb http://www.ctan.org
-      \endverb
-      \verb{url}
-      \verb http://www.ctan.org
-      \endverb
-    \endentry
-    \entry{loopkey:a:5zxWVFhBIq}{book}{}{}
+    \entry{loopkey:a:mapuniq1}{book}{}{}
       \field{sortinit}{}
       \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
       \field{note}{NOTEreplaced}
     \endentry
-    \entry{loopkey:b:5zV0v6gw9g}{book}{}{}
+    \entry{loopkey:b:mapuniq2}{book}{}{}
       \field{sortinit}{}
       \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
       \field{note}{NOTEreplaced}
     \endentry
-    \entry{loopkey:c:5AfqlaxbS6}{book}{}{}
+    \entry{loopkey:c:mapuniq3}{book}{}{}
       \field{sortinit}{}
       \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
       \field{note}{NOTEreplaced}
@@ -254,6 +230,30 @@
       \field{sortinit}{}
       \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
       \field{note}{2}
+    \endentry
+    \entry{ctan}{online}{}{}
+      \field{labelalpha}{CTAN06}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{addendum}{NF1}
+      \field{annotation}{This is an \texttt{online} entry. The \textsc{url}, which is given in the \texttt{url} field, is transformed into a clickable link if \texttt{hyperref} support has been enabled. Note the format of the \texttt{urldate} field (\texttt{yyyy-mm-dd}) in the database file. It is also possible to use the fields \texttt{urlday}\slash \texttt{urlmonth}\slash \texttt{urlyear} instead. Also note the \texttt{label} field which may be used as a fallback by citation styles which need an \texttt{author} and\slash or a \texttt{year}}
+      \field{label}{CTAN}
+      \field{langid}{english}
+      \field{langidopts}{variant=american}
+      \field{note}{Overwrite note}
+      \field{subtitle}{The Comprehensive TeX Archive Network}
+      \field{urlday}{1}
+      \field{urlmonth}{10}
+      \field{urlyear}{2006}
+      \field{userb}{NF2}
+      \field{year}{2006}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb http://www.ctan.org
+      \endverb
+      \verb{url}
+      \verb http://www.ctan.org
+      \endverb
     \endentry
     \entry{i2}{misc}{}{}
       \name{author}{3}{}{%
@@ -708,8 +708,6 @@
       \strng{authorfullhashraw}{f565e365b13f55b7eb75966908d10961}
       \field{sortinit}{A}
       \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
-      \true{singletitle}
-      \true{uniquework}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{indextitle}{Effect of immobilization on catalytic characteristics}
@@ -3647,9 +3645,6 @@
       \list{location}{1}{%
         {Lincoln}%
       }
-      \list{origlanguage}{1}{%
-        {german}%
-      }
       \list{publisher}{1}{%
         {University of Nebraska Press}%
       }
@@ -3675,6 +3670,7 @@
       \field{annotation}{An English translation of a German novel with a French title. In other words: a \texttt{book} entry with a \texttt{translator} field. Note the \texttt{origlanguage} field which is concatenated with the \texttt{translator}}
       \field{langid}{english}
       \field{langidopts}{variant=american}
+      \field{origlanguage}{german}
       \field{shorttitle}{Animal Triste}
       \field{title}{Animal Triste}
       \field{year}{2000}
@@ -4361,8 +4357,6 @@
       \strng{editorfullhashraw}{d0ec890e59163c24c111a08d2a4be982}
       \field{sortinit}{S}
       \field{sortinithash}{b164b07b29984b41daf1e85279fbc5ab}
-      \true{singletitle}
-      \true{uniquework}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{booksubtitle}{Relativistic groups and analyticity}
@@ -4909,8 +4903,6 @@
       \strng{authorfullhashraw}{15e144c72b0b9d10db00ddc6d37a19e6}
       \field{sortinit}{W}
       \field{sortinithash}{4315d78024d0cea9b57a0c6f0e35ed0d}
-      \true{singletitle}
-      \true{uniquework}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{journaltitle}{Phys.~Rev.~Lett.}
@@ -4973,12 +4965,11 @@
            givenun=0}}%
       }
       \name{editor}{1}{}{%
-        {{un=0,uniquepart=base,hash=dd4c0e40628e106b641ac3b9ce2e8b18}{%
+        {{hash=dd4c0e40628e106b641ac3b9ce2e8b18}{%
            family={Westfahl},
            familyi={W\bibinitperiod},
            given={Gary},
-           giveni={G\bibinitperiod},
-           givenun=0}}%
+           giveni={G\bibinitperiod}}}%
       }
       \list{location}{2}{%
         {Westport, Conn.}%
@@ -5131,8 +5122,6 @@
       \strng{authorfullhashraw}{f9668fcf870fd5f3c26efcb46dc2d3bb}
       \field{sortinit}{Y}
       \field{sortinithash}{fd67ad5a9ef0f7456bdd9aab10fe1495}
-      \true{singletitle}
-      \true{uniquework}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{indextitle}{Palladium pincer complexes}

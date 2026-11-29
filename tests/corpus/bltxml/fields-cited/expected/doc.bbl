@@ -177,12 +177,11 @@
            givenun=0}}%
       }
       \name{editor}{1}{}{%
-        {{un=0,uniquepart=base,hash=97762c59bd53b1e33024b0305edc82c4}{%
+        {{hash=97762c59bd53b1e33024b0305edc82c4}{%
            family={Ed},
            familyi={E\bibinitperiod},
            given={Itor},
-           giveni={I\bibinitperiod},
-           givenun=0}}%
+           giveni={I\bibinitperiod}}}%
       }
       \list{location}{2}{%
         {Berlin}%

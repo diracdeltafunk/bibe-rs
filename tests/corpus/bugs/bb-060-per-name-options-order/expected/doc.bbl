@@ -20,7 +20,7 @@
 \refsection{0}
   \datalist[entry]{nyt/global//global/global/global}
     \entry{nlo}{book}{}{}
-      \name{author}{1}{giveninits=true,useprefix=true,terseinits=true}{%
+      \name{author}{1}{giveninits=true,terseinits=true,useprefix=true}{%
         {{un=0,uniquepart=base,hash=e15c3c9b3f27606cf99fe5e97698ac09}{%
            family={Doe},
            familyi={D\bibinitperiod},
@@ -51,7 +51,7 @@
     \endentry
     \entry{pno}{article}{}{}
       \name{author}{1}{}{%
-        {{un=0,uniquepart=base,terseinits=false,giveninits=true,useprefix=true,familyinits=false,sortingnamekeytemplatename=global,hash=ddff82cc30d94bf712ed4c11380f5709}{%
+        {{un=0,uniquepart=base,familyinits=false,giveninits=true,sortingnamekeytemplatename=global,terseinits=false,useprefix=true,hash=ddff82cc30d94bf712ed4c11380f5709}{%
            family={Smith},
            familyi={S\bibinitperiod},
            given={John},

@@ -28,7 +28,7 @@ pub mod xmlin;
 pub mod xmlwriter;
 
 /// The biber version bibers is compatible with.
-pub const BIBER_VERSION: &str = "2.22";
+pub const BIBER_VERSION: &str = "2.23";
 
-/// The `.bbl` format version biber 2.22 writes.
+/// The `.bbl` format version biber 2.23 writes.
 pub const BBL_VERSION: &str = "3.3";

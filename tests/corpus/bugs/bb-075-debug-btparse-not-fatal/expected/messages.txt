@@ -1,0 +1,1 @@
+ERROR - BibTeX subsystem: test.bib, line 2, syntax error: found "author", expected end of entry ("}" or ")") (skipping to next "@")

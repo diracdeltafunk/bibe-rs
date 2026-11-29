@@ -1409,24 +1409,21 @@
            givenun=0}}%
       }
       \name{bookauthor}{3}{}{%
-        {{un=0,uniquepart=base,hash=32167a6d03db223ffb15f7f05f6aae40}{%
+        {{hash=32167a6d03db223ffb15f7f05f6aae40}{%
            family={Kollmannová},
            familyi={K\bibinitperiod},
            given={Ludmila},
-           giveni={L\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=8b25b9e6856968080f62ac0acb2b0c53}{%
+           giveni={L\bibinitperiod}}}%
+        {{hash=8b25b9e6856968080f62ac0acb2b0c53}{%
            family={Bubeníková},
            familyi={B\bibinitperiod},
            given={Libuše},
-           giveni={L\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=323044bc45dfb0d0937fcd1f67ceb765}{%
+           giveni={L\bibinitperiod}}}%
+        {{hash=323044bc45dfb0d0937fcd1f67ceb765}{%
            family={Kopecká},
            familyi={K\bibinitperiod},
            given={Alena},
-           giveni={A\bibinitperiod},
-           givenun=0}}%
+           giveni={A\bibinitperiod}}}%
       }
       \list{location}{1}{%
         {Praha}%
@@ -1637,12 +1634,11 @@
            givenun=0}}%
       }
       \name{editor}{1}{}{%
-        {{un=0,uniquepart=base,hash=6de2de2a589c93e0a88a5af19751472b}{%
+        {{hash=6de2de2a589c93e0a88a5af19751472b}{%
            family={Geniální},
            familyi={G\bibinitperiod},
            given={Jiří},
-           giveni={J\bibinitperiod},
-           givenun=0}}%
+           giveni={J\bibinitperiod}}}%
       }
       \list{location}{1}{%
         {Praha}%

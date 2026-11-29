@@ -1,58 +1,61 @@
+@PREAMBLE{{\newcommand{\noop}[1]{}}}
+
 @STRING{JNL = "Journal of Things"}
 @STRING{LOC = "Berlin"}
 @STRING{PUB = "Publisher Name"}
 
 @BOOK{season1,
   TITLE = {Spring book},
+  DATE = {2020-21},
   AUTHOR = {Doe, John},
   PUBLISHER = PUB,
-  DATE = {2020-21},
-  YEARDIVISION = {spring},
 }
 
 @BOOK{season2,
   TITLE = {Southern winter?},
+  DATE = {2020-32},
   AUTHOR = {Doe, John and von Neumann, Jr., John},
   LOCATION = LOC,
-  DATE = {2020},
-  YEARDIVISION = {winterS},
 }
 
 @BOOK{unspec1,
   TITLE = {Decade},
-  AUTHOR = {Roe, Richard},
   DATE = {199X},
+  AUTHOR = {Roe, Richard},
 }
 
 @BOOK{unspec2,
   TITLE = {Century},
-  EDITOR = {{Barnes and Noble}},
   DATE = {19XX},
+  EDITOR = {{Barnes and Noble}},
 }
 
 @BOOK{unspec3,
   TITLE = {Month unspecified},
-  DATE = {1999-00},
+  DATE = {1999-XX},
 }
 
 @BOOK{unspec4,
   TITLE = {Day unspecified},
-  DATE = {1999-01-00},
+  DATE = {1999-01-XX},
 }
 
 @BOOK{unspec5,
   TITLE = {Day in year},
-  DATE = {1999-00-00},
+  DATE = {1999-XX-XX},
 }
 
 @BOOK{midnight,
   TITLE = {Midnight},
-  DATE = {2020-01-01},
+  DATE = {2020-01-01T00:00:00},
   EVENTDATE = {2020-01-01T10:20:30+02:00},
 }
 
 @BOOK{year0,
   TITLE = {Year zero},
+  DATE = {0000},
+  NUMBER = {0},
+  VOLUME = {0},
 }
 
 @BOOK{circa,
@@ -63,7 +66,7 @@
 
 @BOOK{era,
   TITLE = {BCE},
-  DATE = {-44-03-15},
+  DATE = {-0044-03-15},
 }
 
 @BOOK{open,
@@ -90,35 +93,35 @@
 
 @ARTICLE{ann,
   TITLE = {Annotated},
-  URL = {http://example.org/a?b=c},
   AUTHOR = {Alpha, A. and Beta, B. and others},
-  AUTHOR+an:default = {1=corresponding;2:family=Lit},
+  AUTHOR+an:default = {1=corresponding;2:family="Lit"},
   KEYWORDS = {a,b,c},
   JOURNALTITLE = JNL,
   TITLE+an:alt = {=alternative},
+  URL = {http://example.org/a?b=c},
 }
 
 @ONLINE{verb,
   TITLE = {Ünïcödé “quotes” – dash ß},
-  URL = {http://example.org/caf\'e},
-  NOTE = {x},
   URLDATE = {2020-05-06},
+  NOTE = {x},
+  URL = {http://example.org/caf\'e},
 }
 
 @INPROCEEDINGS{opts,
   TITLE = {Options and a very long title that will need to be wrapped when the output is wrapped at forty columns},
+  DATE = {2001-01},
   AUTHOR = {Ignored, Dup},
   BOOKTITLE = {Proceedings},
   CROSSREF = {proc},
-  DATE = {2001-01},
   OPTIONS = {skipbib=1},
 }
 
 @PROCEEDINGS{proc,
   TITLE = {The Proceedings},
+  DATE = {2001},
   EDITOR = {Epsilon, E.},
   PUBLISHER = PUB,
-  DATE = {2001},
 }
 
 @COMMENT{A plain comment}

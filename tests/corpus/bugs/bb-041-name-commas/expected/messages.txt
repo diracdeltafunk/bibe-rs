@@ -1,1 +1,2 @@
-WARN - BibTeX subsystem: warning: too many commas in name (removing extras)
+ERROR - Name "{Doe}, J, K, {L}" has too many commas, skipping entry 'm1'
+WARN - Name "{Doe},, {L}" in key 'm2' has consecutive commas: skipping entry 'm2'

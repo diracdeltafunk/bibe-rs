@@ -24,7 +24,7 @@
       \field{sortinithash}{20e9b4b0b173788c5dace24730f47d8c}
       \field{labeldatesource}{nodate}
       \field{labeltitlesource}{title}
-      \field{title}{${}5 and $6 and ßx and £{}7 and †{}x}
+      \field{title}{\textdollar{}5 and \textdollar 6 and ßx and £7 and †x}
       \true{nocite}
     \endentry
     \entry{p1}{misc}{}{}
@@ -49,7 +49,7 @@
       \field{labeldatesource}{nodate}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
-      \field{title}{50%{} off &{} more $5}
+      \field{title}{50\textpercent{} off \textampersand{} more \textdollar 5}
       \true{nocite}
     \endentry
   \enddatalist

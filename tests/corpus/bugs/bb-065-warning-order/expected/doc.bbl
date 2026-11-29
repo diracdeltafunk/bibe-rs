@@ -33,6 +33,7 @@
       \field{pages}{10\bibrangedash 20}
       \range{pages}{11}
       \warn{\item Datamodel: book entry 'nb' (dm.bib): Missing mandatory field 'author'}
+      \warn{\item Datamodel: book entry 'nb' (dm.bib): Invalid ISBN in value of field 'isbn'}
       \warn{\item Datamodel: book entry 'nb' (dm.bib): Invalid value (pattern match fails) for field 'gender'}
     \endentry
     \entry{a2}{article}{}{}

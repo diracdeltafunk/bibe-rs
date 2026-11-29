@@ -135,18 +135,16 @@
            givenun=0}}%
       }
       \name{editor}{2}{}{%
-        {{un=0,uniquepart=base,hash=479f651ead2f288547f2cbb973f97979}{%
+        {{hash=479f651ead2f288547f2cbb973f97979}{%
            family={Oates},
            familyi={O\bibinitperiod},
            given={Joyce\bibnamedelima Carol},
-           giveni={J\bibinitperiod\bibinitdelim C\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=ccc4c83f5e2e2e4a26413a11e8ec4028}{%
+           giveni={J\bibinitperiod\bibinitdelim C\bibinitperiod}}}%
+        {{hash=ccc4c83f5e2e2e4a26413a11e8ec4028}{%
            family={Atwan},
            familyi={A\bibinitperiod},
            given={Robert},
-           giveni={R\bibinitperiod},
-           givenun=0}}%
+           giveni={R\bibinitperiod}}}%
       }
       \list{location}{1}{%
         {Boston}%
@@ -191,18 +189,16 @@
            givenun=0}}%
       }
       \name{editor}{2}{}{%
-        {{un=0,uniquepart=base,hash=479f651ead2f288547f2cbb973f97979}{%
+        {{hash=479f651ead2f288547f2cbb973f97979}{%
            family={Oates},
            familyi={O\bibinitperiod},
            given={Joyce\bibnamedelima Carol},
-           giveni={J\bibinitperiod\bibinitdelim C\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=ccc4c83f5e2e2e4a26413a11e8ec4028}{%
+           giveni={J\bibinitperiod\bibinitdelim C\bibinitperiod}}}%
+        {{hash=ccc4c83f5e2e2e4a26413a11e8ec4028}{%
            family={Atwan},
            familyi={A\bibinitperiod},
            given={Robert},
-           giveni={R\bibinitperiod},
-           givenun=0}}%
+           giveni={R\bibinitperiod}}}%
       }
       \list{location}{1}{%
         {Boston}%
@@ -295,12 +291,11 @@
            givenun=0}}%
       }
       \name{editor}{1}{}{%
-        {{un=0,uniquepart=base,hash=368b5e918dfa84244e55116ad2c6b3d2}{%
+        {{hash=368b5e918dfa84244e55116ad2c6b3d2}{%
            family={Colchie},
            familyi={C\bibinitperiod},
            given={Thomas},
-           giveni={T\bibinitperiod},
-           givenun=0}}%
+           giveni={T\bibinitperiod}}}%
       }
       \name{translator}{1}{}{%
         {{hash=ec934122a998e3d2e67c55863c65d02c}{%
@@ -443,12 +438,11 @@
            givenun=0}}%
       }
       \name{editor}{1}{}{%
-        {{un=0,uniquepart=base,hash=a5e3b09915df479f0eb732fb5ed099a7}{%
+        {{hash=a5e3b09915df479f0eb732fb5ed099a7}{%
            family={Baker},
            familyi={B\bibinitperiod},
            given={Russell},
-           giveni={R\bibinitperiod},
-           givenun=0}}%
+           giveni={R\bibinitperiod}}}%
       }
       \list{location}{1}{%
         {New York}%
@@ -647,18 +641,16 @@
            givenun=0}}%
       }
       \name{editor}{2}{}{%
-        {{un=0,uniquepart=base,hash=479f651ead2f288547f2cbb973f97979}{%
+        {{hash=479f651ead2f288547f2cbb973f97979}{%
            family={Oates},
            familyi={O\bibinitperiod},
            given={Joyce\bibnamedelima Carol},
-           giveni={J\bibinitperiod\bibinitdelim C\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=ccc4c83f5e2e2e4a26413a11e8ec4028}{%
+           giveni={J\bibinitperiod\bibinitdelim C\bibinitperiod}}}%
+        {{hash=ccc4c83f5e2e2e4a26413a11e8ec4028}{%
            family={Atwan},
            familyi={A\bibinitperiod},
            given={Robert},
-           giveni={R\bibinitperiod},
-           givenun=0}}%
+           giveni={R\bibinitperiod}}}%
       }
       \list{location}{1}{%
         {Boston}%
@@ -3463,12 +3455,11 @@
            givenun=0}}%
       }
       \name{editor}{1}{}{%
-        {{un=0,uniquepart=base,hash=57636c01799cb80baf4d9c2b4040ddc4}{%
+        {{hash=57636c01799cb80baf4d9c2b4040ddc4}{%
            family={Public},
            familyi={P\bibinitperiod},
            given={John\bibnamedelima Q.},
-           giveni={J\bibinitperiod\bibinitdelim Q\bibinitperiod},
-           givenun=0}}%
+           giveni={J\bibinitperiod\bibinitdelim Q\bibinitperiod}}}%
       }
       \list{location}{1}{%
         {Utopia, NB}%
@@ -3514,12 +3505,11 @@
            givenun=0}}%
       }
       \name{editor}{1}{}{%
-        {{un=0,uniquepart=base,hash=57636c01799cb80baf4d9c2b4040ddc4}{%
+        {{hash=57636c01799cb80baf4d9c2b4040ddc4}{%
            family={Public},
            familyi={P\bibinitperiod},
            given={John\bibnamedelima Q.},
-           giveni={J\bibinitperiod\bibinitdelim Q\bibinitperiod},
-           givenun=0}}%
+           giveni={J\bibinitperiod\bibinitdelim Q\bibinitperiod}}}%
       }
       \list{location}{1}{%
         {Utopia, NB}%
@@ -4395,12 +4385,11 @@
            givenun=0}}%
       }
       \name{editor}{1}{}{%
-        {{un=0,uniquepart=base,hash=9f69891ba73bedb8b0e972399353558d}{%
+        {{hash=9f69891ba73bedb8b0e972399353558d}{%
            family={Reader},
            familyi={R\bibinitperiod},
            given={Ima\bibnamedelima G.},
-           giveni={I\bibinitperiod\bibinitdelim G\bibinitperiod},
-           givenun=0}}%
+           giveni={I\bibinitperiod\bibinitdelim G\bibinitperiod}}}%
       }
       \list{location}{1}{%
         {Utopia, NB}%
@@ -4782,12 +4771,11 @@
            givenun=0}}%
       }
       \name{editor}{1}{}{%
-        {{un=0,uniquepart=base,hash=a5e3b09915df479f0eb732fb5ed099a7}{%
+        {{hash=a5e3b09915df479f0eb732fb5ed099a7}{%
            family={Baker},
            familyi={B\bibinitperiod},
            given={Russell},
-           giveni={R\bibinitperiod},
-           givenun=0}}%
+           giveni={R\bibinitperiod}}}%
       }
       \list{location}{1}{%
         {New York}%
@@ -5174,18 +5162,16 @@
            givenun=0}}%
       }
       \name{editor}{2}{}{%
-        {{un=0,uniquepart=base,hash=479f651ead2f288547f2cbb973f97979}{%
+        {{hash=479f651ead2f288547f2cbb973f97979}{%
            family={Oates},
            familyi={O\bibinitperiod},
            given={Joyce\bibnamedelima Carol},
-           giveni={J\bibinitperiod\bibinitdelim C\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=ccc4c83f5e2e2e4a26413a11e8ec4028}{%
+           giveni={J\bibinitperiod\bibinitdelim C\bibinitperiod}}}%
+        {{hash=ccc4c83f5e2e2e4a26413a11e8ec4028}{%
            family={Atwan},
            familyi={A\bibinitperiod},
            given={Robert},
-           giveni={R\bibinitperiod},
-           givenun=0}}%
+           giveni={R\bibinitperiod}}}%
       }
       \list{location}{1}{%
         {Boston}%
@@ -5606,12 +5592,11 @@
            givenun=0}}%
       }
       \name{editor}{1}{}{%
-        {{un=0,uniquepart=base,hash=a5e3b09915df479f0eb732fb5ed099a7}{%
+        {{hash=a5e3b09915df479f0eb732fb5ed099a7}{%
            family={Baker},
            familyi={B\bibinitperiod},
            given={Russell},
-           giveni={R\bibinitperiod},
-           givenun=0}}%
+           giveni={R\bibinitperiod}}}%
       }
       \list{location}{1}{%
         {New York}%
@@ -5655,12 +5640,11 @@
            givenun=0}}%
       }
       \name{editor}{1}{}{%
-        {{un=0,uniquepart=base,hash=a5e3b09915df479f0eb732fb5ed099a7}{%
+        {{hash=a5e3b09915df479f0eb732fb5ed099a7}{%
            family={Baker},
            familyi={B\bibinitperiod},
            given={Russell},
-           giveni={R\bibinitperiod},
-           givenun=0}}%
+           giveni={R\bibinitperiod}}}%
       }
       \list{location}{1}{%
         {New York}%
@@ -7239,18 +7223,16 @@
            givenun=0}}%
       }
       \name{editor}{2}{}{%
-        {{un=0,uniquepart=base,hash=479f651ead2f288547f2cbb973f97979}{%
+        {{hash=479f651ead2f288547f2cbb973f97979}{%
            family={Oates},
            familyi={O\bibinitperiod},
            given={Joyce\bibnamedelima Carol},
-           giveni={J\bibinitperiod\bibinitdelim C\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=ccc4c83f5e2e2e4a26413a11e8ec4028}{%
+           giveni={J\bibinitperiod\bibinitdelim C\bibinitperiod}}}%
+        {{hash=ccc4c83f5e2e2e4a26413a11e8ec4028}{%
            family={Atwan},
            familyi={A\bibinitperiod},
            given={Robert},
-           giveni={R\bibinitperiod},
-           givenun=0}}%
+           giveni={R\bibinitperiod}}}%
       }
       \list{location}{1}{%
         {Boston}%
@@ -7395,12 +7377,11 @@
            givenun=0}}%
       }
       \name{editor}{1}{}{%
-        {{un=0,uniquepart=base,hash=9f69891ba73bedb8b0e972399353558d}{%
+        {{hash=9f69891ba73bedb8b0e972399353558d}{%
            family={Reader},
            familyi={R\bibinitperiod},
            given={Ima\bibnamedelima G.},
-           giveni={I\bibinitperiod\bibinitdelim G\bibinitperiod},
-           givenun=0}}%
+           giveni={I\bibinitperiod\bibinitdelim G\bibinitperiod}}}%
       }
       \list{location}{1}{%
         {Utopia, NB}%
@@ -8529,12 +8510,11 @@
            givenun=0}}%
       }
       \name{bookauthor}{1}{}{%
-        {{un=0,uniquepart=base,hash=5fe689e485da8deaa86e0b5ec5a5220e}{%
+        {{hash=5fe689e485da8deaa86e0b5ec5a5220e}{%
            family={Tolstoy},
            familyi={T\bibinitperiod},
            given={Leo},
-           giveni={L\bibinitperiod},
-           givenun=0}}%
+           giveni={L\bibinitperiod}}}%
       }
       \list{publisher}{1}{%
         {Khudozhestvennaya Literatura}%
@@ -8743,18 +8723,16 @@
            givenun=0}}%
       }
       \name{editor}{2}{}{%
-        {{un=0,uniquepart=base,hash=479f651ead2f288547f2cbb973f97979}{%
+        {{hash=479f651ead2f288547f2cbb973f97979}{%
            family={Oates},
            familyi={O\bibinitperiod},
            given={Joyce\bibnamedelima Carol},
-           giveni={J\bibinitperiod\bibinitdelim C\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=ccc4c83f5e2e2e4a26413a11e8ec4028}{%
+           giveni={J\bibinitperiod\bibinitdelim C\bibinitperiod}}}%
+        {{hash=ccc4c83f5e2e2e4a26413a11e8ec4028}{%
            family={Atwan},
            familyi={A\bibinitperiod},
            given={Robert},
-           giveni={R\bibinitperiod},
-           givenun=0}}%
+           giveni={R\bibinitperiod}}}%
       }
       \list{location}{1}{%
         {Boston}%

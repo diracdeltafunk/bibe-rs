@@ -45,7 +45,7 @@
       \field{dateera}{bce}
       \true{nocite}
     \endentry
-    \entry{d16}{book}{}{}
+    \entry{d12}{book}{}{}
       \name{author}{1}{}{%
         {{hash=3b98e2dffc6cb06a89dcb0d5c60a0206}{%
            family={A},
@@ -62,16 +62,15 @@
       \strng{authorfullhash}{3b98e2dffc6cb06a89dcb0d5c60a0206}
       \strng{authorfullhashraw}{3b98e2dffc6cb06a89dcb0d5c60a0206}
       \field{extraname}{2}
-      \field{sortinit}{2}
-      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{sortinit}{0}
+      \field{sortinithash}{c5602f03f17cc894ea7a6362c3cb0e13}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{title}{T}
-      \field{volume}{3}
-      \field{year}{2000}
+      \field{year}{0}
       \true{nocite}
     \endentry
-    \entry{d5}{book}{}{}
+    \entry{d13}{book}{}{}
       \name{author}{1}{}{%
         {{hash=3b98e2dffc6cb06a89dcb0d5c60a0206}{%
            family={A},
@@ -88,12 +87,13 @@
       \strng{authorfullhash}{3b98e2dffc6cb06a89dcb0d5c60a0206}
       \strng{authorfullhashraw}{3b98e2dffc6cb06a89dcb0d5c60a0206}
       \field{extraname}{3}
-      \field{sortinit}{2}
-      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{sortinit}{0}
+      \field{sortinithash}{c5602f03f17cc894ea7a6362c3cb0e13}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{title}{T}
-      \field{year}{2000}
+      \field{year}{0}
+      \field{dateera}{bce}
       \true{nocite}
     \endentry
     \entry{d17}{book}{}{}
@@ -122,7 +122,7 @@
       \field{year}{2000}
       \true{nocite}
     \endentry
-    \entry{d11}{book}{}{}
+    \entry{d16}{book}{}{}
       \name{author}{1}{}{%
         {{hash=3b98e2dffc6cb06a89dcb0d5c60a0206}{%
            family={A},
@@ -139,14 +139,16 @@
       \strng{authorfullhash}{3b98e2dffc6cb06a89dcb0d5c60a0206}
       \strng{authorfullhashraw}{3b98e2dffc6cb06a89dcb0d5c60a0206}
       \field{extraname}{5}
-      \field{sortinit}{4}
-      \field{sortinithash}{9381316451d1b9788675a07e972a12a7}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{title}{T}
+      \field{volume}{3}
+      \field{year}{2000}
       \true{nocite}
     \endentry
-    \entry{d12}{book}{}{}
+    \entry{d5}{book}{}{}
       \name{author}{1}{}{%
         {{hash=3b98e2dffc6cb06a89dcb0d5c60a0206}{%
            family={A},
@@ -163,15 +165,15 @@
       \strng{authorfullhash}{3b98e2dffc6cb06a89dcb0d5c60a0206}
       \strng{authorfullhashraw}{3b98e2dffc6cb06a89dcb0d5c60a0206}
       \field{extraname}{6}
-      \field{sortinit}{5}
-      \field{sortinithash}{20e9b4b0b173788c5dace24730f47d8c}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{title}{T}
-      \field{year}{0}
+      \field{year}{2000}
       \true{nocite}
     \endentry
-    \entry{d13}{book}{}{}
+    \entry{d11}{book}{}{}
       \name{author}{1}{}{%
         {{hash=3b98e2dffc6cb06a89dcb0d5c60a0206}{%
            family={A},
@@ -188,13 +190,11 @@
       \strng{authorfullhash}{3b98e2dffc6cb06a89dcb0d5c60a0206}
       \strng{authorfullhashraw}{3b98e2dffc6cb06a89dcb0d5c60a0206}
       \field{extraname}{7}
-      \field{sortinit}{6}
-      \field{sortinithash}{b33bc299efb3c36abec520a4c896a66d}
+      \field{sortinit}{4}
+      \field{sortinithash}{9381316451d1b9788675a07e972a12a7}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{title}{T}
-      \field{year}{0}
-      \field{dateera}{bce}
       \true{nocite}
     \endentry
   \enddatalist

@@ -1,4 +1,4 @@
-WARN - BibTeX subsystem: substring 2, warning: empty substring
+WARN - BibTeX subsystem: tool.bib, line 100, name 2, warning: empty name
 WARN - Date in entry 'dt1' has DAY or ENDYEAR, cannot be output in legacy format.
 WARN - I didn't find a database entry for crossref 'baz' in entry 'badcr1' - ignoring (section 99999)
 WARN - I didn't find a database entry for crossref 'baz' in entry 'badcr2' - ignoring (section 99999)

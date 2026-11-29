@@ -109,24 +109,21 @@
            givenun=0}}%
       }
       \name{editor}{3}{}{%
-        {{un=0,uniquepart=base,hash=fb9c00cf1f22ab9c0dcc175263540466}{%
+        {{hash=fb9c00cf1f22ab9c0dcc175263540466}{%
            family={Alpha},
            familyi={A\bibinitperiod},
            given={Ann},
-           giveni={A\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=1592c7f3f2b4412ae4a8f3a304e20158}{%
+           giveni={A\bibinitperiod}}}%
+        {{hash=1592c7f3f2b4412ae4a8f3a304e20158}{%
            family={Beta},
            familyi={B\bibinitperiod},
            given={Bob},
-           giveni={B\bibinitperiod},
-           givenun=0}}%
-        {{un=0,uniquepart=base,hash=f6fe7e90afb8bf8ac709004e79af8e9b}{%
+           giveni={B\bibinitperiod}}}%
+        {{hash=f6fe7e90afb8bf8ac709004e79af8e9b}{%
            family={Gamma},
            familyi={G\bibinitperiod},
            given={Gil},
-           giveni={G\bibinitperiod},
-           givenun=0}}%
+           giveni={G\bibinitperiod}}}%
       }
       \strng{namehash}{61443827867f309c39413a755d6c7385}
       \strng{fullhash}{61443827867f309c39413a755d6c7385}
@@ -137,7 +134,7 @@
       \strng{authorfullhash}{61443827867f309c39413a755d6c7385}
       \strng{authorfullhashraw}{61443827867f309c39413a755d6c7385}
       \strng{editorbibnamehash}{df2771f9dc1e9da44ad2a7f8e13b4652}
-      \strng{editornamehash}{df2771f9dc1e9da44ad2a7f8e13b4652}
+      \strng{editornamehash}{0244e570e25a2017bd7fc34a19e40527}
       \strng{editorfullhash}{df2771f9dc1e9da44ad2a7f8e13b4652}
       \strng{editorfullhashraw}{df2771f9dc1e9da44ad2a7f8e13b4652}
       \field{extraname}{1}

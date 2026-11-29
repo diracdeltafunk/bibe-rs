@@ -1,4 +1,4 @@
-WARN - BibTeX subsystem: substring 2, warning: empty substring
+WARN - BibTeX subsystem: tool.bib, line 100, name 2, warning: empty name
 WARN - Field 'citeorderX' in sorting template is not a sortable field
 WARN - Field 'citeorderX' in sorting template is not a sortable field
 WARN - Field 'citeorderX' in sorting template is not a sortable field

@@ -1,3 +1,5 @@
+@PREAMBLE{{\newcommand{\noop}[1]{}}}
+
 @STRING{JNL = "Journal of Things"}
 @STRING{LOC = "Berlin"}
 @STRING{PUB = "Publisher Name"}
@@ -8,7 +10,6 @@
   TITLE = {Spring book},
   DATE = {2020-21},
   PUBLISHER = PUB,
-  YEARDIVISION = {spring},
 }
 
 @BOOK{season2,
@@ -16,9 +17,8 @@
             family:Neumann, given:John,
             prefix:von, suffix:Jr.},
   TITLE = {Southern winter?},
-  DATE = {2020},
+  DATE = {2020-32},
   LOCATION = LOC,
-  YEARDIVISION = {winterS},
 }
 
 @BOOK{unspec1,
@@ -28,34 +28,37 @@
 }
 
 @BOOK{unspec2,
-  EDITOR = {family:Barnes and Noble},
+  EDITOR = {family:{Barnes and Noble}},
   TITLE = {Century},
   DATE = {19XX},
 }
 
 @BOOK{unspec3,
   TITLE = {Month unspecified},
-  DATE = {1999-00},
+  DATE = {1999-XX},
 }
 
 @BOOK{unspec4,
   TITLE = {Day unspecified},
-  DATE = {1999-01-00},
+  DATE = {1999-01-XX},
 }
 
 @BOOK{unspec5,
   TITLE = {Day in year},
-  DATE = {1999-00-00},
+  DATE = {1999-XX-XX},
 }
 
 @BOOK{midnight,
   TITLE = {Midnight},
-  DATE = {2020-01-01},
+  DATE = {2020-01-01T00:00:00},
   EVENTDATE = {2020-01-01T10:20:30+02:00},
 }
 
 @BOOK{year0,
   TITLE = {Year zero},
+  DATE = {0000},
+  NUMBER = {0},
+  VOLUME = {0},
 }
 
 @BOOK{circa,
@@ -66,7 +69,7 @@
 
 @BOOK{era,
   TITLE = {BCE},
-  DATE = {-44-03-15},
+  DATE = {-0044-03-15},
 }
 
 @BOOK{open,
@@ -96,7 +99,7 @@
             family:Beta, given:B. AND others},
   AUTHOR+an:default =
                        {1=corresponding;2:family=
-                       Lit},
+                       "Lit"},
   TITLE = {Annotated},
   JOURNALTITLE = JNL,
   KEYWORDS = {a,b,c},

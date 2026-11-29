@@ -43,6 +43,7 @@
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{addendum}{FROMDOC}
+      \field{note}{FROMCONF}
       \field{title}{The TeXbook}
       \field{year}{1984}
       \true{nocite}

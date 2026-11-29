@@ -331,6 +331,38 @@
       \field{title}{B6}
       \field{year}{1990}
     \endentry
+    \entry{P1}{mvbook}{}{}
+      \field{sortinit}{}
+      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
+      \true{crossrefsource}
+      \field{labeltitlesource}{title}
+      \field{title}{Parent 1}
+      \field{year}{1990}
+    \endentry
+    \entry{P2}{mvbook}{}{}
+      \field{sortinit}{}
+      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
+      \true{crossrefsource}
+      \field{labeltitlesource}{title}
+      \field{title}{Parent 2}
+      \field{year}{1990}
+    \endentry
+    \entry{P3}{mvbook}{}{}
+      \field{sortinit}{}
+      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
+      \true{crossrefsource}
+      \field{labeltitlesource}{title}
+      \field{title}{Parent 3}
+      \field{year}{1990}
+    \endentry
+    \entry{P4}{mvbook}{}{}
+      \field{sortinit}{}
+      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
+      \true{crossrefsource}
+      \field{labeltitlesource}{title}
+      \field{title}{Parent 4}
+      \field{year}{1990}
+    \endentry
     \entry{P5}{mvbook}{}{}
       \field{sortinit}{}
       \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
@@ -345,38 +377,6 @@
       \true{crossrefsource}
       \field{labeltitlesource}{title}
       \field{title}{Parent 6}
-      \field{year}{1990}
-    \endentry
-    \entry{P3}{mvbook}{}{}
-      \field{sortinit}{}
-      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
-      \true{crossrefsource}
-      \field{labeltitlesource}{title}
-      \field{title}{Parent 3}
-      \field{year}{1990}
-    \endentry
-    \entry{P2}{mvbook}{}{}
-      \field{sortinit}{}
-      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
-      \true{crossrefsource}
-      \field{labeltitlesource}{title}
-      \field{title}{Parent 2}
-      \field{year}{1990}
-    \endentry
-    \entry{P1}{mvbook}{}{}
-      \field{sortinit}{}
-      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
-      \true{crossrefsource}
-      \field{labeltitlesource}{title}
-      \field{title}{Parent 1}
-      \field{year}{1990}
-    \endentry
-    \entry{P4}{mvbook}{}{}
-      \field{sortinit}{}
-      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
-      \true{crossrefsource}
-      \field{labeltitlesource}{title}
-      \field{title}{Parent 4}
       \field{year}{1990}
     \endentry
   \enddatalist
