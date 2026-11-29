@@ -1,6 +1,6 @@
 # Differential test corpus
 
-Every case runs an implementation (bibers, or an oracle) on fixed inputs and compares its outputs with reference outputs produced by **biber 2.22** (oracle O1, the TeX Live binary; O3, the source-built copy in `tools/oracle/`, gives identical results). See `docs/PLAN.md` §6.
+Every case runs an implementation (bibers, or an oracle) on fixed inputs and compares its outputs with reference outputs produced by **biber 2.23** (oracle O3, the source-built copy in `tools/oracle/`; until bibers 0.1, the goldens came from biber 2.22's TeX Live binary, O1). See `docs/PLAN.md` §6.
 
 ```
 tests/corpus/
@@ -71,7 +71,7 @@ The same normalisation is applied to both sides before comparing (`crates/testki
 
 ```
 cargo xtask list [FILTER]                    # list cases
-cargo xtask golden [FILTER]                  # (re)generate expected/ with O1, running each case twice
+cargo xtask golden [FILTER]                  # (re)generate expected/ with O3, running each case twice
 cargo xtask golden --check --oracle o3       # verify O3 reproduces the stored expectations
 cargo xtask corpus [-v] [--keep] [FILTER]    # run bibers and compare
 cargo xtask corpus --impl o1                 # sanity check: the oracle passes its own expectations

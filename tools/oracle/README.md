@@ -1,16 +1,23 @@
-# Oracle O3: biber 2.22 built from source on a pinned perl
+# Oracle O3: biber 2.23 built from source on a pinned perl
 
-O3 (see `docs/PLAN.md` §6.1) is biber 2.22 run from the pinned source tree
-(`vendor/biber`, tag `v2.22`). It runs on a perl 5.42.0 built from source, and its
+O3 (see `docs/PLAN.md` §6.1) is biber 2.23 run from the pinned source tree
+(`vendor/biber`, tag `v2.23`). It runs on a perl 5.42.0 built from source, and its
 CPAN dependencies are pinned to the versions bundled in the TeX Live 2026 biber 2.22
-PAR binary (`biber` on PATH, sha256 `8a50df30…ca88c`). It is used for:
+PAR binary (`biber` on PATH, sha256 `8a50df30…ca88c`), except Text::BibTeX, which is
+1.00 because biber 2.23 requires it. It is used for:
+
+* the corpus goldens (`cargo xtask golden`, default oracle since bibers 0.2.23: no
+  biber 2.23 binary exists for O1 yet);
 
 * function-level differential testing (call `Biber::*` subs directly);
 * running biber's own `t/*.t`;
 * instrumenting and patching biber, for example to try upstream fixes.
 
-**Status (2026-10-02):** built and working. 1275/1275 tests pass. All 60 parity cases
-produce a `.bbl` byte-identical to the PAR binary's.
+**Status (2026-11-29):** biber 2.23 on Text::BibTeX 1.00; 1317/1317 tests pass (53 files,
+`BIBER_DEV_TESTS=1`). *(2026-10-02, biber 2.22 on Text::BibTeX 0.91: 1275/1275 tests
+passed and all 60 parity cases gave a `.bbl` byte-identical to the PAR binary's.)*
+A copy of the 2.22 build is kept in `vendor/perl-build/perl-2.22-backup` and
+`vendor/perl-build/biber-src-2.22` (not relocatable: it can only be restored in place).
 
 ## Layout
 
@@ -23,7 +30,7 @@ produce a `.bbl` byte-identical to the PAR binary's.
 | `tools/oracle/run-tests.sh` | Runs biber's `t/*.t`, one file at a time, and reports per-file counts |
 | `tools/oracle/parity.pl` | Parity harness: PAR `biber` vs `biber-src` |
 | `tools/oracle/list-versions.pl` | Generates `versions.lock` |
-| `vendor/perl/` | Install prefix: perl, cpanm, all modules, `lib/libbtparse.dylib` (gitignored) |
+| `vendor/perl/` | Install prefix: perl, cpanm, all modules (gitignored). Text::BibTeX 1.00 links its C library into its own XS bundle; there is no `libbtparse.dylib` any more |
 | `vendor/perl-build/` | Sources and build dirs (gitignored, ~1.4 GB). It contains `biber-src/` (built copy of `vendor/biber`), `dists/` (downloaded tarballs), `test-results/*.tap` and `parity/` |
 
 Nothing is installed outside these two directories. `vendor/biber` is never written to:
@@ -110,7 +117,7 @@ Key versions:
 * Unicode::Collate 1.31 (UCA/DUCET 13.0.0)
 * Unicode::Normalize 1.32
 * Unicode::LineBreak 2019.001 (sombok 2.4.0, Unicode **8.0.0**)
-* Text::BibTeX 0.91
+* Text::BibTeX 1.00 (0.91 until biber 2.22)
 * XML::LibXML 2.0210 and XML::LibXSLT 2.003000, using libxml2 2.9.13 and libxslt 1.1.35
 * Business::ISBN 3.012 with Business::ISBN::Data 20260218.001
 * Lingua::Translit 0.29
@@ -233,6 +240,12 @@ No test failures; no other new bugs.
 
 These are facts read from the distribution files; they are not legal advice.
 
+* **Text-BibTeX 1.00** (checked 2026-11-29): the Perl part is still under "the same terms
+  as Perl itself" (META license URL `http://dev.perl.org/licenses/`). Its C library moved
+  from `btparse/src` to `src/` and has a new hand-written parser (`src/parser.c`); the
+  headers of `names.c`, `format_name.c`, `parser.c` and `btparse.h` carry the GNU Library/
+  Lesser GPL notice, and `src/COPYING` is the GPL-2.0 text. So the rule below is
+  unchanged: bibers never reads, translates or paraphrases this C code.
 * **Text-BibTeX 0.91** (Perl/XS part): "same terms as Perl itself". META `license: perl_5`,
   which is Artistic-1.0-Perl OR GPL-1.0-or-later. The dist ships no LICENSE/COPYING file.
 * **btparse** (the C library inside Text-BibTeX, `btparse/src`): **GNU *Library* General

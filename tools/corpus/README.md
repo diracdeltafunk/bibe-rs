@@ -4,7 +4,7 @@ Scripts that build the differential test corpus in `tests/corpus/` (format: `tes
 
 ```
 python3 tools/corpus/gen_<suite>.py [NAME-REGEX]   # (re)write inputs + case.toml
-cargo xtask golden <suite>/                        # (re)generate expected/ with O1
+cargo xtask golden <suite>/                        # (re)generate expected/ with O3 (biber 2.23)
 cargo xtask golden --check --oracle o3 <suite>/    # cross-check with the source-built oracle
 ```
 
