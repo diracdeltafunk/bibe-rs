@@ -15,7 +15,6 @@ use crate::log::Fatal;
 use crate::model::{Section, SectionState, Value};
 use crate::pipeline::Ctx;
 use serde_json::{Value as J, json};
-use std::collections::HashSet;
 
 /// The entry holding the live copy of `key`'s XDATA references: follow
 /// `clonesourcekey` while the source exists and has references.
@@ -110,8 +109,6 @@ pub fn resolve_ref_aliases(st: &mut SectionState, key: &str) {
 struct Xd {
     g: InhGraph,
     sh: SharedLists,
-    /// XDATA entries whose references were resolved.
-    done: HashSet<String>,
 }
 
 /// `Biber::resolve_xdata` over all entries except XDATA ones, in key order
@@ -120,7 +117,6 @@ pub fn resolve_xdata(ctx: &mut Ctx, st: &mut SectionState) -> Result<(), Fatal> 
     let mut x = Xd {
         g: InhGraph::load(st, "xdata"),
         sh: SharedLists::load(st),
-        done: HashSet::new(),
     };
     let order: Vec<String> = st.section.entries.keys().cloned().collect();
     let mut res = Ok(());
@@ -157,6 +153,15 @@ fn set_resolved(st: &mut SectionState, o: &str, i: usize, v: &str) {
 
 /// `$entry->resolve_xdata($xdata)` (Entry.pm:714).
 fn resolve_entry(ctx: &mut Ctx, st: &mut SectionState, x: &mut Xd, key: &str) -> Result<(), Fatal> {
+    // An XDATA entry with references of its own is resolved when it is first
+    // referenced, and only then (granular references splice into its fields).
+    if st.section.entries[key]
+        .slots
+        .get("xdata_resolved")
+        .is_some()
+    {
+        return Ok(());
+    }
     let o = owner(&st.section, key);
     let Some(J::Array(refs)) = st.section.entries[&o].slots.get("xdatarefs").cloned() else {
         return Ok(());
@@ -208,13 +213,12 @@ fn resolve_entry(ctx: &mut Ctx, st: &mut SectionState, x: &mut Xd, key: &str) ->
                 )?;
                 continue;
             }
-            // Recurse into the XDATA entry's own references, the first time
-            // it is referenced.
+            // Recurse into the XDATA entry's own references.
             let has_refs = st.section.entries[&xkey]
                 .slots
                 .get("xdatarefs")
                 .is_some_and(J::is_array);
-            if has_refs && x.done.insert(xkey.clone()) {
+            if has_refs {
                 resolve_entry(ctx, st, x, &xkey)?;
             }
             let xcite = st.section.entries[&xkey].citekey().to_string();
@@ -265,6 +269,9 @@ fn resolve_entry(ctx: &mut Ctx, st: &mut SectionState, x: &mut Xd, key: &str) ->
             }
             set_resolved(st, &o, i, "1");
         }
+    }
+    if let Some(e) = st.section.entries.get_mut(key) {
+        e.slots.insert("xdata_resolved", J::from("1"));
     }
     Ok(())
 }

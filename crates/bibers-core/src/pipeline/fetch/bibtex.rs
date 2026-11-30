@@ -375,18 +375,8 @@ pub fn extract_entries(
             .or_default()
             .clone();
         st.section.add_citekeys(&order);
-        // has_dynamic_sets is always true; dynamic_set_keys is in order of
-        // definition (.bcf order).
-        let mut dkeys = st.section.dynamic_set_keys();
-        if let Some(bs) = ctx.doc.section(&secnum) {
-            let pos = |k: &String| {
-                bs.citekeys
-                    .iter()
-                    .position(|c| c == k)
-                    .unwrap_or(usize::MAX)
-            };
-            dkeys.sort_by_key(pos);
-        }
+        // has_dynamic_sets is always true
+        let dkeys = st.section.dynamic_set_keys();
         st.section.add_citekeys(&dkeys);
     } else {
         if !keys.is_empty() {

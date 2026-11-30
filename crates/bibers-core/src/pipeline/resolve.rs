@@ -281,18 +281,7 @@ pub fn process_citekey_aliases(_ctx: &mut Ctx, st: &mut SectionState) -> Result<
 /// every citekey.
 pub fn instantiate_dynamic(ctx: &mut Ctx, st: &mut SectionState) -> Result<(), Fatal> {
     let mut sh = SharedLists::load(st);
-    // `dynamic_set_keys`: in order of definition (.bcf order)
-    let mut dkeys = st.section.dynamic_set_keys();
-    if let Some(bs) = ctx.doc.section(&st.section.number) {
-        let pos = |k: &String| {
-            bs.citekeys
-                .iter()
-                .position(|c| c == k)
-                .unwrap_or(usize::MAX)
-        };
-        dkeys.sort_by_key(pos);
-    }
-    for dset in dkeys {
+    for dset in st.section.dynamic_set_keys() {
         let members: Vec<String> = st
             .section
             .get_dynamic_set(&dset)
