@@ -24,9 +24,9 @@ Biber dies with a Perl error and usually leaves an empty `.bbl`. bibers produces
 | DC-002 | Several macros in one `@string{a="x", b="y"}` → fatal syntax error | All macros defined, as in BibTeX (verified: identical to biber on the same macros split into separate `@string`s) | BB-002 | implemented (btparse compat) |
 | DC-003 | `\char"7B`/`\char123` in a field → fatal syntax error, and the next entry is swallowed | A field whose LaTeX decoding would leave unbalanced braces is kept undecoded (`\char"7B` reaches the `.bbl`, where LaTeX typesets it); parsing continues normally | BB-003 | implemented (fetch) |
 | DC-004 | A regex metacharacter in `presort` (e.g. `a(b`) → fatal | `presort` is treated as a literal string | BB-004 | implemented (sort) |
-| DC-005 | biber.conf `<noinit>`/`<nolabel>` in the documented form → crash; `<sortinclusion>` alone → crash | Parsed as documented | BB-005, BB-006 | implemented (config) |
+| DC-005 | biber.conf `<noinit>`/`<nolabel>` in the documented form → crash; `<sortinclusion>` alone → crash | Parsed as documented | BB-005, BB-006 | resolved in biber 2.23 (bibers 2.23.0 follows biber) |
 | DC-006 | A section with citations but no data sources (while other sections have some) → crash | Warns that keys were not found, as for any missing key | BB-007 | resolved in biber 2.23 (bibers 2.23.0 follows biber: the section gets its `\refsection` block with the `\missing` keys) |
-| DC-007 | `--output-fieldcase=Upper` (non-lowercase value) → crash; an invalid `output_fieldcase` in biber.conf → crash | Value accepted case-insensitively; an invalid config-file value gives an ERROR, exit 2 | BB-008, BB-159 | implemented (tool) |
+| DC-007 | `--output-fieldcase=Upper` (non-lowercase value) → crash; an invalid `output_fieldcase` in biber.conf → crash | Value accepted case-insensitively; an invalid config-file value gives an ERROR, exit 2 | BB-008, BB-159 | resolved in biber 2.23 (bibers 2.23.0 follows biber) |
 | DC-008 | `-c ignoreChar=…` and other construction-only collation options → crash | `entry` is applied when the collator is constructed; the other construction-only options (`ignoreChar`, `undefChar`, `suppress`, `rewrite`, …) give an ERROR naming the option, exit 2 | BB-010 | implemented (sort; partial) |
 | DC-009 | Packaged binary dies for ja/ko/zh sort locales | Supported | BB-011 | implemented (ucollate; identical to the source-built biber) |
 | DC-024 | `-c level=5` (out-of-range collation level) crashes with out-of-memory, leaving an empty `.bbl` | ERROR naming the invalid option value, exit 2 | BB-120 | implemented (ucollate) |
@@ -45,7 +45,7 @@ Biber dies with a Perl error and usually leaves an empty `.bbl`. bibers produces
 | Id | biber behaviour | bibers behaviour | Bug | Status |
 |---|---|---|---|---|
 | DC-010 | Tool mode with biblatexml input lacking a known extension overwrites the input file with the generated `.rng` schema | Schema file name always differs from the input | BB-012 | implemented (bltxml) |
-| DC-011 | Tool mode on an input file with no extension overwrites the input with the output; with a dotted directory (`my.dir/refs`) the output lands in the current directory as `my_bibertool.bib` | Output named `<input>_bibertool.bib` next to the input | BB-013, BB-160 | implemented (tool) |
+| DC-011 | Tool mode on an input file with no extension overwrites the input with the output; with a dotted directory (`my.dir/refs`) the output lands in the current directory as `my_bibertool.bib` | Output named `<input>_bibertool.bib` next to the input | BB-013, BB-160 | resolved in biber 2.23 (bibers 2.23.0 follows biber) |
 | DC-012 | The `.bbl` is truncated before processing, so any error leaves a 0-byte `.bbl` | *Undecided:* keep biber's behaviour if latexmk/biblatex rely on it (an empty `.bbl` forces a rerun); otherwise write to a temp file and rename on success. Decide in M2 with the latexmk smoke test. | BB-014 | open |
 
 ### 1c. Nondeterministic output
@@ -57,14 +57,14 @@ Biber's output varies between identical runs because of Perl hash ordering. bibe
 | DC-013 | Per-name / per-namelist option lists in `\name{…}{n}{<opts>}` and `{{<opts>}{%` | Option declaration order from the `.bcf` `<optionscope>`. *Confirm against biblatex parsing during M2.* | BB-060 | implemented (output: `.bcf` optionscope declaration order) |
 | DC-014 | Order in which mincrossrefs/minxrefs-promoted entries are added (visible with `sorting=none` or sort ties) | First-reference order | BB-061 | implemented (resolve) |
 | DC-015 | Order of dynamic sets under `\nocite{*}` | `.bcf` declaration order | BB-062 | implemented (fetch) |
-| DC-016 | Order of deferred WARN messages in `.blg`/stdout | Emission order (deterministic) | BB-065 | implemented (log) |
+| DC-016 | Order of deferred WARN messages in `.blg`/stdout | Emission order (deterministic) | BB-065 | resolved in biber 2.23 (bibers 2.23.0 follows biber) |
 | DC-017 | Which cycle (and in which order its two keys) is named in the fatal "Circular XDATA inheritance" error, and which warnings come before it | Cycles are detected walking entries in citekey/`.bib` order, so the first cycle found is always reported | BB-112 | implemented (resolve) |
 | DC-037 | Order in which entries created by sourcemap (bibtex and biblatexml) `entry_new`/`entry_clone` steps are instantiated (`%newentries` hash order) | Creation order | — | implemented (sourcemap) |
 | DC-039 | Sort keys of verbatim/URI *list* fields: biber's `_sort_verbatim` stringifies the array reference (`ARRAY(0x…)`, a memory address), so these entries sort arbitrarily | The fixed string `ARRAY` (equal keys, so citation order decides) | BB-135 | implemented (sort) |
 | DC-047 | Order in which entries are created under `\nocite{*}` (hash order in biber) | `.bib` file order | — | implemented (fetch) |
 | DC-048 | When a name list is used as `labeltitle` (e.g. chicago's per-type labeltitlespec), biber's extratitle/extratitleyear/uniquetitle/uniquework keys contain the stringified object address `Biber::Entry::Names=HASH(0x…)` | A fixed fake address per name list: same identity semantics (equal for shared lists, distinct otherwise), deterministic | BB-146 | implemented (entries) |
 | DC-053 | Output for granular XDATA references when an entry lists the same XDATA key twice depends on Perl hash order in biber | One fixed order (bibers' deterministic resolution order); equals one of biber's possible outputs | BB-151 | implemented (resolve) |
-| DC-018 | `$MAPUNIQ` values in sourcemaps (time-based in biber, so the `.bbl` differs on every run) | Deterministic values: the n-th `$MAPUNIQ` of a run is `base62(10^16 + n)` in `suniqid`'s alphabet (`0-9a-zA-Z`, nine characters), so keys are unique within a run and identical across runs. | BB-113 | implemented (sourcemap) |
+| DC-018 | `$MAPUNIQ` values in sourcemaps (time-based in biber, so the `.bbl` differs on every run) | Deterministic values (before 2.23.0: `base62(10^16 + n)` for the n-th `$MAPUNIQ` of a run); now `mapuniq<n>`, as biber 2.23. | BB-113 | resolved in biber 2.23 (bibers 2.23.0 follows biber) |
 | DC-054 | The options in the `OPTIONS` field of tool/bibtex output are in Perl hash order | Sorted by option name | BB-162 | resolved in biber 2.23 (bibers 2.23.0 follows biber: both sort them by name) |
 | DC-066 | The generated biblatexml `.rng` schema and the option attributes of biblatexml output are in Perl hash order | `.rng`: entry types in data-model declaration order, field and data types sorted; option attributes in `.bcf` declaration order, per-entry options sorted | BB-188 | implemented (bltxml) |
 
@@ -81,9 +81,11 @@ Biber's output varies between identical runs because of Perl hash ordering. bibe
 
 | Id | biber behaviour | bibers behaviour | Bug | Status |
 |---|---|---|---|---|
-| DC-025 | Non-tool `--output-format=bibtex` names its output by stripping from the first `.` in the *whole path* (`./t1` → `_biber.bib`; `sub.dir/t1` → `sub_biber.bib`) | `<bcf-stem>_biber.bib` next to the `.bcf` (or in `--output-directory`) | BB-068 | implemented |
-| DC-026 | `-O -` leaves an empty file named `-` (and with `--output-directory` writes `<dir>/-` instead of stdout) | Writes to stdout; no stray file | BB-069 | implemented (CLI/output; also tool and bibtex output) |
-| DC-027 | With `--nodieonerror`, a missing control file cascades into a libxml crash | Stops after the "Cannot find control file" error, exit 2 | BB-071 | implemented |
+| DC-025 | Non-tool `--output-format=bibtex` names its output by stripping from the first `.` in the *whole path* (`./t1` → `_biber.bib`; `sub.dir/t1` → `sub_biber.bib`) | `<bcf-stem>_biber.bib` next to the `.bcf` (or in `--output-directory`) | BB-068 | resolved in biber 2.23 (bibers 2.23.0 follows biber) |
+| DC-026 | `-O -` leaves an empty file named `-` (and with `--output-directory` writes `<dir>/-` instead of stdout) | Writes to stdout; no stray file | BB-069 | resolved in biber 2.23 (bibers 2.23.0 follows biber) |
+| DC-027 | With `--nodieonerror`, a missing control file cascades into a libxml crash | Stops after the "Cannot find control file" error, exit 2 | BB-071 | resolved in biber 2.23 (bibers 2.23.0 follows biber) |
+| DC-080 | Outside tool mode, `--output-format=biblatexml` with `--nodieonerror` reports "output_format option 'biblatexml' only makes sense in tool mode (--tool)", carries on without an output file and dies writing it | Stops after the error, exit 2 | BB-210 | implemented (CLI) |
+| DC-081 | Outside tool mode, an `--output-encoding` perl's Encode doesn't know (e.g. `gb18030` without Encode::HanExtra) makes biber die opening the output (`Can't call method "name" on an undefined value at …/Biber/Utils.pm line 1627`), before the `.bcf` is read; no `.bbl` is written | The error biber gives for it in tool mode, `Unknown encoding '…' for option 'output_encoding'` (when the `.bcf` has been read), exit 2; the `.bbl` is left empty (it is truncated before the `.bcf` is read, DC-012) | BB-212 | implemented (CLI) |
 | DC-028 | `--fix-quirks` doesn't exist | Accepted only when spelt in full, so it never makes biber's abbreviations of other options ambiguous | — | implemented |
 | DC-070 | Datasource globbing (`--glob-datasources`, `\addbibresource[glob]`) expands `~user` from the password database | `~user` is left unexpanded (`~` and `~/…` use `$HOME`, as biber); everything else follows perl's `csh_glob` exactly (quoting, escapes, braces, sorting) | — | implemented |
 
@@ -121,8 +123,8 @@ Some silent biber behaviours are judged to be design decisions rather than bugs 
 |---|---|---|---|
 | DC-020 | `--output-format=bblxml` (deprecated upstream) | Error: unsupported output format, exit 2 | implemented |
 | DC-021 | `--output-format=dot`, `--dot-include` (deprecated upstream) | Error: unsupported output format, exit 2 | implemented |
-| DC-022 | `--output-format=bibjson` (accepted but unimplemented upstream) | Error: unsupported output format, exit 2 | implemented |
-| DC-023 | Perl code in sourcemap replacement strings (`@{[ … ]}`, `${\ … }`). biber evaluates these in a Safe compartment. | Not executed. bibers warns, and inserts the stringified regex `(?^u:…)` exactly as biber does when evaluation fails. Plain interpolation (`$1`, `\u`, `\L…\E`, escapes) is fully supported. | implemented (sourcemap) |
+| DC-022 | `--output-format=bibjson` (accepted but unimplemented upstream) | Error: unsupported output format, exit 2 | resolved in biber 2.23 (bibers 2.23.0 follows biber): biber 2.23 removed the format, and both reject it as an unknown output format |
+| DC-023 | Perl code in sourcemap replacement strings (`@{[ … ]}`, `${\ … }`). biber evaluates these in a Safe compartment. | Not executed: bibers treats such a replacement as one that fails to evaluate, as biber 2.23 does for a syntax error or for code its Safe compartment refuses (such as `$+{name}`): every match is left unchanged, with one `Cannot use sourcemap replacement '…' for '…', leaving it unchanged: <reason>` warning per match. The reason is bibers' own text, not perl's eval error (which names an `(eval N)` counter). Plain interpolation (`$1`, `\u`, `\L…\E`, escapes) is fully supported. | implemented (sourcemap) |
 | DC-036 | User regexes (sourcemaps, `noinit`/`nosort`/`nolabel`/`nonamestring`, `xsvsep`) are Perl regexes | Run on PCRE2 behind a Perl-syntax translation layer. A few Perl-only constructs are unsupported and give an ERROR naming the construct: `\N{NAME}` (named characters; `\N{U+…}` works), `\b{gcb}`/`\b{wb}`-style boundaries, `/i` multi-character case folds (ß ↔ ss), `$<`/`$(` in replacements. Verified on 17,933 Perl-vs-PCRE2 differential cases. | implemented (perl-compat) |
 
 ## 4. Temporarily unsupported

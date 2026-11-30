@@ -102,6 +102,23 @@ fn cli_opts(v: &Value) -> CliOptions {
     o
 }
 
+/// The screen lines of a memory logger, without the `S:` prefix and with
+/// the temporary output file of the "is malformed … Deleted <file>" error
+/// (the probe's, a random name) removed.
+fn lines_of(log: &Logger) -> Vec<String> {
+    log.memory_lines()
+        .0
+        .into_iter()
+        .map(|l| {
+            let l = l.strip_prefix("S:").unwrap_or(&l);
+            match l.split_once(" Deleted ") {
+                Some((head, _)) if l.contains(" is malformed, ") => format!("{head} Deleted <OUT>"),
+                _ => l.to_string(),
+            }
+        })
+        .collect()
+}
+
 /// Run the front end for one case; returns (exit, log lines, state).
 fn run_case(
     dir: &Path,
@@ -110,7 +127,11 @@ fn run_case(
 ) -> (Option<String>, Vec<String>, Option<Value>) {
     let env = Env::isolated(dir);
     let mut opts = cli_opts(opts);
-    let init = config::initopts(&mut opts, rest, &env, Quirks::default(), None).expect("initopts");
+    let init = match config::initopts(&mut opts, rest, &env, Quirks::default(), None) {
+        Ok(i) => i,
+        // e.g. a missing --configfile: biber exits before logging starts
+        Err(_) => return (Some("2".into()), Vec::new(), None),
+    };
     let b = &init.config.biber;
     let mut log = Logger::memory(LogSettings::new(
         b.trace(),
@@ -122,6 +143,11 @@ fn run_case(
     init.log_startup(&mut log, "This is bibers");
     let mut cfg = init.config;
     log.set_nodieonerror(cfg.biber.nodieonerror());
+    // Biber->new: Biber::LaTeX::Recode->init_sets (the --recodedata file).
+    if bibers_core::recodedata::load(&mut cfg, &mut log, &env).is_err() {
+        log.display_end();
+        return (Some("2".into()), lines_of(&log), None);
+    }
     let bcf_path = cfg.biber.get_str("bcf").unwrap().to_string();
     let res = bcf::parse_ctrlfile(
         &mut cfg,
@@ -132,20 +158,21 @@ fn run_case(
             output_target: None,
         },
     );
-    let lines = |log: &Logger| -> Vec<String> {
-        log.memory_lines()
-            .0
-            .into_iter()
-            .map(|l| l.strip_prefix("S:").unwrap_or(&l).to_string())
-            .collect()
-    };
+    let lines = lines_of;
     match res {
-        Err(_) => (
-            Some("2".into()),
-            lines(&log),
-            Some(bcf::dump_state(&cfg, None, log.warnings())),
-        ),
-        Ok(Parsed::NoDataSources) => (Some("0".into()), lines(&log), None),
+        // biber_error and the no-data-sources exit run display_end.
+        Err(_) => {
+            log.display_end();
+            (
+                Some("2".into()),
+                lines(&log),
+                Some(bcf::dump_state(&cfg, None, log.warnings())),
+            )
+        }
+        Ok(Parsed::NoDataSources) => {
+            log.display_end();
+            (Some("0".into()), lines(&log), None)
+        }
         Ok(Parsed::Document(mut doc)) => {
             for e in cfg.postprocess_biber_opts() {
                 let _ = log.biber_error(bibers_core::loc!(), &e);
@@ -162,14 +189,6 @@ fn run_case(
     }
 }
 
-/// Cases whose vectors (recorded from biber 2.22) show a bug biber 2.23
-/// fixed, and bibers with it: BB-052 and BB-054 (their quirks are retired).
-/// Regenerating the vectors from biber 2.23 makes this list unnecessary.
-const FIXED_IN_2_23: &[&str] = &[
-    "bugs/bb-052-conf-sourcemaps-dropped",
-    "bugs/bb-054-duplicate-datalists",
-];
-
 #[test]
 fn bcf_state_matches_biber() {
     let data = data_dir();
@@ -181,13 +200,16 @@ fn bcf_state_matches_biber() {
     let mut compared = 0;
     for (id, case) in &cases {
         if case.get("die").is_some() {
-            // biber crashes (DC-005); bibers deliberately differs.
+            // biber crashes; bibers deliberately differs.
             continue;
         }
         if case["opts"].is_null() {
             continue; // CLI error before Biber->new: covered by the CLI tests
         }
-        if FIXED_IN_2_23.contains(&id.as_str()) {
+        if id.starts_with("xml/") {
+            // Validation and --convert-control run in bin/biber and Biber->new
+            // (not replayed here) and name the installed schemata (DC-056):
+            // covered by the xml/ corpus cases and tests/xml.rs.
             continue;
         }
         let rest: Vec<String> = case["rest"]
@@ -208,12 +230,24 @@ fn bcf_state_matches_biber() {
             .iter()
             .map(|v| v.as_str().unwrap().to_string())
             .collect();
+        let want_log: Vec<String> = want_log
+            .into_iter()
+            .map(|l| match l.split_once(" Deleted ") {
+                Some((head, _)) if l.contains(" is malformed, ") => format!("{head} Deleted <OUT>"),
+                _ => l,
+            })
+            .collect();
         if log != want_log {
             msgs.push(format!("log: expected {want_log:?} got {log:?}"));
         }
         if let (Some(Value::Object(want)), Some(got)) = (case.get("state"), &state) {
             let mut want_v = serde_json::Map::new();
             for (k, v) in want {
+                if k == "doc" && got.get("doc").is_none() {
+                    // A fatal error inside parse_ctrlfile: bibers has no
+                    // document to dump (biber's half-built sections).
+                    continue;
+                }
                 let v = if k == "dm" {
                     match v {
                         Value::Object(m) => Value::Object(

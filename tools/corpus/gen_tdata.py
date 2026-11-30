@@ -92,6 +92,22 @@ EXTRA = {
         args=["--noconf", "--output-safechars", "--output-safecharsset=full", "encoding6.bcf"],
         description="UTF-8 .bib -> UTF-8 .bbl, --output-safecharsset=full (t/encoding.t)",
         tags=["feature:encoding"]),
+    # biber 2.23's --dieonwarning: exit 1 if there were warnings (general.bcf
+    # has some), also when set in the config file.
+    "general-dieonwarning": dict(
+        bcf="general.bcf", args=["--noconf", "--dieonwarning", "general.bcf"],
+        description="general.bcf with --dieonwarning: warnings make biber exit 1",
+        tags=["feature:dieonwarning"]),
+    "general-dieonwarning-conf": dict(
+        bcf="general.bcf", args=["--configfile=dw.conf", "general.bcf"],
+        replace={"dw.conf": lambda: '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n'
+                                    '  <dieonwarning>1</dieonwarning>\n</config>\n'},
+        description="general.bcf with <dieonwarning>1</dieonwarning> in the config file",
+        tags=["feature:dieonwarning", "feature:configfile"]),
+    "general-dieonwarning-error": dict(
+        bcf="general.bcf", args=["--noconf", "--dieonwarning", "--input-encoding=bogus", "general.bcf"],
+        description="--dieonwarning with an error (an unknown --input-encoding): errors still give exit 2",
+        tags=["feature:dieonwarning", "feature:encoding"]),
     # t/configfile.t: general.bcf with the test biber.conf and --mincrossrefs=7.
     "general-configfile": dict(
         bcf="general.bcf",

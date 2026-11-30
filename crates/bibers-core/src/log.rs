@@ -214,6 +214,7 @@ pub struct Logger {
     warnings: Vec<String>,
     errors: u32,
     nodieonerror: bool,
+    dieonwarning: bool,
     /// A forked logger's recorded messages, in emission order.
     events: Option<Vec<Event>>,
 }
@@ -234,6 +235,7 @@ impl Logger {
             warnings: Vec::new(),
             errors: 0,
             nodieonerror: false,
+            dieonwarning: false,
             events: None,
         })
     }
@@ -253,6 +255,7 @@ impl Logger {
             warnings: Vec::new(),
             errors: 0,
             nodieonerror: false,
+            dieonwarning: false,
             events: None,
         }
     }
@@ -271,6 +274,7 @@ impl Logger {
             warnings: Vec::new(),
             errors: 0,
             nodieonerror: false,
+            dieonwarning: false,
             events: None,
         }
     }
@@ -287,6 +291,7 @@ impl Logger {
             warnings: Vec::new(),
             errors: 0,
             nodieonerror: self.nodieonerror,
+            dieonwarning: self.dieonwarning,
             events: Some(Vec::new()),
         }
     }
@@ -307,6 +312,11 @@ impl Logger {
     /// Set `--nodieonerror`.
     pub fn set_nodieonerror(&mut self, v: bool) {
         self.nodieonerror = v;
+    }
+
+    /// Set `--dieonwarning`.
+    pub fn set_dieonwarning(&mut self, v: bool) {
+        self.dieonwarning = v;
     }
 
     /// `$logger->level($DEBUG)` after the `.bcf` set `debug` (bin/biber:426).
@@ -464,6 +474,14 @@ impl Logger {
             let n = self.errors;
             self.log(Level::Info, crate::loc!(), &format!("ERRORS: {n}"));
             2
+        } else if self.dieonwarning && !self.warnings.is_empty() {
+            // Biber.pm:141-146: a logger error, not counted as an error.
+            self.log(
+                Level::Error,
+                crate::loc!(),
+                "Exiting with failure status because of warnings (--dieonwarning)",
+            );
+            1
         } else {
             0
         };

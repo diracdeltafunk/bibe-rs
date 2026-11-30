@@ -124,6 +124,11 @@ GETOPT_MATRIX = [
     ["--output-xname", "--noxname", "--output-xnamesep=:", "x"], ["--others-string", "andere", "x"],
     ["--output-field-replace=a:b,c:d", "x"], ["--output-legacy-dates", "x"],
     ["a", "b", "c"], ["--tool", "a.bib", "b.bib"],
+    ["--dieonwarning", "x"], ["--die-on-warning", "x"], ["--dieon", "x"], ["--input-encoding", "latin1", "x"],
+    ["-e", "latin1", "--tool", "a.bib"], ["-c", "level => 4", "x"],
+    ["--collate-options=variable => 'shifted'", "x"], ["-c", "a-b=1", "x"], ["-c", "=1", "x"],
+    ["--output-format=bibjson", "x"], ["--tool", "--output-format=bibjson", "a.bib"],
+    ["--tool", "--output-format=bbl", "a.bib"], ["--output-fieldcase=title", "x"],
 ]
 
 

@@ -1052,8 +1052,9 @@ fn create_entry(
             let mut raw = to_raw(entry);
             raw.key = key.to_string();
             let mut log = ctx.log.fork();
-            let outcome =
-                sourcemap::apply_maps_logged(ctx.cfg, &mut log, st, "bibtex", datasource, &mut raw);
+            let outcome = sourcemap::apply_maps_logged(
+                ctx.cfg, ctx.dm, &mut log, st, "bibtex", datasource, &mut raw,
+            );
             (raw, log, outcome)
         }
     };
@@ -1068,19 +1069,17 @@ fn create_entry(
     for k in &outcome.created_keys {
         rkeys.retain(|r| r != k);
     }
-    if outcome.skip {
-        stage.flush(ctx, st, opts, x)?;
-        ctx.log.join(map_log);
-        return Ok(false);
-    }
     let ds = |k: &str| st.section.get_keytods(k).unwrap_or_default();
-    let tbkey = raw.key.clone();
-    let mut jobs = vec![CreateJob {
-        key: key.to_string(),
-        ds: ds(key),
-        raw,
-        tbkey,
-    }];
+    let mut jobs = Vec::new();
+    if !outcome.skip {
+        let tbkey = raw.key.clone();
+        jobs.push(CreateJob {
+            key: key.to_string(),
+            ds: ds(key),
+            raw,
+            tbkey,
+        });
+    }
     for (i, e) in outcome.new_entries.into_iter().enumerate() {
         let tbkey = outcome.tb_keys.get(i).unwrap_or(&e.key).clone();
         jobs.push(CreateJob {
@@ -1090,15 +1089,17 @@ fn create_entry(
             tbkey,
         });
     }
-    if jobs.iter().any(|j| may_skip(ctx, opts, &j.raw)) {
+    // An entry_null step: entries created by earlier steps are still created
+    // (bibtex.pm:441-449), but not this one.
+    if outcome.skip || jobs.iter().any(|j| may_skip(ctx, opts, &j.raw)) {
         // Created now, in order.
         stage.flush(ctx, st, opts, x)?;
         ctx.log.join(map_log);
-        let mut crret = true;
+        let mut crret = !outcome.skip;
         for (i, job) in jobs.iter().enumerate() {
             let b = build_entry(ctx, opts, &st.section.number.clone(), job);
             let r = apply_built(ctx, st, x, &job.key, b)?;
-            if i == 0 {
+            if i == 0 && !outcome.skip {
                 crret = r;
             }
         }
@@ -1144,6 +1145,7 @@ fn premap(
         let mut log = ctx.log.fork();
         let outcome = sourcemap::apply_maps_pure(
             ctx.cfg,
+            ctx.dm,
             &mut log,
             &st.section,
             "bibtex",

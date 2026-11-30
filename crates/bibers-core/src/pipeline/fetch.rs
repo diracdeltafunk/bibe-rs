@@ -193,14 +193,14 @@ fn initial_config_state(ctx: &Ctx) -> PerlData {
     json!({
         "citkey_aliases": {},
         "control_file_location": "",
-        "crossref": [],
+        "crossref": {},
         "crossrefkeys": {},
         "datafiles": [],
         "graph": {},
         "internalkeyorder": orders(&ctx.cfg.internal_keyorder),
         "keyorder": orders(&ctx.cfg.keyorder),
         "uniqignore": {},
-        "xdata": [],
+        "xdata": {},
         "xrefkeys": {},
     })
 }

@@ -30,12 +30,12 @@
       \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
       \field{labeldatesource}{nodate}
       \field{labeltitlesource}{title}
-      \field{addendum}{[o|o||o]}
+      \field{addendum}{[o|||o]}
       \field{edition}{ed}
       \field{note}{hello!}
       \field{series}{[Q]uux}
-      \field{title}{A (?^u:(?<rest>big)) one}
-      \field{usera}{[1]}
+      \field{title}{A big one}
+      \field{usera}{[]}
       \field{userb}{publisher-had-b}
       \true{nocite}
     \endentry

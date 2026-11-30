@@ -202,14 +202,8 @@ impl RawDm {
                 None => self.constants.push(uc),
             }
         }
-        // User constraints are appended to the first default constraints
-        // block only (losing their own entrytype scoping).
-        if let Some(first) = udm.constraints.into_iter().next() {
-            if self.constraints.is_empty() {
-                self.constraints.push(RawConstraints::default());
-            }
-            self.constraints[0].constraints.extend(first.constraints);
-        }
+        // Each user constraints block keeps its own entry types.
+        self.constraints.extend(udm.constraints);
         for uef in udm.entryfields {
             match &uef.entrytypes {
                 Some(ets) => {

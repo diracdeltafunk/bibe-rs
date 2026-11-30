@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use bibers::run::tool_output_name;
+use bibers::run::replace_extension;
 use bibers_core::env::Env;
 
 fn run(dir: &Path, args: &[&str]) -> u8 {
@@ -42,24 +42,19 @@ fn setup() -> tempfile::TempDir {
 
 #[test]
 fn output_names() {
-    assert_eq!(
-        tool_output_name("x.bib", "_bibertool.bib"),
-        "x_bibertool.bib"
-    );
-    assert_eq!(
-        tool_output_name("dir/x.y.bib", "_bibertool.bib"),
-        "dir/x.y_bibertool.bib"
-    );
-    // DC-011 (BB-013): no extension.
-    assert_eq!(
-        tool_output_name("refs", "_bibertool.bib"),
-        "refs_bibertool.bib"
-    );
-    assert_eq!(
-        tool_output_name("my.dir/refs", "_bibertool.bib"),
-        "my.dir/refs_bibertool.bib"
-    );
-    assert_eq!(tool_output_name(".bib", "_bibertool.bib"), "_bibertool.bib");
+    // bin/biber's `s/(?:\.[^.\/\\]*)?\z/_bibertool.bib/r` (biber 2.23).
+    for (from, to) in [
+        ("x.bib", "x_bibertool.bib"),
+        ("dir/x.y.bib", "dir/x.y_bibertool.bib"),
+        ("refs", "refs_bibertool.bib"),
+        ("refs.", "refs_bibertool.bib"),
+        ("my.dir/refs", "my.dir/refs_bibertool.bib"),
+        ("my.dir\\refs", "my.dir\\refs_bibertool.bib"),
+        (".bib", "_bibertool.bib"),
+        ("d/.bib", "d/_bibertool.bib"),
+    ] {
+        assert_eq!(replace_extension(from, "_bibertool.bib"), to, "{from}");
+    }
 }
 
 /// BB-047, BB-153, BB-154, BB-155, BB-156 (fixed in biber 2.23).

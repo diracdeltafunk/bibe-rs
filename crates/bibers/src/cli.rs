@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use crate::getopt::{Getopt, Val};
 
-/// biber's option specs, verbatim (bin/biber:35-136).
+/// biber's option specs, verbatim (bin/biber:35-137).
 pub const SPECS: &[&str] = &[
     "annotation_marker|annotation-marker=s",
     "bibencoding=s",
@@ -20,13 +20,14 @@ pub const SPECS: &[&str] = &[
     "debug|D",
     "decodecharsset=s",
     "dieondatamodel",
+    "dieonwarning|die-on-warning",
     "dot_include|dot-include:s@",
     "fastsort|f",
     "fixinits",
     "glob_datasources|glob-datasources",
     "help|h|?",
     "input_directory|input-directory=s",
-    "input_encoding|input-encodinge=s",
+    "input_encoding|input-encoding|e=s",
     "input_format|input-format=s",
     "isbn10",
     "isbn13",
@@ -199,6 +200,22 @@ pub fn prelude(argv: &[String], special: impl Fn(Special) -> (u8, String, String
     }
     let mut opts = parsed.opts;
     let mut args = parsed.rest;
+    // bin/biber:142-149: reject the old `key => value` collation option
+    // syntax (biber checks the keys in hash order; bibers in sorted order).
+    if let Some(Val::Hash(h)) = opts.get("collate_options")
+        && let Some((k, v)) = h
+            .iter()
+            .find(|(k, _)| k.is_empty() || !k.chars().all(perl_compat::unicode::is_perl_word))
+    {
+        err.push_str(&format!(
+            "Biber: Invalid collation option '{k}={v}': use --collate-options key=value, once for each option\n"
+        ));
+        return Prelude::Exit {
+            code: 2,
+            stdout: String::new(),
+            stderr: err,
+        };
+    }
     // collate_options always exists (a hash ref passed as linkage).
     opts.entry("collate_options".into())
         .or_insert_with(|| Val::Hash(BTreeMap::new()));
@@ -271,10 +288,10 @@ pub fn prelude(argv: &[String], special: impl Fn(Special) -> (u8, String, String
         let of = scalar(opts.get("output_format")).unwrap_or("").to_string();
         if !matches!(
             of.as_str(),
-            "bbl" | "dot" | "bibtex" | "biblatexml" | "bblxml" | "bibjson"
+            "bbl" | "dot" | "bibtex" | "biblatexml" | "bblxml"
         ) {
             err.push_str(&format!(
-                "Biber: Unknown output format '{of}', must be one of 'bbl', 'dot', 'bibtex', 'biblatexml', 'bblxml', 'bibjson'\n"
+                "Biber: Unknown output format '{of}', must be one of 'bbl', 'dot', 'bibtex', 'biblatexml', 'bblxml'\n"
             ));
             return exit(2, String::new(), err);
         }
@@ -295,9 +312,9 @@ pub fn prelude(argv: &[String], special: impl Fn(Special) -> (u8, String, String
     }
     if tool
         && let Some(of) = opts.get("output_format")
-        && !matches!(scalar(Some(of)), Some("bibtex" | "biblatexml" | "bibjson"))
+        && !matches!(scalar(Some(of)), Some("bibtex" | "biblatexml"))
     {
-        err.push_str("Biber: Output format in tool mode must be one of 'bibtex', 'biblatexml' or 'bibjson'\n");
+        err.push_str("Biber: Output format in tool mode must be one of 'bibtex' or 'biblatexml'\n");
         return exit(2, String::new(), err);
     }
     if !opts.contains_key("output_format") {
@@ -314,14 +331,6 @@ pub fn prelude(argv: &[String], special: impl Fn(Special) -> (u8, String, String
         let digits = s.strip_suffix('t').unwrap_or(s);
         if digits.is_empty() || !digits.chars().all(|c| c.is_numeric()) {
             err.push_str("Biber: Invalid non-numeric argument for 'output_indent' option!\n");
-            return exit(2, String::new(), err);
-        }
-    }
-    if let Some(v) = opts.get("output_fieldcase") {
-        let s = scalar(Some(v)).unwrap_or("").to_ascii_lowercase();
-        let s = s.strip_suffix('\n').unwrap_or(&s);
-        if !matches!(s, "upper" | "lower" | "title") {
-            err.push_str("Biber: Invalid argument for 'output_fieldcase' option - must be one of 'upper', 'lower' or 'title'!\n");
             return exit(2, String::new(), err);
         }
     }

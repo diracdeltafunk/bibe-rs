@@ -45,13 +45,19 @@ fn missing_bcf() {
     let d = tempfile::tempdir().unwrap();
     assert_eq!(run(d.path(), &["--noconf", "nope"]), 2);
     let blg = read(&d.path().join("nope.blg"));
-    assert!(blg.contains("> ERROR - Cannot find 'nope.bcf'!"), "{blg}");
+    assert!(
+        blg.contains(
+            "> ERROR - Cannot find control file 'nope.bcf'! - Did latex run successfully on your .tex file before you ran biber?"
+        ),
+        "{blg}"
+    );
+    assert!(blg.contains("> INFO - ERRORS: 1"), "{blg}");
     // The output was truncated/created before the .bcf was looked for.
     assert!(d.path().join("nope.bbl").exists());
 }
 
 #[test]
-fn no_data_sources_exits_zero_silently() {
+fn no_data_sources_warns_and_exits_zero() {
     let d = tempfile::tempdir().unwrap();
     std::fs::copy(
         corpus("bugs/bb-070-no-datasources/doc.bcf"),
@@ -65,7 +71,37 @@ fn no_data_sources_exits_zero_silently() {
     );
     let blg = read(&d.path().join("doc.blg"));
     assert!(blg.contains("INFO - Reading 'doc.bcf'"));
-    assert!(!blg.contains("WARN"));
+    assert!(blg.contains("WARN - No data sources defined!"), "{blg}");
+    assert!(blg.contains("INFO - WARNINGS: 1"), "{blg}");
+}
+
+#[test]
+fn dieonwarning_exits_one() {
+    let d = tempfile::tempdir().unwrap();
+    std::fs::copy(
+        corpus("bugs/bb-070-no-datasources/doc.bcf"),
+        d.path().join("doc.bcf"),
+    )
+    .unwrap();
+    assert_eq!(run(d.path(), &["--noconf", "--dieonwarning", "doc.bcf"]), 1);
+    let blg = read(&d.path().join("doc.blg"));
+    assert!(
+        blg.contains("ERROR - Exiting with failure status because of warnings (--dieonwarning)"),
+        "{blg}"
+    );
+    assert!(!blg.contains("ERRORS:"), "{blg}");
+}
+
+#[test]
+fn missing_configfile_is_an_error() {
+    let d = tempfile::tempdir().unwrap();
+    std::fs::copy(
+        corpus("bugs/bb-070-no-datasources/doc.bcf"),
+        d.path().join("doc.bcf"),
+    )
+    .unwrap();
+    assert_eq!(run(d.path(), &["--configfile=nope.conf", "doc.bcf"]), 2);
+    assert!(!d.path().join("doc.blg").exists());
 }
 
 #[test]

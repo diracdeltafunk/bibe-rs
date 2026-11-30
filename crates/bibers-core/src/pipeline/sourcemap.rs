@@ -1,7 +1,7 @@
 //! Source maps (`\DeclareSourcemap`, `\DeclareStyleSourcemap`, driver maps,
 //! biber.conf `<sourcemap>`): the map engine of
-//! `Biber::Input::file::bibtex::create_entry` (bibtex.pm:356-937, vendor/biber
-//! @ v2.22), applied to a data source entry before field handlers run. Used
+//! `Biber::Input::file::bibtex::create_entry` (bibtex.pm:356-950, vendor/biber
+//! @ v2.23), applied to a data source entry before field handlers run. Used
 //! by [`super::fetch`].
 //!
 //! # Interface contract with `fetch`
@@ -46,9 +46,8 @@
 //!
 //! # Determinism
 //!
-//! `$MAPUNIQ` is generated from the wall clock in biber (BB-113). bibers
-//! uses a per-run counter rendered like `Data::Uniqid::suniqid`'s base-62
-//! output ([`mapuniq_id`], DC-018).
+//! `$MAPUNIQ` values come from a run-wide counter (`mapuniq1`, `mapuniq2`,
+//! …, [`mapuniq_id`]), as in biber 2.23.
 
 use std::cmp::Ordering;
 use std::fmt;
@@ -56,6 +55,7 @@ use std::fmt;
 use super::Ctx;
 use crate::bcf::sourcemap::{MapStep, SourceMap, SourceMaps};
 use crate::config::Config;
+use crate::datamodel::DataModel;
 use crate::debug;
 use crate::log::{Fatal, Logger};
 use crate::model::{Section, SectionState};
@@ -76,6 +76,24 @@ pub struct RawEntry {
     /// Fields in `fieldlist` order: (name as stored, value as `get` returns
     /// it, NFD).
     pub fields: Vec<(String, String)>,
+}
+
+impl MapOutcome {
+    fn new(skip: bool, news: Vec<NewEntry>, created_keys: Vec<String>) -> Self {
+        let tb_keys = news.iter().map(|n| n.entry.key.clone()).collect();
+        MapOutcome {
+            skip,
+            tb_keys,
+            new_entries: news
+                .into_iter()
+                .map(|n| RawEntry {
+                    key: n.citekey,
+                    ..n.entry
+                })
+                .collect(),
+            created_keys,
+        }
+    }
 }
 
 impl RawEntry {
@@ -124,12 +142,11 @@ impl RawEntry {
 /// What mapping did to an entry.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MapOutcome {
-    /// The entry was deleted (`entry_null`) and must not be created (nor
-    /// any of the entries created before the deletion).
+    /// The entry was deleted (`entry_null`) and must not be created (the
+    /// entries created by earlier steps still are).
     pub skip: bool,
     /// Entries created by `entry_new`/`entry_clone` steps, in creation order
     /// (a key created twice keeps its first position with the later entry).
-    /// Empty when `skip`.
     pub new_entries: Vec<RawEntry>,
     /// Every key created by `entry_new`/`entry_clone` (in order, possibly
     /// repeated), also when `skip`: the caller removes them from its wanted
@@ -142,9 +159,9 @@ pub struct MapOutcome {
     pub tb_keys: Vec<String>,
 }
 
-/// Run-global source map state: biber's package global
-/// `$Biber::Utils::MAPUNIQVAL` and the deterministic `$MAPUNIQ` counter
-/// (DC-018). Lives in [`Config::sourcemap_run`].
+/// Run-global source map state: biber's package globals
+/// `$Biber::Utils::MAPUNIQVAL` and `$MAPUNIQCOUNT`. Lives in
+/// [`Config::sourcemap_run`].
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MapRunState {
     /// Number of `$MAPUNIQ` values generated so far in this run.
@@ -153,35 +170,23 @@ pub struct MapRunState {
     pub mapuniqval: Option<String>,
 }
 
-/// The `n`th (1-based) `$MAPUNIQ` value of a run (DC-018): `base62(10^16 +
-/// n)` in `Data::Uniqid`'s alphabet (`0-9a-zA-Z`), i.e. nine characters
-/// like biber's time-based `suniqid` values, but reproducible.
+/// The `n`th (1-based) `$MAPUNIQ` value of a run (Utils.pm:1860).
 pub fn mapuniq_id(n: u64) -> String {
-    const ALPHA: &[u8] = b"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
-    let mut v = 10_000_000_000_000_000u64 + n;
-    let mut out = Vec::new();
-    while v > 0 {
-        out.push(ALPHA[(v % 62) as usize]);
-        v /= 62;
-    }
-    out.reverse();
-    String::from_utf8(out).expect("ASCII")
+    format!("mapuniq{n}")
 }
 
-/// `Biber::Utils::maploopreplace` (Utils.pm:1773-1786): substitute
-/// `$MAPUNIQVAL` and `$MAPUNIQ`, and `$MAPLOOP` inside a `map_foreach` loop
-/// with a (perl-)true loop value (it stays literal outside loops).
+/// `Biber::Utils::maploopreplace` (Utils.pm:1851-1865): substitute
+/// `$MAPUNIQVAL` and `$MAPUNIQ`, and `$MAPLOOP` when there is a loop value
+/// (`None` outside a `map_foreach` loop, where it stays literal).
 pub(crate) fn maploopreplace(
     run: &mut MapRunState,
     s: Option<&str>,
-    maploop: &str,
+    maploop: Option<&str>,
 ) -> Option<String> {
     let s = s?;
-    let in_loop = perl_truthy(maploop);
-    let mut s = if in_loop {
-        s.replace("$MAPLOOP", maploop)
-    } else {
-        s.to_string()
+    let mut s = match maploop {
+        Some(ml) => s.replace("$MAPLOOP", ml),
+        None => s.to_string(),
     };
     s = s.replace("$MAPUNIQVAL", run.mapuniqval.as_deref().unwrap_or(""));
     if s.contains("$MAPUNIQ") {
@@ -250,12 +255,13 @@ pub fn apply_maps_in(
     datasource: &str,
     entry: &mut RawEntry,
 ) -> Result<MapOutcome, Fatal> {
-    apply_maps_logged(ctx.cfg, ctx.log, st, datatype, datasource, entry)
+    apply_maps_logged(ctx.cfg, ctx.dm, ctx.log, st, datatype, datasource, entry)
 }
 
 /// [`apply_maps_in`] with its messages going to `log`.
 pub fn apply_maps_logged(
     cfg: &mut Config,
+    dm: &DataModel,
     log: &mut Logger,
     st: &mut SectionState,
     datatype: &str,
@@ -266,6 +272,7 @@ pub fn apply_maps_logged(
     let res = {
         let mut eng = Engine {
             cfg,
+            dm,
             log,
             run: &mut run,
             sec: SecRef::Mut(&mut st.section),
@@ -317,6 +324,7 @@ pub fn maps_are_pure(cfg: &Config) -> bool {
 /// entry (and logs to `log`), so it can run for many entries in parallel.
 pub fn apply_maps_pure(
     cfg: &Config,
+    dm: &DataModel,
     log: &mut Logger,
     sec: &Section,
     datatype: &str,
@@ -326,6 +334,7 @@ pub fn apply_maps_pure(
     let mut run = cfg.sourcemap_run.clone();
     let mut eng = Engine {
         cfg,
+        dm,
         log,
         run: &mut run,
         sec: SecRef::Shared(sec),
@@ -350,6 +359,7 @@ enum Target {
 
 struct Engine<'a> {
     cfg: &'a Config,
+    dm: &'a DataModel,
     log: &'a mut Logger,
     run: &'a mut MapRunState,
     sec: SecRef<'a>,
@@ -485,19 +495,31 @@ impl Engine<'_> {
                 let mut last_fieldval: Option<String> = None;
                 let mut imatches: Vec<Option<String>> = Vec::new();
 
-                let mut maploop: Vec<String> = vec![String::new()];
+                // bibtex.pm:409-429: no loop value outside a foreach; a
+                // foreach naming a field the entry has loops over its value
+                // (even if the field is not in the data model), one naming
+                // a data model field the entry lacks doesn't loop at all.
+                let mut maploop: Vec<Option<String>> = vec![None];
                 if let Some(foreach) = map.map_foreach.as_deref().filter(|f| perl_truthy(f)) {
                     let ffc = fc(foreach);
-                    if let Some(ds) = cfg.datafield_set(&ffc) {
-                        maploop = ds.to_vec();
-                    } else if let Some(fv) = entry.get(&nfc(&ffc)).filter(|v| perl_truthy(v)) {
-                        maploop = split_default_xsvsep(fv);
+                    let values = if let Some(ds) = cfg.datafield_set(&ffc) {
+                        ds.to_vec()
+                    } else if let Some(fv) = entry.get(&nfc(&ffc)) {
+                        split_default_xsvsep(fv)
+                    } else if self.dm.is_field(
+                        &ffc,
+                        cfg.biber.annotation_marker(),
+                        cfg.biber.named_annotation_marker(),
+                    ) {
+                        Vec::new()
                     } else {
-                        maploop = split_default_xsvsep(foreach);
-                    }
+                        split_default_xsvsep(foreach)
+                    };
+                    maploop = values.into_iter().map(Some).collect();
                 }
 
                 'map: for ml in &maploop {
+                    let ml = ml.as_deref();
                     'step: for step in &map.steps {
                         match self.step(
                             level,
@@ -519,12 +541,7 @@ impl Engine<'_> {
                             }
                             StepResult::Flow(Flow::NextMap) => continue 'map,
                             StepResult::Null => {
-                                return Ok(MapOutcome {
-                                    skip: true,
-                                    new_entries: Vec::new(),
-                                    created_keys,
-                                    tb_keys: Vec::new(),
-                                });
+                                return Ok(MapOutcome::new(true, news, created_keys));
                             }
                         }
                     }
@@ -532,22 +549,10 @@ impl Engine<'_> {
             }
         }
 
-        let tb_keys = news.iter().map(|n| n.entry.key.clone()).collect();
-        Ok(MapOutcome {
-            skip: false,
-            tb_keys,
-            new_entries: news
-                .into_iter()
-                .map(|n| RawEntry {
-                    key: n.citekey,
-                    ..n.entry
-                })
-                .collect(),
-            created_keys,
-        })
+        Ok(MapOutcome::new(false, news, created_keys))
     }
 
-    fn mlr(&mut self, step: &MapStep, attr: &str, ml: &str) -> Option<String> {
+    fn mlr(&mut self, step: &MapStep, attr: &str, ml: Option<&str>) -> Option<String> {
         maploopreplace(self.run, step.get(attr), ml)
     }
 
@@ -575,7 +580,7 @@ impl Engine<'_> {
         smap: &SourceMaps,
         map: &SourceMap,
         step: &MapStep,
-        ml: &str,
+        ml: Option<&str>,
         entry: &mut RawEntry,
         news: &mut Vec<NewEntry>,
         created_keys: &mut Vec<String>,
@@ -598,7 +603,7 @@ impl Engine<'_> {
             .mlr(step, "map_entry_new", ml)
             .filter(|s| perl_truthy(s))
         {
-            let newkey = expand_imatches(&newkey, imatches, CaptureDigits::Single);
+            let newkey = expand_imatches(&newkey, imatches, CaptureDigits::Single, false);
             let Some(newtype) = self
                 .mlr(step, "map_entry_newtype", ml)
                 .filter(|s| perl_truthy(s))
@@ -635,7 +640,7 @@ impl Engine<'_> {
             .mlr(step, "map_entry_clone", ml)
             .filter(|s| perl_truthy(s))
         {
-            let clonekey = expand_imatches(&clonekey, imatches, CaptureDigits::Single);
+            let clonekey = expand_imatches(&clonekey, imatches, CaptureDigits::Single, false);
             debug!(self.log, "{keyp}cloning entry with new key '{clonekey}'");
             debug!(
                 self.log,
@@ -659,7 +664,7 @@ impl Engine<'_> {
             .filter(|s| perl_truthy(s))
         {
             Some(tk) => {
-                let tk = expand_imatches(&tk, imatches, CaptureDigits::Single);
+                let tk = expand_imatches(&tk, imatches, CaptureDigits::Single, false);
                 match news.iter().position(|n| n.citekey == tk) {
                     Some(i) => (Target::New(i), tk),
                     None => {
@@ -692,12 +697,15 @@ impl Engine<'_> {
                 ));
             }
             *last_type = cur;
-            let t = fc(&self.mlr(step, "map_type_target", ml).unwrap_or_default());
-            debug!(
-                self.log,
-                "{tp}Changing entry type from '{last_type}' to {t}"
-            );
-            target(entry, news, tgt).set_type(&t);
+            // Only with a type target (bibtex.pm:563).
+            if let Some(tt) = self.mlr(step, "map_type_target", ml) {
+                let t = fc(&tt);
+                debug!(
+                    self.log,
+                    "{tp}Changing entry type from '{last_type}' to {t}"
+                );
+                target(entry, news, tgt).set_type(&t);
+            }
         }
 
         let mut fieldcontinue = false;
@@ -738,7 +746,7 @@ impl Engine<'_> {
             return Ok(self.fail(step, &keyp, format_args!("Key is not \\nocite{{*}}'ed")));
         }
         if truthy("map_entrykey_starnocited") && (!allnocite || is_cite || is_nocite) {
-            let m = "Key is \\nocite{*}'ed but also either \\cite'd or explicitly \\nocited";
+            let m = "Key is not only \\nocite{*}'ed";
             return Ok(self.fail(step, &keyp, format_args!("{m}")));
         }
 
@@ -825,11 +833,8 @@ impl Engine<'_> {
                     );
                     match ireplace(&lfv, &m, &r, ci) {
                         Ok(rep) => {
-                            if let Some(code) = &rep.code_warning {
-                                // DC-023: perl code in replacement strings is not run.
-                                self.log.biber_warn(format!(
-                                    "{tp}Replacement '{r}' contains Perl code ({code}), which is not executed: using the regular expression as the replacement"
-                                ));
+                            if let Some(f) = &rep.failed {
+                                warn_failed_replace(self.log, &r, f);
                             }
                             target(entry, news, tgt).set(&nfc(&fieldsource), &nfc(&rep.value));
                         }
@@ -839,8 +844,8 @@ impl Engine<'_> {
                         }
                     }
                 } else {
-                    // BB-032: earlier captures are interpolated unescaped.
-                    let m = expand_imatches(&m, imatches, CaptureDigits::Multi);
+                    // Earlier captures are inserted literally.
+                    let m = expand_imatches(&m, imatches, CaptureDigits::Multi, true);
                     let res = match imatch(&lfv, &m, negmatch, ci) {
                         Ok(r) => r,
                         Err(e) => {
@@ -949,7 +954,7 @@ impl Engine<'_> {
                     appendstrict_check(step, &orig, lf)
                 } else {
                     let fv = self.mlr(step, "map_field_value", ml).unwrap_or_default();
-                    let fv = expand_imatches(&fv, imatches, CaptureDigits::Single);
+                    let fv = expand_imatches(&fv, imatches, CaptureDigits::Single, false);
                     debug!(self.log, "{tp}Setting field '{field}' to '{orig}{fv}'");
                     appendstrict_check(step, &orig, &fv)
                 };
@@ -968,6 +973,27 @@ enum StepResult {
 }
 
 /// `$newentries{$k} = $e`.
+/// `ireplace`'s warning for each match left unchanged (Utils.pm:1197-1205).
+/// biber's reason is perl's eval error; bibers gives its own (DC-023).
+pub(crate) fn warn_failed_replace(
+    log: &mut Logger,
+    replace: &str,
+    f: &perl_compat::regex::ReplaceFailure,
+) {
+    let reason = match &f.reason {
+        perl_compat::regex::InterpError::Code(code) => format!(
+            "Perl code ({code}) in a replacement is not executed by bibers (docs/compat.md DC-023)"
+        ),
+        perl_compat::regex::InterpError::Syntax(e) => e.clone(),
+    };
+    for m in &f.matches {
+        // perl's error messages end with a newline.
+        log.biber_warn(format!(
+            "Cannot use sourcemap replacement '{replace}' for '{m}', leaving it unchanged: {reason}\n"
+        ));
+    }
+}
+
 fn insert_new(news: &mut Vec<NewEntry>, citekey: String, entry: RawEntry) {
     match news.iter_mut().find(|n| n.citekey == citekey) {
         Some(n) => n.entry = entry,
@@ -991,21 +1017,25 @@ mod tests {
 
     #[test]
     fn mapuniq_ids() {
-        assert_eq!(mapuniq_id(1).len(), 9);
-        assert_ne!(mapuniq_id(1), mapuniq_id(2));
+        assert_eq!(mapuniq_id(1), "mapuniq1");
         let mut r = MapRunState::default();
-        let a = maploopreplace(&mut r, Some("k:$MAPLOOP:$MAPUNIQ"), "x").unwrap();
-        assert_eq!(a, format!("k:x:{}", mapuniq_id(1)));
-        let b = maploopreplace(&mut r, Some("$MAPUNIQVAL"), "x").unwrap();
-        assert_eq!(b, mapuniq_id(1));
-        // Outside a foreach loop only `$MAPLOOP` stays literal.
+        let a = maploopreplace(&mut r, Some("k:$MAPLOOP:$MAPUNIQ"), Some("x")).unwrap();
+        assert_eq!(a, "k:x:mapuniq1");
+        let b = maploopreplace(&mut r, Some("$MAPUNIQVAL"), Some("x")).unwrap();
+        assert_eq!(b, "mapuniq1");
+        // Outside a foreach loop only `$MAPLOOP` stays literal; an empty
+        // loop value replaces it.
         assert_eq!(
-            maploopreplace(&mut r, Some("$MAPUNIQ"), "").unwrap(),
-            mapuniq_id(2)
+            maploopreplace(&mut r, Some("$MAPUNIQ"), None).unwrap(),
+            "mapuniq2"
         );
         assert_eq!(
-            maploopreplace(&mut r, Some("$MAPLOOP"), "0").unwrap(),
+            maploopreplace(&mut r, Some("$MAPLOOP"), None).unwrap(),
             "$MAPLOOP"
+        );
+        assert_eq!(
+            maploopreplace(&mut r, Some("<$MAPLOOP>"), Some("")).unwrap(),
+            "<>"
         );
     }
 

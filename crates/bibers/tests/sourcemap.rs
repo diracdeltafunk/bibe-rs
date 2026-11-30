@@ -121,9 +121,15 @@ const ALLOWED: &[(&str, &str, &str)] = &[
     ("bugs/bb-033-smap-replace-perl-eval", "s1", "DC-023"),
 ];
 
-/// Our DC-023 warning (biber executes the code silently).
-fn is_dc023_warning(w: &str) -> bool {
-    w.contains("contains Perl code")
+/// A failed replacement's warning ends with perl's eval error, for which
+/// bibers gives its own reason (DC-023): compare up to the reason.
+fn normalise_warning(w: &str) -> String {
+    match w.split_once(", leaving it unchanged: ") {
+        Some((head, _)) if w.starts_with("Cannot use sourcemap replacement ") => {
+            format!("{head}, leaving it unchanged: <REASON>")
+        }
+        _ => w.to_string(),
+    }
 }
 
 /// Compare one case. Returns (records checked, failure descriptions).
@@ -212,28 +218,29 @@ fn check_case(case: &Case, records: &[J]) -> (usize, Vec<String>) {
             if want != got {
                 diffs.push(format!("entry:\n      got  {got}\n      want {want}"));
             }
-            let mut got_new: Vec<(String, String)> = out
-                .new_entries
-                .iter()
-                .map(|e| (e.key.clone(), shape(e)))
-                .collect();
-            got_new.sort();
-            let want_new: Vec<(String, String)> = a["new"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|n| {
-                    (
-                        n["citekey"].as_str().unwrap_or("").to_string(),
-                        shape(&raw_entry(&n["entry"])),
-                    )
-                })
-                .collect();
-            if got_new != want_new {
-                diffs.push(format!(
-                    "new entries:\n      got  {got_new:?}\n      want {want_new:?}"
-                ));
-            }
+        }
+        // Entries created before an entry_null step are created too.
+        let mut got_new: Vec<(String, String)> = out
+            .new_entries
+            .iter()
+            .map(|e| (e.key.clone(), shape(e)))
+            .collect();
+        got_new.sort();
+        let want_new: Vec<(String, String)> = a["new"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|n| {
+                (
+                    n["citekey"].as_str().unwrap_or("").to_string(),
+                    shape(&raw_entry(&n["entry"])),
+                )
+            })
+            .collect();
+        if got_new != want_new {
+            diffs.push(format!(
+                "new entries:\n      got  {got_new:?}\n      want {want_new:?}"
+            ));
         }
         if st.section.citekeys != strs(&a["citekeys"]) {
             diffs.push(format!(
@@ -260,13 +267,15 @@ fn check_case(case: &Case, records: &[J]) -> (usize, Vec<String>) {
         let warnings: Vec<String> = log
             .warnings()
             .iter()
-            .filter(|w| !is_dc023_warning(w))
-            .cloned()
+            .map(|w| normalise_warning(w))
             .collect();
-        if warnings != strs(&a["warnings"]) {
+        let want_warnings: Vec<String> = strs(&a["warnings"])
+            .iter()
+            .map(|w| normalise_warning(w))
+            .collect();
+        if warnings != want_warnings {
             diffs.push(format!(
-                "warnings:\n      got  {warnings:?}\n      want {:?}",
-                strs(&a["warnings"])
+                "warnings:\n      got  {warnings:?}\n      want {want_warnings:?}"
             ));
         }
         let (_, file) = log.memory_lines();
