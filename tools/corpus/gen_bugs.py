@@ -180,8 +180,7 @@ CASES: list[Case] = [
          {"refs.bib": "@book{knuth, author={Donald E. Knuth}, title={The TeXbook}, year={1984}}\n"
                       "@article{lamport, author={Leslie Lamport}, title={LaTeX}, journaltitle={J}, date={1994}}\n"},
          tex=doc("", "\\cite{knuth}\n\\begin{refsection}[refs.bib]\n\\cite{lamport}\n"
-                     "\\printbibliography\n\\end{refsection}", resources=()),
-         allow=["DC-006"]),
+                     "\\printbibliography\n\\end{refsection}", resources=())),
     Case("bb-010-collate-ignorechar-crash", "BB-010",
          "-c ignoreChar=... dies: options are applied with change(), not new()",
          "docs/research/04 B8",
