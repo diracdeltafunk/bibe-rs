@@ -78,8 +78,12 @@ fn format(o: &mut String, fmt: Fmt, key: &str, v: &str, t: &EncodeTables) {
             }
         }
         Fmt::Ding => {
+            // `'\ding{' . hex($map->{$1}) . '}'`: the map's hex code as a
+            // decimal number (Perl's `hex` stops at the first non-hex digit)
+            let hex = v.bytes().take_while(u8::is_ascii_hexdigit).count();
+            let n = u64::from_str_radix(&v[..hex], 16).unwrap_or(0);
             o.push_str("\\ding{");
-            o.push_str(v);
+            o.push_str(&n.to_string());
             o.push('}');
         }
         Fmt::Not => {

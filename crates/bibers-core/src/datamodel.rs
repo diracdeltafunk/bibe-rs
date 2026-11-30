@@ -1153,7 +1153,8 @@ pub trait ValidateEntry {
 /// Checks that depend on other crates (ISBN/ISSN/ISMN validity, Perl's
 /// `looks_like_number(num(…))`, the `imatch` regex engine).
 pub trait DatatypeChecks {
-    /// The `isbn` data constraint (`Business::ISBN->new` succeeds).
+    /// The `isbn` data constraint (`Business::ISBN->new` succeeds and the
+    /// ISBN is valid).
     fn isbn_ok(&self, v: &str) -> bool;
     /// The `issn` data constraint.
     fn issn_ok(&self, v: &str) -> bool;

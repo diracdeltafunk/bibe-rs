@@ -3,7 +3,7 @@
 
 #![allow(dead_code)]
 
-use btparse::{BtState, Item, Metatype, NameAnomaly, NamePart, split_list, split_name};
+use btparse::{BtState, Metatype, NameAnomaly, NamePart, split_list, split_name};
 use serde_json::{Value, json};
 
 pub const FILE: &str = "test.bib";
@@ -40,62 +40,51 @@ fn ours_parse_in(st: &mut BtState, text: &str) -> Value {
     let mut p = btparse::Parser::new(text, st);
     let mut entries = Vec::new();
     let mut diags = Vec::new();
-    let mut fatal = false;
-    for item in p.by_ref() {
-        match item {
-            Item::Entry(e) => {
-                diags.extend(e.diags.iter().map(|d| d.render(FILE)));
-                let mut o = serde_json::Map::new();
-                o.insert("mt".into(), json!(mt(e.metatype)));
-                o.insert("type".into(), json!(e.entry_type));
-                o.insert("ok".into(), json!(e.parse_ok));
-                match e.metatype {
-                    Metatype::Regular | Metatype::MacroDef => {
-                        if e.metatype == Metatype::Regular {
-                            o.insert("key".into(), json!(e.key));
-                        }
-                        let f: Vec<Value> =
-                            e.fieldlist_values().map(|(n, v)| json!([n, v])).collect();
-                        o.insert("fields".into(), Value::Array(f));
-                    }
-                    _ => {
-                        o.insert("value".into(), json!(e.value.as_deref().unwrap_or("")));
-                    }
+    for e in p.by_ref() {
+        diags.extend(e.diags.iter().map(|d| d.render(FILE)));
+        let mut o = serde_json::Map::new();
+        o.insert("mt".into(), json!(mt(e.metatype)));
+        o.insert("type".into(), json!(e.entry_type));
+        o.insert("ok".into(), json!(e.parse_ok));
+        match e.metatype {
+            Metatype::Regular | Metatype::MacroDef => {
+                if e.metatype == Metatype::Regular {
+                    o.insert("key".into(), json!(e.key));
                 }
-                entries.push(Value::Object(o));
+                let f: Vec<Value> = e.fieldlist_values().map(|(n, v)| json!([n, v])).collect();
+                o.insert("fields".into(), Value::Array(f));
             }
-            Item::Stop { diags: d, fatal: f } => {
-                diags.extend(d.iter().map(|d| d.render(FILE)));
-                fatal = f;
+            _ => {
+                o.insert("value".into(), json!(e.value));
             }
         }
+        entries.push(Value::Object(o));
     }
-    diags.extend(p_trailing(&mut p));
-    if fatal {
-        return json!({ "crash": 1, "diags": diags });
-    }
+    diags.extend(p.take_pending().iter().map(|d| d.render(FILE)));
     json!({ "entries": entries, "diags": diags })
 }
 
-fn p_trailing(p: &mut btparse::Parser<'_, '_>) -> Vec<String> {
-    p.take_pending().iter().map(|d| d.render(FILE)).collect()
-}
-
+/// `split_list` as biber 2.23's `_name` calls it (the probe passes file
+/// `test.bib`, line 1 and description `name`).
 pub fn ours_list(s: &str, d: &str) -> Value {
-    let r = split_list(s, d);
-    let diags: Vec<String> = r.diags.iter().map(|d| d.render("")).collect();
-    if r.crash {
-        return json!({ "crash": 6, "diags": diags });
-    }
+    let r = split_list(s, d, "name");
+    let diags: Vec<String> = r
+        .diags
+        .into_iter()
+        .map(|d| d.locate(1, None).render(FILE))
+        .collect();
     json!({ "items": r.items, "diags": diags })
 }
 
+/// A name as biber 2.23's `parsename` parses it (the probe passes file
+/// `test.bib`, line 1, name 1).
 pub fn ours_name(s: &str) -> Value {
     let r = split_name(s);
-    let diags: Vec<String> = r.diags.iter().map(|d| d.render("")).collect();
-    if r.anomaly == Some(NameAnomaly::Crash) {
-        return json!({ "crash": 11, "diags": diags });
-    }
+    let diags: Vec<String> = r
+        .diags
+        .iter()
+        .map(|d| d.clone().locate(1, Some(("name", 1))).render(FILE))
+        .collect();
     let p = &r.parts;
     json!({
         "first": p.first, "von": p.von, "last": p.last, "jr": p.jr,
@@ -165,10 +154,7 @@ pub fn check(v: &Value) -> Outcome {
 
 pub fn is_name_irregular(v: &Value) -> bool {
     v["op"] == "name"
-        && matches!(
-            split_name(v["s"].as_str().unwrap()).anomaly,
-            Some(NameAnomaly::IrregularCommas | NameAnomaly::UnbalancedBraces)
-        )
+        && split_name(v["s"].as_str().unwrap()).anomaly == Some(NameAnomaly::UnbalancedBraces)
 }
 
 /// Run all vectors in a JSON-lines file; returns (total, mismatches) and

@@ -1,6 +1,6 @@
 package BtProbe;
-# Black-box probe of Text::BibTeX 0.91 (btparse) driven exactly the way
-# biber 2.22 drives it (lib/Biber/Input/file/bibtex.pm, lib/Biber.pm).
+# Black-box probe of Text::BibTeX 1.00 (btparse) driven exactly the way
+# biber 2.23 drives it (lib/Biber/Input/file/bibtex.pm, lib/Biber.pm).
 #
 # Clean-room note: this file only *calls* the public Text::BibTeX Perl API.
 # It never looks at btparse internals.
@@ -25,29 +25,33 @@ chdir $DIR or die;
 my %MONTHS = (jan => '1', feb => '2', mar => '3', apr => '4', may => '5', jun => '6',
               jul => '7', aug => '8', sep => '9', oct => '10', nov => '11', dec => '12');
 
-# --- stderr capture -------------------------------------------------------
-# libbtparse writes diagnostics with C stdio to fd 2. Like biber we redirect
-# STDERR to a file and read back what was appended.
-my $ERRFILE = "$DIR/stderr.txt";
-open(my $OLDERR, '>&', \*STDERR) or die;
-open(STDERR, '>', $ERRFILE) or die;
-STDERR->autoflush(1);
-my $errpos = 0;
-$SIG{__DIE__} = sub { print $OLDERR "DIE: @_"; exit 99 };
-$SIG{__WARN__} = sub { print $OLDERR "WARN: @_" };
+# --- diagnostics --------------------------------------------------------------
+# Text::BibTeX 1.00 reports every problem as a Text::BibTeX::Error object
+# (nothing is printed by the C code). Like biber 2.23 we install
+# $Text::BibTeX::Error::Handler and collect them. A diagnostic is recorded as
+# its as_string, which is what biber logs after "BibTeX subsystem: ". The
+# severity is implied by the text ("warning:" -> warning, "error:" /
+# "syntax error:" -> error) except for notifications and fatal errors, which
+# get a "(notify) " / "(fatal) " prefix (biber ignores notifications and
+# reports fatal errors at once).
+my @ERRS;
+$Text::BibTeX::Error::Handler = sub {
+  my $e = shift;
+  my $s = $e->as_string;
+  my $sev = $e->severity;
+  $s = "($sev) $s" if $sev eq 'notify' or $sev eq 'fatal';
+  push @ERRS, $s;
+};
+$SIG{__DIE__} = sub { print STDERR "DIE: @_"; exit 99 };
+$SIG{__WARN__} = sub { print STDERR "WARN: @_" };
 
 sub take_stderr {
-  open(my $fh, '<:raw', $ERRFILE) or die;
-  seek($fh, $errpos, 0);
-  local $/;
-  my $s = <$fh> // '';
-  $errpos += length($s);
-  close $fh;
-  $s = decode('UTF-8', $s, Encode::FB_PERLQQ);
-  return [ grep { length } split /\n/, $s ];
+  my @d = map { utf8::is_utf8($_) ? $_ : decode('UTF-8', $_, Encode::FB_PERLQQ) } @ERRS;
+  @ERRS = ();
+  return [ grep { length } @d ];
 }
 
-sub restore_stderr { open(STDERR, '>&', $OLDERR) }
+sub restore_stderr { }
 
 # Run CODE in a forked child (libbtparse can abort/segfault on some inputs).
 # Returns CODE's result (a JSON-able value), or {crash => signal} if the child died.
@@ -72,7 +76,6 @@ sub isolated {
     my $diags = take_stderr();
     return { crash => ($st & 127) || ($st >> 8), diags => $diags };
   }
-  $errpos = -s $ERRFILE;
   return JSON::PP->new->utf8->decode($out);
 }
 
@@ -147,11 +150,11 @@ sub parse_text {
   return { entries => \@entries, tail => $tail };
 }
 
-# --- split_list exactly as biber's _name/_list -------------------------------
+# --- split_list exactly as biber's _name (file test.bib, line 1, 'name') -------------------------------
 sub split_list_biber {
   my ($s, $delim) = @_;
   take_stderr();
-  my @r = Text::BibTeX::split_list(NFC($s), $delim, undef, undef, undef,
+  my @r = Text::BibTeX::split_list(NFC($s), $delim, $FILE, 1, 'name',
                                    {binmode => 'utf-8', normalization => 'NFD'});
   return { items => [ @r ], diags => take_stderr() };
 }
@@ -179,7 +182,9 @@ sub _fmt {
 sub split_name {
   my ($s) = @_;
   take_stderr();
-  my $name = Text::BibTeX::Name->new({binmode => 'utf-8', normalization => 'NFD'}, NFC($s));
+  # biber 2.23's parsename: the file, the field's line and the name's number
+  my $name = Text::BibTeX::Name->new({binmode => 'utf-8', normalization => 'NFD'}, NFC($s),
+                                     $FILE, 1, 1);
   my %r;
   for my $p (qw(first von last jr)) {
     $r{$p} = [ $name->part($p) ];
@@ -190,10 +195,10 @@ sub split_name {
   return \%r;
 }
 
-# biber's own pre-sanitising in parsename (bibtex.pm:1788-1797), fixinits off
+# biber's own pre-sanitising in parsename (2.23 bibtex.pm:1849-1856), fixinits off
 sub biber_sanitise {
   my $namestr = shift;
-  $namestr =~ s/\A\s*|\s*\z//xms;
+  $namestr =~ s/\A\s*|\s*\z//gxms;
   $namestr =~ s/\s+|\\\s/ /g;
   $namestr =~ s/\A\{\{+([^\{\}]+)\}+\}\z/{$1}/xms;
   return $namestr;

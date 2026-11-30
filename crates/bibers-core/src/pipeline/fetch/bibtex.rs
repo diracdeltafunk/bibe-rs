@@ -93,7 +93,6 @@ pub struct FetchOpts {
     pub nameparts: Vec<String>,
     pub verbs: Vec<String>,
     pub recoder: Arc<latex_recode::Recoder>,
-    pub quiet_btparse: bool,
 }
 
 impl FetchOpts {
@@ -147,7 +146,6 @@ impl FetchOpts {
             nameparts: ctx.dm.get_constant_value("nameparts"),
             verbs: ctx.dm.helpers.verbs.iter().map(|v| fc(v)).collect(),
             recoder,
-            quiet_btparse: !(ctx.log.is_debug() || ctx.log.is_trace()),
         }
     }
 
@@ -178,28 +176,51 @@ fn parse_gs(s: &str) -> Option<(i64, u32, u32)> {
     Some((n(0..4)?, n(5..7)? as u32, n(8..10)? as u32))
 }
 
-/// Per-`extract_entries` state: the captured libbtparse stderr.
-struct Extract<'a> {
-    filename: &'a str,
-    btlines: Vec<String>,
+/// A Text::BibTeX diagnostic as biber 2.23 receives it: an error object's
+/// severity and `as_string`.
+#[derive(Clone, Debug)]
+pub(super) struct BtMsg {
+    error: bool,
+    text: String,
 }
 
-/// Noncharacters (U+FDD0..U+FDEF, U+xFFFE, U+xFFFF) → U+FFFD.
-fn replace_noncharacters(s: String) -> String {
+impl BtMsg {
+    /// `d` located in `file` (its line and item are set already).
+    fn new(d: &btparse::Diag, file: &str) -> BtMsg {
+        BtMsg {
+            error: d.is_error(),
+            text: d.render(file),
+        }
+    }
+}
+
+/// Per-`extract_entries` state: the Text::BibTeX errors collected by the
+/// error handler (bibtex.pm:154-170).
+struct Extract<'a> {
+    filename: &'a str,
+    btmsgs: Vec<BtMsg>,
+}
+
+/// Noncharacters (U+FDD0..U+FDEF, U+xFFFE, U+xFFFF) → `\x{FDD0}` (what
+/// PerlIO's :encoding(UTF-8) layer writes for them, `FB_PERLQQ`).
+fn replace_noncharacters(s: Cow<'_, str>) -> Cow<'_, str> {
+    let is_nonchar = |c: char| {
+        let v = c as u32;
+        (v & 0xFFFE) == 0xFFFE || (0xFDD0..=0xFDEF).contains(&v)
+    };
     // Their UTF-8 forms start with 0xEF (BMP) or 0xF0..0xF4 (other planes).
-    if !s.bytes().any(|b| b >= 0xEF) {
+    if !s.bytes().any(|b| b >= 0xEF) || !s.chars().any(is_nonchar) {
         return s;
     }
-    s.chars()
-        .map(|c| {
-            let v = c as u32;
-            if (v & 0xFFFE) == 0xFFFE || (0xFDD0..=0xFDEF).contains(&v) {
-                '\u{FFFD}'
-            } else {
-                c
-            }
-        })
-        .collect()
+    let mut o = String::with_capacity(s.len() + 8);
+    for c in s.chars() {
+        if is_nonchar(c) {
+            o.push_str(&format!("\\x{{{:04X}}}", c as u32));
+        } else {
+            o.push(c);
+        }
+    }
+    Cow::Owned(o)
 }
 
 /// `\R` → `\n`.
@@ -282,7 +303,12 @@ pub fn extract_entries(
             .biber_warn(format!("Data source '{filename}' is empty, ignoring"));
         return Ok(rkeys);
     }
-    let utf16_chunks = ctx.cfg.quirks.on(crate::quirks::Quirk::Utf16ChunkSurrogate);
+    // ascii input is read as UTF-8 (biber 2.23)
+    let cenc = if encoding == "ascii" {
+        "UTF-8"
+    } else {
+        encoding
+    };
     let text = match std::fs::read(&path)
         .map_err(|e| {
             format!(
@@ -290,7 +316,7 @@ pub fn extract_entries(
                 crate::perlish::errno_text(&e)
             )
         })
-        .and_then(|bytes| encoding::decode(&bytes, encoding, utf16_chunks))
+        .and_then(|bytes| encoding::decode(&bytes, cenc))
     {
         Ok(t) => Some(t),
         Err(e) => {
@@ -310,7 +336,7 @@ pub fn extract_entries(
     let text = text.unwrap_or_default();
     let mut x = Extract {
         filename,
-        btlines: Vec::new(),
+        btmsgs: Vec::new(),
     };
 
     *ctx.run
@@ -457,21 +483,16 @@ pub fn extract_entries(
         }
     }
 
-    // The captured libbtparse messages.
-    if opts.quiet_btparse {
-        for line in std::mem::take(&mut x.btlines) {
-            if line.contains("overriding existing definition of macro") {
-                continue;
-            }
-            if line.contains("error:") {
-                biber_error!(ctx.log, "BibTeX subsystem: {line}")?;
-            } else if line.contains("warning:") {
-                ctx.log.biber_warn(format!("BibTeX subsystem: {line}"));
-            }
+    // The collected Text::BibTeX errors (bibtex.pm:307-319).
+    for m in std::mem::take(&mut x.btmsgs) {
+        debug!(ctx.log, "BibTeX subsystem: {}", m.text);
+        if m.text.contains("overriding existing definition of macro") {
+            continue;
         }
-    } else {
-        for line in std::mem::take(&mut x.btlines) {
-            eprintln!("{line}");
+        if m.error {
+            biber_error!(ctx.log, "BibTeX subsystem: {}", m.text)?;
+        } else {
+            ctx.log.biber_warn(format!("BibTeX subsystem: {}", m.text));
         }
     }
 
@@ -529,6 +550,9 @@ fn cache_data(
     let nfd_text = perl_compat::unicode::nfd(text);
     let buf = nfd_text.strip_prefix('\u{feff}').unwrap_or(&nfd_text);
     let buf = normalise_newlines(buf);
+    // (biber writes this buffer to its temp file through PerlIO's
+    // :encoding(UTF-8) layer: noncharacters become `\x{FDD0}`, BB-200)
+    let buf = replace_noncharacters(buf);
 
     // Pass 1 (parse_decode)
     info!(ctx.log, "LaTeX decoding ...");
@@ -558,15 +582,36 @@ fn cache_data(
             }
         }
     }
-    // The pass-1 text, one piece per entry, decoded in parallel. biber
-    // writes the decoded buffer to its temp file through PerlIO's
-    // :utf8_strict layer (slurp_switchw), which turns noncharacters (e.g.
-    // from `\char"FDD0`) into U+FFFD.
-    let pieces: Vec<String> = par::map(&p1.entries, |e| {
-        let mut out = String::new();
-        btparse::compat::reserialise_entry(e, &mut out, |f, v| decode(verbs, recoder, f, v));
-        replace_noncharacters(out)
+    // The pass-1 text, one piece per entry: the values are decoded in
+    // parallel, then laid out in order (each entry and field on its
+    // original line, which depends on what came before). biber writes the
+    // decoded buffer to its temp file through PerlIO's :encoding(UTF-8)
+    // layer (slurp_switchw), which writes noncharacters (e.g. from
+    // `\char"FDD0`) as `\x{FDD0}`.
+    let decoded: Vec<Vec<String>> = par::map(&p1.entries, |e| {
+        if e.metatype != btparse::Metatype::Regular {
+            return Vec::new();
+        }
+        e.fieldlist_values()
+            .map(|(f, v)| decode(verbs, recoder, f, v.unwrap_or("")).into_owned())
+            .collect()
     });
+    let mut layout = btparse::compat::Reserialiser::new();
+    let mut pieces: Vec<String> = Vec::with_capacity(p1.entries.len());
+    for (e, values) in p1.entries.iter().zip(&decoded) {
+        layout.entry(e, |i| Cow::Borrowed(values[i].as_str()));
+        pieces.push(layout.take());
+    }
+    drop(decoded);
+    let end = layout.finish();
+    match pieces.last_mut() {
+        Some(last) => last.push_str(&end),
+        None => pieces.push(end),
+    }
+    let pieces: Vec<String> = pieces
+        .into_iter()
+        .map(|p| replace_noncharacters(Cow::Owned(p)).into_owned())
+        .collect();
     let kinds: Vec<btparse::Metatype> = p1.entries.iter().map(|e| e.metatype).collect();
     // Pass 1's entries and the input text are done with: free them before
     // pass 2 builds the cache (a large file is three copies otherwise).
@@ -817,14 +862,13 @@ fn parse_pass1(bt: &mut btparse::BtState, buf: &str) -> btparse::ParsedFile {
     let mut line = 1u32;
     for (i, e) in parsed.into_iter().enumerate() {
         let mut e = e.expect("every piece parsed");
-        e.line += line - 1;
+        shift_lines(&mut e, line - 1);
         entries.push(e);
         line += pieces[i].bytes().filter(|&b| b == b'\n').count() as u32;
     }
     *bt = state;
     btparse::ParsedFile {
         entries,
-        stop: None,
         trailing_diags: Vec::new(),
     }
 }
@@ -845,8 +889,7 @@ fn parse_piece(
         st.parse(piece)
     };
     let n = 1 + usize::from(followed);
-    let clean = pf.stop.is_none()
-        && pf.trailing_diags.is_empty()
+    let clean = pf.trailing_diags.is_empty()
         && pf.entries.len() == n
         && pf.entries.iter().all(|e| e.diags.is_empty())
         && pf.entries[0].parse_ok
@@ -893,8 +936,7 @@ fn parse_pieces(
                 && d.message
                     .starts_with("overriding existing definition of macro")
         };
-        let clean = pf.stop.is_none()
-            && pf.trailing_diags.is_empty()
+        let clean = pf.trailing_diags.is_empty()
             && pf.entries.len() == 1
             && pf.entries[0].parse_ok
             && pf.entries[0].diags.iter().all(harmless)
@@ -904,17 +946,26 @@ fn parse_pieces(
             return bt.parse(&pieces.concat());
         }
         let mut e = pf.entries.into_iter().next().expect("one entry");
-        e.line += line - 1;
-        for d in &mut e.diags {
-            d.line += line - 1;
-        }
+        shift_lines(&mut e, line - 1);
         entries.push(e);
         line += piece.bytes().filter(|&b| b == b'\n').count() as u32;
     }
     btparse::ParsedFile {
         entries,
-        stop: None,
         trailing_diags: Vec::new(),
+    }
+}
+
+/// Add `by` to the lines of an entry parsed from a piece of a file.
+fn shift_lines(e: &mut btparse::Entry, by: u32) {
+    e.line += by;
+    for f in &mut e.fields {
+        f.line += by;
+    }
+    for d in &mut e.diags {
+        if d.line > 0 {
+            d.line += by;
+        }
     }
 }
 
@@ -949,15 +1000,10 @@ fn process_comment(comment: &str) -> String {
 }
 
 fn push_diags(x: &mut Extract, p: &btparse::ParsedFile) {
-    // DC-042: messages name the user's data file.
+    // Messages name the original data file (Text::BibTeX's `filename`
+    // option).
     for d in p.all_diags() {
-        x.btlines.push(d.render(x.filename));
-    }
-    if let Some((_, true)) = &p.stop {
-        x.btlines.push(format!(
-            "{}, error: libbtparse cannot parse this file (biber would crash here)",
-            x.filename
-        ));
+        x.btmsgs.push(BtMsg::new(d, x.filename));
     }
 }
 
@@ -1039,7 +1085,7 @@ fn create_entry(
     stage: &mut Stage,
     premapped: Option<Premapped>,
     key: &str,
-    entry: &btparse::Entry,
+    entry: &Arc<btparse::Entry>,
     datasource: &str,
     rkeys: &mut Vec<String>,
 ) -> Result<bool, Fatal> {
@@ -1078,6 +1124,7 @@ fn create_entry(
             ds: ds(key),
             raw,
             tbkey,
+            src: Some(Arc::clone(entry)),
         });
     }
     for (i, e) in outcome.new_entries.into_iter().enumerate() {
@@ -1087,6 +1134,7 @@ fn create_entry(
             ds: ds(&e.key),
             raw: e,
             tbkey,
+            src: None,
         });
     }
     // An entry_null step: entries created by earlier steps are still created
@@ -1177,10 +1225,10 @@ fn may_skip(ctx: &Ctx, opts: &FetchOpts, e: &RawEntry) -> bool {
             return false;
         }
         let v = nfc(value);
-        btparse::split_list(&v, &opts.namesep)
+        btparse::split_list(&v, &opts.namesep, "name")
             .items
             .iter()
-            .any(|n| !perl_compat::perl_truthy(n) || n.contains(",,") || n.matches(',').count() > 2)
+            .any(|n| n.is_none_or(|n| !perl_compat::perl_truthy(n) || n.contains(',')))
     })
 }
 
@@ -1215,8 +1263,11 @@ pub(super) struct Build<'c> {
     /// `RunState::skip_rawdata`.
     skip_rawdata: bool,
     log: Logger,
-    /// libbtparse messages (`Extract::btlines`).
-    btlines: Vec<String>,
+    /// Text::BibTeX messages (`Extract::btmsgs`).
+    btmsgs: Vec<BtMsg>,
+    /// The cached entry the job's data comes from (`None` for entries a
+    /// source map created): `$entry->filename` and `$entry->line($field)`.
+    src: Option<(&'c str, &'c btparse::Entry)>,
     /// The entry's name lists and names, numbered from 0: moved into the
     /// section's arena (renumbered) when applied.
     names: NameArena,
@@ -1232,7 +1283,7 @@ pub(super) struct Build<'c> {
 /// A finished [`Build`] (without its borrows of the configuration).
 struct Built {
     log: Logger,
-    btlines: Vec<String>,
+    btmsgs: Vec<BtMsg>,
     names: NameArena,
     options: Vec<(String, OptValue)>,
     annotations: Vec<AnnotationCall>,
@@ -1260,6 +1311,8 @@ struct CreateJob {
     raw: RawEntry,
     tbkey: String,
     ds: String,
+    /// The cached entry (for the main entry, not for source-map-created ones).
+    src: Option<Arc<btparse::Entry>>,
 }
 
 /// `_create_entry` (bibtex.pm:940) up to the section changes: builds the
@@ -1271,7 +1324,8 @@ fn build_entry(ctx: &Ctx, opts: &FetchOpts, secnum: &str, job: &CreateJob) -> Bu
         secnum,
         skip_rawdata: ctx.run.skip_rawdata,
         log: ctx.log.fork(),
-        btlines: Vec::new(),
+        btmsgs: Vec::new(),
+        src: job.src.as_deref().map(|e| (job.ds.as_str(), e)),
         names: NameArena::default(),
         options: Vec::new(),
         annotations: Vec::new(),
@@ -1281,7 +1335,7 @@ fn build_entry(ctx: &Ctx, opts: &FetchOpts, secnum: &str, job: &CreateJob) -> Bu
     let result = build_entry_in(&mut b, opts, job);
     Built {
         log: b.log,
-        btlines: b.btlines,
+        btmsgs: b.btmsgs,
         names: b.names,
         options: b.options,
         annotations: b.annotations,
@@ -1356,7 +1410,7 @@ fn apply_built(
 ) -> Result<bool, Fatal> {
     let Built {
         log,
-        btlines,
+        btmsgs,
         names,
         options,
         annotations,
@@ -1365,7 +1419,7 @@ fn apply_built(
         result,
     } = b;
     ctx.log.join(log);
-    x.btlines.extend(btlines);
+    x.btmsgs.extend(btmsgs);
     for (opt, v) in options {
         ctx.cfg.blx.set_entry(&st.section.number, key, &opt, v);
     }
@@ -1503,7 +1557,7 @@ fn run_handler(
     ds: &str,
 ) -> Result<HRes, Fatal> {
     if is_annotation_field(fcf, &opts.annotation_marker, &opts.named_annotation_marker) {
-        annotation(b, opts, fcf, value, key);
+        annotation(b, opts, be, field, value, key);
         return Ok(HRes::None);
     }
     // (`get_fieldtype`, `get_fieldformat`, `get_datatype` with one lookup)
@@ -1537,7 +1591,23 @@ fn run_handler(
         }
         ("field", "xsv", "entrykey" | "literal" | "keyword" | "option") => {
             let v = opts.split_xsv(value);
-            add_xdata_ref(&mut b.log, opts, be, field, XRef::List(&v), None, b.secnum);
+            if field == "xdata" {
+                // the list of XDATA entries itself
+                add_xdata_ref(&mut b.log, opts, be, field, XRef::List(&v), None, b.secnum);
+            } else {
+                // granular XDATA references in the items (biber 2.23)
+                for (i, item) in v.iter().enumerate() {
+                    add_xdata_ref(
+                        &mut b.log,
+                        opts,
+                        be,
+                        field,
+                        XRef::Str(item),
+                        Some(i),
+                        b.secnum,
+                    );
+                }
+            }
             HRes::Set(Value::List(v))
         }
         ("list", "default", "key" | "literal" | "verbatim" | "uri") => {
@@ -1647,7 +1717,14 @@ pub(super) fn add_xdata_ref(
 }
 
 /// `_annotation` (bibtex.pm:1007).
-fn annotation(b: &mut Build, opts: &FetchOpts, field: &str, value: &str, key: &str) {
+fn annotation(
+    b: &mut Build,
+    opts: &FetchOpts,
+    be: &mut Entry,
+    field: &str,
+    value: &str,
+    key: &str,
+) {
     let ann = &opts.annotation_marker;
     let nam = &opts.named_annotation_marker;
     let mut f = fc(field);
@@ -1666,8 +1743,16 @@ fn annotation(b: &mut Build, opts: &FetchOpts, field: &str, value: &str, key: &s
     if let Some(s) = f.strip_suffix(ann.as_str()) {
         f = s.to_string();
     }
-    for a in split_semicolon(value) {
+    for a in split_annotations(value) {
         let (count, part, mut anns) = parse_annotation_item(&a);
+        if anns.is_none() {
+            warn_entry(
+                &mut b.log,
+                be,
+                format!("Invalid annotation '{a}' in field '{field}' of entry '{key}', ignoring"),
+            );
+            continue;
+        }
         let mut literal = false;
         if let Some(t) = &anns {
             let tt = t
@@ -1701,28 +1786,36 @@ fn annotation(b: &mut Build, opts: &FetchOpts, field: &str, value: &str, key: &s
     }
 }
 
-/// `split(/\s*;\s*/, $value)`.
-fn split_semicolon(s: &str) -> Vec<String> {
-    let mut out: Vec<String> = s
-        .split(';')
-        .map(|p| p.trim_matches(is_perl_space).to_string())
-        .collect();
-    // leading whitespace of the first field and trailing of the last are kept
-    if let Some(first) = out.first_mut() {
-        let orig = s.split(';').next().unwrap_or("");
-        *first = orig.trim_end_matches(is_perl_space).to_string();
+/// `$value =~ m/((?:[^;"]|"[^"]*")+)/g`, each item trimmed
+/// (`s/\A\s+|\s+\z//g`), empty items dropped: the value split on
+/// semicolons outside quoted literal annotations (biber 2.23).
+fn split_annotations(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut rest = s;
+    while let Some(c) = rest.chars().next() {
+        if c == '"'
+            && let Some(close) = rest[1..].find('"')
+        {
+            cur.push_str(&rest[..close + 2]);
+            rest = &rest[close + 2..];
+            continue;
+        }
+        if c != ';' && c != '"' {
+            cur.push(c);
+        } else if !cur.is_empty() {
+            // (a `;` or an unmatched `"` ends the item)
+            out.push(std::mem::take(&mut cur));
+        }
+        rest = &rest[c.len_utf8()..];
     }
-    if out.len() > 1 {
-        let orig = s.rsplit(';').next().unwrap_or("");
-        let n = out.len();
-        out[n - 1] = orig.trim_start_matches(is_perl_space).to_string();
-    } else if let Some(only) = out.first_mut() {
-        *only = s.to_string();
+    if !cur.is_empty() {
+        out.push(cur);
     }
-    while out.last().is_some_and(String::is_empty) {
-        out.pop();
-    }
-    out
+    out.into_iter()
+        .map(|a| a.trim_matches(is_perl_space).to_string())
+        .filter(|a| !a.is_empty())
+        .collect()
 }
 
 /// `/^\s*(\d+)?:?([^=]+)?=(.+)/`.
@@ -1787,7 +1880,10 @@ fn literal(
         if dtruthy(be, "month") {
             return HRes::None;
         }
-        if perl_compat::perl_truthy(value) && perl_compat::unicode::ucd_num(value).is_none() {
+        // Month names and abbreviations are converted below (biber 2.23)
+        if perl_compat::perl_truthy(value)
+            && hack_month(value).is_none_or(|m| perl_compat::unicode::ucd_num(&m).is_none())
+        {
             b.log.biber_warn(format!(
                 "legacy month field '{value}' in entry '{key}' is not an integer - this will probably not sort properly."
             ));
@@ -1808,10 +1904,14 @@ fn literal(
                 value = isbn.isbn().to_string();
             }
         } else if opts.isbn10 {
-            // DC-035: a 979 ISBN has no ISBN-10 form (biber crashes)
+            // 979 ISBNs have no ISBN-10 form
             if let Some(i) = isbn.as_isbn10() {
                 isbn = i;
                 value = isbn.isbn().to_string();
+            } else {
+                b.log.biber_warn(format!(
+                    "ISBN '{value}' in entry '{key}' has no ISBN-10 form - leaving it as ISBN-13"
+                ));
             }
         }
         if opts.isbn_normalise
@@ -1883,10 +1983,10 @@ fn range(
         };
         [
             c(r"\s*[;,]\s*"),
-            c(r"(?xms)\A\s*(\P{Pd}+)\s*\z"),
-            c(r"(?xms)\A\s*(\{[^\}]+\}|[^\p{Pd} ]+)\s*(\p{Pd}+)\s*(\{[^\}]+\}|\P{Pd}*)\s*\z"),
-            c(r"(?xms)\A\s*(.+)(\p{Pd}{2,})(.+)\s*\z"),
-            c(r"(?xms)\A\s*(.+)(\p{Pd}+)(.+)\s*\z"),
+            c(r"(?xms)\A\s*(\{[^\}]+\}|\P{Pd}+?)\s*\z"),
+            c(r"(?xms)\A\s*(\{[^\}]+\}|[^\p{Pd} ]+)\s*(\p{Pd}+)\s*(\{[^\}]+\}|\P{Pd}*?)\s*\z"),
+            c(r"(?xms)\A\s*(.+)(\p{Pd}{2,})(.+?)\s*\z"),
+            c(r"(?xms)\A\s*(.+)(\p{Pd}+)(.+?)\s*\z"),
         ]
     });
     let values: Vec<String> = res[0]
@@ -1959,11 +2059,12 @@ fn list(
     strip_outer: bool,
 ) -> HRes {
     let v = nfc(value);
-    let sl = btparse::split_list(&v, &opts.listsep);
-    record_split_diags(&mut b.btlines, &sl);
+    let sl = btparse::split_list(&v, &opts.listsep, "list item");
+    b.record_diags(field, None, sl.diags);
     let mut out = Vec::new();
     for (i, item) in sl.items.iter().enumerate() {
-        let item = nfd(item);
+        // (an empty item is undef, which stringifies as "")
+        let item = nfd(item.unwrap_or(""));
         let item = if strip_outer {
             remove_outer(&item).1
         } else {
@@ -1983,13 +2084,40 @@ fn list(
     HRes::Set(Value::List(out))
 }
 
-fn record_split_diags(btlines: &mut Vec<String>, sl: &btparse::SplitList) {
-    for d in &sl.diags {
-        btlines.push(d.render(""));
+impl Build<'_> {
+    /// Record Text::BibTeX diagnostics about the value of `field` (or about
+    /// one of its names, `item`), located as biber 2.23 locates them: the
+    /// data file and the field's line in it.
+    fn record_diags(
+        &mut self,
+        field: &str,
+        item: Option<(&'static str, u32)>,
+        diags: impl IntoIterator<Item = btparse::Diag>,
+    ) {
+        let (file, line) = match self.src {
+            Some((file, e)) => (file, e.field_line(field).unwrap_or(0)),
+            None => ("", 0),
+        };
+        for d in diags {
+            self.btmsgs.push(BtMsg::new(&d.locate(line, item), file));
+        }
     }
-    if sl.crash && !sl.diags.iter().any(|d| d.render("").contains("error")) {
-        btlines.push("error: libbtparse would abort on this list".into());
+}
+
+/// `m/,\s*,/`.
+fn has_consecutive_commas(s: &str) -> bool {
+    let mut after_comma = false;
+    for c in s.chars() {
+        if c == ',' {
+            if after_comma {
+                return true;
+            }
+            after_comma = true;
+        } else if !is_perl_space(c) {
+            after_comma = false;
+        }
     }
+    false
 }
 
 /// `m/^(\S+)\s*$xnamesep\s*(\S+)?$/` on a name-list item.
@@ -2027,9 +2155,10 @@ fn name_handler(
 ) -> HRes {
     let secnum = b.secnum;
     let v = nfc(value);
-    let sl = btparse::split_list(&v, &opts.namesep);
-    record_split_diags(&mut b.btlines, &sl);
-    let items: Vec<String> = sl.items.iter().map(|s| nfd(s)).collect();
+    let sl = btparse::split_list(&v, &opts.namesep, "name");
+    b.record_diags(field, None, sl.diags);
+    // (empty names, e.g. from "and and", are undef)
+    let items: Vec<String> = sl.items.iter().map(|s| nfd(s.unwrap_or(""))).collect();
     let listid = b.names.new_list();
     b.names.list_mut(listid).type_ = Some(fcf.to_string());
     let mut names: Vec<crate::model::NameId> = Vec::new();
@@ -2096,35 +2225,52 @@ fn name_handler(
         let parsed = if is_x {
             names::parsename_x(&cfg, name, fcf, key)
         } else {
-            let escaped = name.starts_with('{') && name.ends_with('}') && name.len() > 2;
-            if !escaped {
-                if name.matches(',').count() > 2 {
-                    b.log.biber_error_nodie(
-                        crate::loc!(),
-                        &format!("Name \"{name}\" has too many commas, skipping entry '{key}'"),
-                    );
-                    b.deleted = true;
-                    return HRes::Skip;
-                }
-                if name.contains(",,") {
-                    b.log.biber_error_nodie(
-                        crate::loc!(),
-                        &format!(
-                            "Name \"{name}\" is malformed (consecutive commas): skipping entry '{key}'"
-                        ),
-                    );
-                    b.deleted = true;
-                    return HRes::Skip;
-                }
+            // Too many commas: only commas outside braces separate name parts.
+            let toplevel = names::outside_braces(name);
+            if toplevel.matches(',').count() > 2 {
+                b.log.biber_error_nodie(
+                    crate::loc!(),
+                    &format!("Name \"{name}\" has too many commas, skipping entry '{key}'"),
+                );
+                b.deleted = true;
+                return HRes::Skip;
             }
-            names::parsename(&cfg, name)
+            // Consecutive commas (with only spaces between them)
+            if has_consecutive_commas(&toplevel) {
+                warn_entry(
+                    &mut b.log,
+                    be,
+                    format!(
+                        "Name \"{name}\" in key '{key}' has consecutive commas: skipping entry '{key}'"
+                    ),
+                );
+                b.deleted = true;
+                return HRes::Skip;
+            }
+            let mut p = names::parsename(&cfg, name);
+            b.record_diags(field, Some(("name", i as u32 + 1)), p.diags.iter().cloned());
+            // (parsename records the name part lengths before the check)
+            b.np_lengths.append(&mut p.lengths);
+            // A BibTeX format name must have a family part
+            let no_family = p
+                .name
+                .nameparts
+                .get("family")
+                .and_then(|np| np.string.as_deref())
+                .is_none_or(str::is_empty);
+            if no_family {
+                warn_entry(
+                    &mut b.log,
+                    be,
+                    format!(
+                        "Name \"{name}\" in key '{key}' has no family part: skipping entry '{key}'"
+                    ),
+                );
+                b.deleted = true;
+                return HRes::Skip;
+            }
+            p
         };
-        b.btlines.extend(parsed.btlines.iter().cloned());
-        if parsed.crash {
-            b.btlines.push(format!(
-                "error: libbtparse would crash on the name \"{name}\" in entry '{key}'"
-            ));
-        }
         for w in parsed.warnings {
             b.log.biber_warn(w);
         }
@@ -2311,7 +2457,6 @@ fn datetime(
                 }
                 if let Some(yd) = ep.yeardivision {
                     be.set_field(format!("{dtype}endyeardivision"), s1(yd));
-                    be.set_field(format!("{dtype}endseaason"), s1(yd));
                 }
                 if !ep.missing("time") {
                     be.set_datafield(

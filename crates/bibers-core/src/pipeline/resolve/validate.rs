@@ -254,11 +254,14 @@ fn datatype_ok(dt: &str, v: Option<&Value>, f: &str) -> bool {
                 is_integer(v)
             }
         }
-        "isbn" => as_scalar(v).is_some_and(|v| perl_compat::isbn::Isbn::new(v).is_some()),
+        // (the check digit too, since biber 2.23)
+        "isbn" => as_scalar(v)
+            .is_some_and(|v| perl_compat::isbn::Isbn::new(v).is_some_and(|i| i.is_valid())),
         "issn" => as_scalar(v)
             .is_some_and(|v| perl_compat::isbn::Issn::new(v).is_some_and(|i| i.is_valid())),
         "ismn" => as_scalar(v).is_some_and(|v| {
-            perl_compat::isbn::Ismn::new(v).is_some_and(|i| i.is_valid_perl_true())
+            perl_compat::isbn::Ismn::new(v)
+                .is_some_and(|i| i.is_valid() == perl_compat::isbn::ismn_code::GOOD_ISMN)
         }),
         _ => as_scalar(v).is_some(),
     }

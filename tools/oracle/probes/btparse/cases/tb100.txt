@@ -1,0 +1,88 @@
+### W-001 @ name as key is a key
+@misc{@k, title={x}}
+@misc{k2}
+### W-002 @ name after the key restarts at its @
+@misc{k @x, title={x}}
+@misc{k2}
+### W-003 @ name after a field name restarts at its @
+@misc{k, title @x = {y}}
+@misc{k2}
+### W-004 @ name where a field name is expected: end of entry expected
+@misc{k, title = {x}, @y = {z}}
+@misc{k2}
+### W-005 @ name as a value is a macro
+@misc{k, title = @x # {a}, note = {y}}
+### W-006 @ name at the body start
+@misc @x{k}
+@misc{k2}
+### W-007 body-end skip: the token is dropped, junk counted to the next @
+@misc{k, title = {x} note = {y}} @misc{k2, title={z}}
+### W-008 body-end skip: a token with an inner @ is dropped whole
+@misc{k, title = {x} n@misc{k2, title={y}} @misc{k3, title={z}}
+### W-009 body-end skip: braces and quotes are not skipped over
+@misc{k, title = {x} note = {a @misc{k2, title={y}} b}
+@misc{k3, title={z}}
+### W-010 body-end skip: % comments are respected
+@misc{k, title = {x} note % @misc{k2}
+@misc{k3}
+### W-011 missing entry type: parsing goes on
+@{k,
+title = {x}
+}
+abc
+@misc{k2, title={y}}
+### W-012 brace-less comment: ignored up to the next @
+@comment text @misc{k, title={x}}
+### W-013 brace-less comment: % does not hide the next @
+@comment text % @misc{k1}
+@misc{k2}
+### W-014 brace-less comment: an @ inside the next token
+@comment a@misc{k} @misc{k2}
+### W-015 brace-less comment: a quoted @
+@comment text "a @misc{k1}"
+@misc{k2}
+### W-016 entries without fields
+@misc{k}
+@misc(k2)
+@misc{k3)
+### W-017 key followed by a string
+@misc{k "x"}
+@misc{k3}
+### W-018 number in field position
+@misc{k, 123 = {x}}
+@misc{k3}
+### W-019 % without a newline after it is junk at the top level
+@misc{a} %x@misc{b}
+### W-020 % after junk on the previous line is a comment
+x
+% c @misc{b}
+@misc{c}
+### W-021 junk is counted in characters
+äöü junk @misc{k, title={x}}
+### W-022 invalid characters at the top level are junk
+'junk\ @misc{k}
+### W-023 invalid characters in an entry: one character skipped
+@misc{k, title = 'x', note = \y}
+### W-025 @string: definitions in turn, no re-expansion
+@string{m = "a" # m # "b", n = m # "c"}
+@misc{k, t = m, u = n}
+### W-026 @string: a macro defined without text
+@string{m = m}
+@misc{k, t = m # "x", u = m # m, w = m}
+### W-027 Unicode case folding of types, fields and macros
+@ÉTUDE{k, ÉDITION = {x}, ΑΣ = {y}}
+@string{ÉX = "a"}
+@misc{k2, t = éx, u = ÉX}
+### W-028 long tokens are cut at 200 bytes in messages
+@misc{k, title {aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa李李}}
+### W-029 % in a token is not a format directive
+@misc{k, title {a %s %d %%}}
+### W-030 an @ as the last character
+@misc{k} @
+### W-031 field lines and entry lines
+@misc{k,
+  title
+  =
+  {x},
+  author = "y"} @misc{k2,
+note = {z}}

@@ -1,0 +1,5 @@
+description = "biber t/tdata/nameparts.bcf (used by t/nameparts.t, t/uniqueness-nameparts.t)"
+source = "vendor/biber/t/tdata/nameparts.bcf"
+args = ["--noconf", "nameparts.bcf"]
+outputs = ["nameparts.bbl"]
+tags = ["suite:tdata"]

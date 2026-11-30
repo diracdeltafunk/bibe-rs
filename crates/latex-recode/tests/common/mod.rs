@@ -274,6 +274,8 @@ fn fragment(r: &mut Rng, k: &Keys) -> String {
                 r.pick(k.of("cmdsuperscripts")).to_string()
             }
         ),
+        // (`\ding` takes a decimal code since biber 2.23)
+        12 if r.chance(70) => format!("\\ding{{{}}}", digits(r, 1, 3)),
         12 => format!(
             "\\ding{{{}{}}}",
             r.pick(&['2', '3', '9', 'A', 'F', 'G', '1']),

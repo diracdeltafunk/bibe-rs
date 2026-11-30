@@ -108,6 +108,11 @@ EXTRA = {
         bcf="general.bcf", args=["--noconf", "--dieonwarning", "--input-encoding=bogus", "general.bcf"],
         description="--dieonwarning with an error (an unknown --input-encoding): errors still give exit 2",
         tags=["feature:dieonwarning", "feature:encoding"]),
+    # t/tbt-errors.t sets nodieonerror (the data has syntax errors).
+    "tbt-errors-nodie": dict(
+        bcf="tbt-errors.bcf", args=["--noconf", "--nodieonerror", "tbt-errors.bcf"],
+        description="Text::BibTeX 1.00 errors and warnings, --nodieonerror (as in t/tbt-errors.t)",
+        tags=["feature:btparse"]),
     # t/configfile.t: general.bcf with the test biber.conf and --mincrossrefs=7.
     "general-configfile": dict(
         bcf="general.bcf",

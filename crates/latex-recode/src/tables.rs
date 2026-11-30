@@ -5,7 +5,6 @@ use std::collections::{HashMap, HashSet};
 
 use unicode_normalization::UnicodeNormalization;
 
-use crate::RecodeOptions;
 use crate::trie::Trie;
 use crate::xmldata::RawData;
 
@@ -100,6 +99,9 @@ impl KeyMap {
 
 #[derive(Clone, Debug)]
 pub(crate) struct DecodeTables {
+    /// The virtual set `null` turns decoding off (`latex_decode` returns
+    /// after the `\hbox` step, without normalising).
+    pub(crate) null: bool,
     pub(crate) types: [Option<KeyMap>; 9],
 }
 
@@ -128,12 +130,7 @@ fn in_set(sets: &[String], set: &str) -> bool {
     sets.iter().any(|s| s == set)
 }
 
-/// TeX special characters that must not appear raw in a `.bbl` (BB-029a fix).
-fn has_tex_special(v: &str) -> bool {
-    v.contains(['$', '%', '&', '#', '_', '^', '~', '\\', '{', '}'])
-}
-
-pub(crate) fn build_decode(data: &RawData, set: &str, opts: &RecodeOptions) -> DecodeTables {
+pub(crate) fn build_decode(data: &RawData, set: &str) -> DecodeTables {
     let excludes: Vec<String> = data.decode_exclude.iter().map(|c| nfd(c)).collect();
     let types = ALL_TYPES.map(|ty| {
         let name = TYPE_NAMES[ty as usize];
@@ -151,9 +148,6 @@ pub(crate) fn build_decode(data: &RawData, set: &str, opts: &RecodeOptions) -> D
         for e in &excludes {
             map.remove(e);
         }
-        if opts.fix_raw_specials {
-            map.retain(|_, v| !has_tex_special(v));
-        }
         if map.is_empty() {
             // Perl joins an empty key list into an empty alternation, which
             // matches the empty string; `$map->{''}` is undef, i.e. ''.
@@ -161,7 +155,10 @@ pub(crate) fn build_decode(data: &RawData, set: &str, opts: &RecodeOptions) -> D
         }
         Some(KeyMap::new(map))
     });
-    DecodeTables { types }
+    DecodeTables {
+        null: set == "null",
+        types,
+    }
 }
 
 pub(crate) fn build_encode(data: &RawData, set: &str) -> EncodeTables {

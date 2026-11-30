@@ -174,7 +174,7 @@ pub fn extract_entries(
             ));
         }
     };
-    let text = match encoding::decode(&bytes, "UTF-8", false) {
+    let text = match encoding::decode(&bytes, "UTF-8") {
         Ok(t) => t,
         Err(e) => {
             return Err(die(
