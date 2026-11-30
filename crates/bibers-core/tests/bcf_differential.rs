@@ -170,6 +170,39 @@ const FIXED_IN_2_23: &[&str] = &[
     "bugs/bb-054-duplicate-datalists",
 ];
 
+/// Leave out what biber 2.23 changed in the reading of data lists, which the
+/// vectors (recorded from biber 2.22) don't show: the sortinit locale is the
+/// `sortlocale` option if set (BB-044), so a missing sorting template is then
+/// not autovivified, and a missing template gets a WARN. Regenerating the
+/// vectors from biber 2.23 makes this unnecessary.
+fn skip_datalist_changes(want: &mut Value, got: &mut Value) {
+    for state in [&mut *want, &mut *got] {
+        let lists = state
+            .get_mut("doc")
+            .and_then(|d| d.get_mut("datalists"))
+            .and_then(Value::as_array_mut);
+        for l in lists.into_iter().flatten() {
+            if let Value::Object(m) = l {
+                m.remove("sortinit_locale");
+            }
+        }
+    }
+    if let Some(Value::Array(w)) = got.get_mut("warnings") {
+        w.retain(|m| !m.as_str().is_some_and(|m| m.starts_with("Datalist '")));
+    }
+    let templates = |v: &Value| {
+        v.pointer("/blx/GLOBAL/sortingtemplate")
+            .and_then(Value::as_object)
+            .cloned()
+    };
+    if let (Some(gt), Some(Value::Object(wt))) = (
+        templates(got),
+        want.pointer_mut("/blx/GLOBAL/sortingtemplate"),
+    ) {
+        wt.retain(|k, v| gt.contains_key(k) || v.as_object().is_none_or(|o| !o.is_empty()));
+    }
+}
+
 #[test]
 fn bcf_state_matches_biber() {
     let data = data_dir();
@@ -228,7 +261,10 @@ fn bcf_state_matches_biber() {
                 };
                 want_v.insert(k.clone(), v);
             }
-            diff("", &Value::Object(want_v), got, &mut msgs);
+            let mut want_v = Value::Object(want_v);
+            let mut got = got.clone();
+            skip_datalist_changes(&mut want_v, &mut got);
+            diff("", &want_v, &got, &mut msgs);
         }
         compared += 1;
         if !msgs.is_empty() {

@@ -110,10 +110,11 @@ fn deferred_features_fail_cleanly() {
 }
 
 #[test]
-fn uniqueness_terminates_where_biber_loops_forever() {
+fn uniqueness_terminates_on_a_name_without_parts() {
     // BB-149: a name whose XDATA reference cannot be resolved leaves a name
-    // with no parts, and biber's uniquename/uniquelist loop never ends.
-    // bibers stops at its pass cap (DC-052) and says so.
+    // with no parts, and biber 2.22's uniquename/uniquelist loop never ended.
+    // biber 2.23 (whose uniquename schema always has a base level) and
+    // bibers converge normally; bibers' pass cap (DC-052) is not reached.
     let d = tempfile::tempdir().unwrap();
     let bcf = std::fs::read_to_string(corpus("regress/date-nonascii-no-tz/r.bcf")).unwrap();
     std::fs::write(d.path().join("t.bcf"), bcf.replace(">r.bib<", ">t.bib<")).unwrap();
@@ -124,10 +125,7 @@ fn uniqueness_terminates_where_biber_loops_forever() {
     .unwrap();
     assert_eq!(run(d.path(), &["--noconf", "t"]), 0);
     let blg = read(&d.path().join("t.blg"));
-    assert!(
-        blg.contains("WARN - uniquename/uniquelist processing did not converge"),
-        "{blg}"
-    );
+    assert!(!blg.contains("did not converge"), "{blg}");
     assert!(read(&d.path().join("t.bbl")).contains("\\entry{k}{misc}"));
 }
 
