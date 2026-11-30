@@ -167,7 +167,10 @@ At end of input inside a string, the string is discarded and the token is EOF
 (L-033, L-034, V-003). No diagnostic for the unterminated string itself.
 
 **NUL bytes** in a string or comment body become U+FFFD with the warning
-`invalid UTF-8 byte sequence (replaced with U+FFFD)` (Z-003..Z-005).
+`invalid UTF-8 byte sequence (replaced with U+FFFD)` (Z-003..Z-005). The warning is
+given at most **once per line**, wherever on the line the NUL bytes are (in strings, comments
+or top-level junk, in one entry or several; Z-006..Z-009). Found by the TeX Live sweep
+(`doc/latex/umthesis/felty.bib`).
 
 **Whitespace inside strings.** The token text keeps all characters except:
 - `\r` is deleted (WS-11, WS2-8).

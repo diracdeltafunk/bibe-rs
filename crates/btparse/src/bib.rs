@@ -343,11 +343,22 @@ struct Lexer<'s> {
     /// the previous top-level character was junk (a `%` then does not start
     /// a comment)
     junk_run: bool,
+    /// the line of the last NUL warning: Text::BibTeX 1.00 warns about NUL
+    /// bytes at most once per line, wherever they are (Z-006..Z-009)
+    nul_warned_line: Option<u32>,
 }
 
 impl<'s> Lexer<'s> {
     fn warn(&self, out: &mut Vec<Diag>, msg: impl Into<String>) {
         out.push(Diag::new(DiagKind::Warning, self.line, msg));
+    }
+
+    /// Warn about a NUL byte, unless this line already had that warning.
+    fn warn_nul(&mut self, out: &mut Vec<Diag>) {
+        if self.nul_warned_line != Some(self.line) {
+            self.nul_warned_line = Some(self.line);
+            self.warn(out, NUL_WARNING);
+        }
     }
 
     /// Skip a `%` comment, up to and including the newline (or to the end of
@@ -458,7 +469,7 @@ impl<'s> Lexer<'s> {
                     return Some(self.string_token(text, delim, start, start_line));
                 }
                 0 => {
-                    self.warn(out, NUL_WARNING);
+                    self.warn_nul(out);
                     text.extend_from_slice(REPLACEMENT);
                     ps.at_start = false;
                 }
@@ -603,7 +614,7 @@ impl<'s> Lexer<'s> {
                     text.push(b);
                 }
                 0 => {
-                    self.warn(out, NUL_WARNING);
+                    self.warn_nul(out);
                     text.extend_from_slice(REPLACEMENT);
                     ps.at_start = false;
                 }
@@ -671,7 +682,7 @@ impl<'s> Lexer<'s> {
                     }
                     _ => {
                         if b == 0 {
-                            self.warn(out, NUL_WARNING);
+                            self.warn_nul(out);
                         }
                         self.junk_run = true;
                         // junk is counted in characters
@@ -865,6 +876,7 @@ impl<'s, 'st> Parser<'s, 'st> {
                 opener: b'{',
                 junk: 0,
                 junk_run: false,
+                nul_warned_line: None,
             },
             st,
             la: None,
