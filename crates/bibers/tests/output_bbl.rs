@@ -97,13 +97,13 @@ fn render_final_states(case: &Case) -> Result<(Vec<u8>, String), String> {
         run: Default::default(),
     };
     let mut processed = Processed { sections: states };
-    let text = match bibers_core::output::bbl::render(&mut ctx, &mut processed) {
+    let text = match bibers_core::output::bbl::render_text(&mut ctx, &mut processed) {
         Ok(Some(t)) => t,
         Ok(None) => return Err("render returned None".into()),
         Err(_) => return Err("render: fatal error".into()),
     };
-    let bytes = match bibers_core::output::bbl::encode_output(&mut ctx, &text) {
-        Ok(b) => b,
+    let bytes = match bibers_core::output::bbl::encode_output_text(&mut ctx, text) {
+        Ok(b) => b.concat(),
         Err(_) => return Err("encode_output: fatal error".into()),
     };
     let enc_name = bibers_core::output::bbl::output_encoding_name(&ctx);

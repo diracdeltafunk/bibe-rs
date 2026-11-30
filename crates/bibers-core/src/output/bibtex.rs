@@ -3,22 +3,18 @@
 //! `--output-format=bibtex` from a `.bcf`.
 //!
 //! Every entry of the pseudo-section `99999` is written as a `.bib` entry
-//! (`set_output_entry`, bibtex.pm:121), formatted by the `--output-*`
-//! options: field name case and replacement, indentation, alignment, field
-//! order, name and list separators, extended name format, legacy dates,
-//! XDATA reference markers, annotation markers, line wrapping, macros and
-//! comments, LaTeX encoding of the output. Entries are output in the order
-//! of the section's global data list (bibtex.pm:459-470), preceded by the
-//! used `@string` macros and followed by the `@comment`s of the data.
-//!
-//! Reproduced biber behaviour (docs/biber-bugs.md): `--output-safechars`
-//! recodes the whole entry, keys and verbatim fields included (BB-046).
-//!
-//! The order of the `OPTIONS` field's options (Perl hash order in biber) is
-//! sorted by option name (DC-054).
+//! (`set_output_entry`), formatted by the `--output-*` options: field name
+//! case and replacement, indentation, alignment, field order, name and list
+//! separators, extended name format, legacy dates, XDATA reference markers,
+//! annotation markers, line wrapping, macros and comments, LaTeX encoding of
+//! the output (field by field: keys and verbatim/URI fields are only recoded
+//! when the output encoding can't represent them). Entries are output in the
+//! order of the section's data list, preceded by the data's `@preamble`s and
+//! the used `@string` macros and followed by the `@comment`s of the data.
 
 use std::collections::{BTreeMap, HashMap};
 
+use perl_compat::encoding::Encoding;
 use perl_compat::grapheme::gcstring;
 use perl_compat::regex::PerlRegex;
 use perl_compat::textwrap;
@@ -31,6 +27,7 @@ use crate::biber_error;
 use crate::config::blx::{OptValue, map_boolean_tostring_raw};
 use crate::log::Fatal;
 use crate::model::{Entry, Name, NameListId, SectionState, Value};
+use crate::output::Text;
 use crate::pipeline::{Ctx, Processed, resolve};
 
 /// The pseudo-section bibtex output is written from.
@@ -236,6 +233,48 @@ fn pad2(s: &str) -> String {
     }
 }
 
+/// `$pad` of `construct_datetime`: numbers (`m/^\d+$/`) as `sprintf('%.2d')`,
+/// anything else (`XX`, unspecified) as it is.
+fn pad(s: &str) -> String {
+    if !s.is_empty() && s.chars().all(perl_compat::unicode::is_perl_digit) {
+        pad2(s)
+    } else {
+        s.to_string()
+    }
+}
+
+/// `$ypad` of `construct_datetime`: `m/^(-?)(\d{1,3})$/` years get four
+/// digits (`0` is 1 BCE, `-99` is 100 BCE), so that they are read again.
+fn ypad(s: &str) -> String {
+    let (sign, digits) = s.strip_prefix('-').map_or(("", s), |d| ("-", d));
+    let n = digits.chars().count();
+    if (1..=3).contains(&n) && digits.chars().all(perl_compat::unicode::is_perl_digit) {
+        format!("{sign}{:04}", perl_num_int(digits))
+    } else {
+        s.to_string()
+    }
+}
+
+/// The uncertainty/approximation marker of a date (`%`, `?`, `~`).
+fn push_uncertainty(out: &mut String, uncertain: bool, approximate: bool) {
+    match (uncertain, approximate) {
+        (true, true) => out.push('%'),
+        (true, false) => out.push('?'),
+        (false, true) => out.push('~'),
+        (false, false) => {}
+    }
+}
+
+/// `'T' . sprintf('%.2d', $h) . ':' . sprintf('%.2d', $m) . ':' . …`
+fn push_time(out: &mut String, h: &str, m: &str, s: &str) {
+    out.push('T');
+    out.push_str(&pad2(h));
+    out.push(':');
+    out.push_str(&pad2(m));
+    out.push(':');
+    out.push_str(&pad2(s));
+}
+
 /// The bibtex writer state (`$self->{output_data}` and the globals it
 /// shares with the reader).
 pub struct Writer {
@@ -248,6 +287,8 @@ pub struct Writer {
     comments: Vec<String>,
     /// `%USEDSTRINGS`: macro name → value.
     usedstrings: HashMap<String, String>,
+    /// The output encoding (for the encodability tests).
+    enc: Encoding,
 }
 
 /// A field value as `get_field` returns it, interpolated or tested.
@@ -336,33 +377,38 @@ fn rmonth(m: &str) -> Option<&'static str> {
 impl Writer {
     /// A writer with the current options.
     pub fn new(ctx: &mut Ctx) -> Result<Writer, Fatal> {
+        let opts = Opts::new(ctx)?;
+        let enc = crate::output::bbl::find_output_encoding(ctx)?;
         Ok(Writer {
-            opts: Opts::new(ctx)?,
+            opts,
             entries: HashMap::new(),
             macros: None,
             comments: Vec::new(),
             usedstrings: HashMap::new(),
+            enc,
         })
     }
 
-    /// `construct_datetime` (bibtex.pm:646): rebuild an ISO 8601-2 date from
-    /// its parts, deleting them from the (copied) entry.
+    /// `construct_datetime` (bibtex.pm): rebuild an ISO 8601-2 date from its
+    /// parts, deleting them from the (copied) entry. Date parts are tested
+    /// for definedness (0 is a year), year divisions go into the month, and
+    /// years get four digits.
     fn construct_datetime(be: &mut Entry, d: &str) -> String {
+        // `get_field`, `undef` as `None`
         let get = |be: &Entry, f: &str| -> Option<String> {
-            let v = be.get_field(&format!("{d}{f}"))?;
-            Some(val_str(Some(v)))
+            match be.get_field(&format!("{d}{f}"))? {
+                Value::Other(J::Null) => None,
+                v => Some(val_str(Some(v))),
+            }
         };
-        // `my $x = …` truthiness of a date part
-        let present = |v: &Option<String>| v.as_deref().is_some_and(|s| !s.is_empty());
+        // `if (my $x = …)` / `if ($be->get_field(…))`
+        let t = |be: &Entry, f: &str| get(be, f).is_some_and(|s| perl_truthy(&s));
+        let del = |be: &mut Entry, f: &str| be.del_field(&format!("{d}{f}"));
         let mut datestring = String::new();
-        let pad2_unspec = |v: &str| {
-            if v == "XX" { v.to_string() } else { pad2(v) }
-        };
         let mut overridey: Option<String> = None;
         let mut overridem: Option<String> = None;
         let mut overrideem: Option<String> = None;
         let mut overrided: Option<String> = None;
-        let del = |be: &mut Entry, f: &str| be.del_field(&format!("{d}{f}"));
 
         if let Some(unspec) = get(be, "dateunspecified").filter(|s| perl_truthy(s)) {
             match unspec.as_str() {
@@ -399,103 +445,88 @@ impl Writer {
             }
         }
 
+        // Seasons derived from ISO 8601 dates
         if let Some(s) = get(be, "yeardivision").filter(|s| perl_truthy(s)) {
             overridem = yeardivision(&s).map(str::to_string);
+            del(be, "yeardivision");
         }
         if let Some(s) = get(be, "endyeardivision").filter(|s| perl_truthy(s)) {
             overrideem = yeardivision(&s).map(str::to_string);
+            del(be, "endyeardivision");
         }
 
-        // `$a || $b`
-        let or = |a: Option<String>, b: Option<String>| -> Option<String> {
-            if a.as_deref().is_some_and(perl_truthy) {
-                a
-            } else {
-                b
-            }
+        let sy = overridey.or_else(|| get(be, "year"));
+        let Some(sy) = sy else {
+            return datestring;
         };
+        // An empty start year is an open start ('..') unless it is unknown
+        if sy.is_empty() && !t(be, "dateunknown") {
+            datestring.push_str("..");
+        } else {
+            datestring.push_str(&ypad(&sy));
+        }
+        del(be, "year");
 
-        let sy = or(overridey, get(be, "year"));
-        if present(&sy) {
-            datestring.push_str(sy.as_deref().unwrap_or(""));
-            del(be, "year");
-
-            let sm = or(overridem, get(be, "month"));
-            if present(&sm) {
-                datestring.push('-');
-                datestring.push_str(&pad2_unspec(sm.as_deref().unwrap_or("")));
-                del(be, "month");
-            }
-            let sd = or(overrided, get(be, "day"));
-            if present(&sd) {
-                datestring.push('-');
-                datestring.push_str(&pad2_unspec(sd.as_deref().unwrap_or("")));
-                del(be, "day");
-            }
-            let t = |be: &Entry, f: &str| get(be, f).is_some_and(|s| perl_truthy(&s));
-            if t(be, "dateuncertain") && t(be, "dateapproximate") {
-                datestring.push('%');
-            } else {
-                if t(be, "dateuncertain") {
-                    datestring.push('?');
-                }
-                if t(be, "dateapproximate") {
-                    datestring.push('~');
-                }
-            }
-            let sh = get(be, "hour");
-            if present(&sh) {
-                datestring.push('T');
-                datestring.push_str(&pad2(sh.as_deref().unwrap_or("")));
-                datestring.push(':');
-                datestring.push_str(&pad2(&get(be, "minute").unwrap_or_default()));
-                datestring.push(':');
-                datestring.push_str(&pad2(&get(be, "second").unwrap_or_default()));
-                del(be, "hour");
-                del(be, "minute");
-                del(be, "second");
-            }
-            if let Some(tz) = get(be, "timezone").filter(|s| perl_truthy(s)) {
-                datestring.push_str(&bibtzminsep(&tz));
-                del(be, "timezone");
-            }
-            if be.field_exists(&format!("{d}endyear")) {
-                datestring.push('/');
-            }
-            let ey = get(be, "endyear");
-            if present(&ey) {
-                datestring.push_str(ey.as_deref().unwrap_or(""));
+        if let Some(sm) = overridem.or_else(|| get(be, "month")) {
+            datestring.push('-');
+            datestring.push_str(&pad(&sm));
+            del(be, "month");
+        }
+        if let Some(sd) = overrided.or_else(|| get(be, "day")) {
+            datestring.push('-');
+            datestring.push_str(&pad(&sd));
+            del(be, "day");
+        }
+        push_uncertainty(
+            &mut datestring,
+            t(be, "dateuncertain"),
+            t(be, "dateapproximate"),
+        );
+        if let Some(sh) = get(be, "hour") {
+            push_time(
+                &mut datestring,
+                &sh,
+                &get(be, "minute").unwrap_or_default(),
+                &get(be, "second").unwrap_or_default(),
+            );
+            del(be, "hour");
+            del(be, "minute");
+            del(be, "second");
+        }
+        if let Some(tz) = get(be, "timezone").filter(|s| perl_truthy(s)) {
+            datestring.push_str(&bibtzminsep(&tz));
+            del(be, "timezone");
+        }
+        // End year, can be empty
+        if be.field_exists(&format!("{d}endyear")) {
+            datestring.push('/');
+        }
+        match get(be, "endyear") {
+            Some(ey) if !ey.is_empty() => {
+                datestring.push_str(&ypad(&ey));
                 del(be, "endyear");
-                let em = or(overrideem, get(be, "endmonth"));
-                if present(&em) {
+                if let Some(em) = overrideem.or_else(|| get(be, "endmonth")) {
                     datestring.push('-');
-                    datestring.push_str(&pad2(em.as_deref().unwrap_or("")));
+                    datestring.push_str(&pad(&em));
                     del(be, "endmonth");
                 }
-                let ed = get(be, "endday");
-                if present(&ed) {
+                if let Some(ed) = get(be, "endday") {
                     datestring.push('-');
-                    datestring.push_str(&pad2(ed.as_deref().unwrap_or("")));
+                    datestring.push_str(&pad(&ed));
                     del(be, "endday");
                 }
-                if t(be, "enddateuncertain") && t(be, "enddateapproximate") {
-                    datestring.push('%');
-                } else {
-                    if t(be, "enddateuncertain") {
-                        datestring.push('?');
-                    }
-                    if t(be, "enddateapproximate") {
-                        datestring.push('~');
-                    }
-                }
-                let eh = get(be, "endhour");
-                if present(&eh) {
-                    datestring.push('T');
-                    datestring.push_str(&pad2(eh.as_deref().unwrap_or("")));
-                    datestring.push(':');
-                    datestring.push_str(&pad2(&get(be, "endminute").unwrap_or_default()));
-                    datestring.push(':');
-                    datestring.push_str(&pad2(&get(be, "endsecond").unwrap_or_default()));
+                push_uncertainty(
+                    &mut datestring,
+                    t(be, "enddateuncertain"),
+                    t(be, "enddateapproximate"),
+                );
+                if let Some(eh) = get(be, "endhour") {
+                    push_time(
+                        &mut datestring,
+                        &eh,
+                        &get(be, "endminute").unwrap_or_default(),
+                        &get(be, "endsecond").unwrap_or_default(),
+                    );
                     del(be, "endhour");
                     del(be, "endminute");
                     del(be, "endsecond");
@@ -505,6 +536,9 @@ impl Writer {
                     del(be, "endtimezone");
                 }
             }
+            // Likewise for an empty end year
+            Some(_) if !t(be, "enddateunknown") => datestring.push_str(".."),
+            _ => {}
         }
         datestring
     }
@@ -562,7 +596,12 @@ impl Writer {
                 .and_then(|p| p.string.clone())
                 .unwrap_or_default();
             if perl_truthy(&s) {
-                out.push(format!("{np}{xns}{}", s.replace('~', " ")));
+                let mut s = s.replace('~', " ");
+                // Restore any braces around the part in the original
+                if n.strip.get(np.as_str()).copied().flatten() == Some(true) {
+                    s = format!("{{{s}}}");
+                }
+                out.push(format!("{np}{xns}{s}"));
             }
         }
         if let Some(v) = n.slots.get("useprefix").filter(|v| !v.is_null()) {
@@ -665,7 +704,7 @@ impl Writer {
         out.join(";")
     }
 
-    /// `set_output_entry` (bibtex.pm:121): the text of one entry.
+    /// `set_output_entry` (bibtex.pm): the text of one entry.
     fn set_output_entry(
         &mut self,
         ctx: &mut Ctx,
@@ -692,12 +731,26 @@ impl Writer {
         let dm = ctx.dm;
         let dmh = &dm.helpers;
         let bee = be.entrytype().to_string();
-        let mut out = format!("@{}{{{key},\n", self.opts.outmap(&bee));
-        let mut acc: BTreeMap<String, String> = BTreeMap::new();
+        // The user's --recodedata file, if any (DC-045).
+        let recoder = ctx.cfg.recoder(latex_recode::RecodeOptions::BIBER);
+        // The key is only recoded if it can't be output otherwise.
+        let outkey = if self.encodable(key) {
+            key.to_string()
+        } else {
+            recoder.encode(key)
+        };
+        let mut out = format!("@{}{{{outkey},\n", self.opts.outmap(&bee));
+        // `%acc`: output field name → value (`undef` is `None`).
+        let mut acc: BTreeMap<String, Option<String>> = BTreeMap::new();
+        // `$acc{$f} .= $s`
+        let append = |acc: &mut BTreeMap<String, Option<String>>, k: String, s: &str| {
+            let v = acc.entry(k).or_insert(None);
+            v.get_or_insert_with(String::new).push_str(s);
+        };
 
         // IDs
         if val_truthy(be.get_field("ids")) {
-            acc.insert(self.opts.outmap("ids"), val_str(be.get_field("ids")));
+            acc.insert(self.opts.outmap("ids"), Some(val_str(be.get_field("ids"))));
         }
 
         // Name fields
@@ -706,7 +759,7 @@ impl Writer {
                 continue;
             };
             let s = self.names_field(ctx, st, *id);
-            acc.insert(self.opts.outmap(nf), s);
+            acc.insert(self.opts.outmap(nf), Some(s));
         }
 
         // List fields and verbatim list fields
@@ -730,11 +783,11 @@ impl Writer {
             };
             acc.insert(
                 self.opts.outmap(lf),
-                items.join(&format!(" {} ", self.opts.listsep)),
+                Some(items.join(&format!(" {} ", self.opts.listsep))),
             );
         }
 
-        // Per-entry options (DC-054: in option name order).
+        // Per-entry options, in option name order
         let entryoptions: Vec<String> = ctx
             .cfg
             .blx
@@ -750,26 +803,29 @@ impl Writer {
             })
             .collect();
         if !entryoptions.is_empty() {
-            acc.insert(self.opts.outmap("options"), entryoptions.join(","));
+            acc.insert(self.opts.outmap("options"), Some(entryoptions.join(",")));
         }
 
         // Date fields
         for d in resolve::datefield_stems(ctx) {
-            let year = be.get_field(&format!("{d}year"));
-            if !year.is_some_and(|v| !val_str(Some(v)).is_empty()) {
+            // next unless defined($be->get_field("${d}year"))
+            if matches!(
+                be.get_field(&format!("{d}year")),
+                None | Some(Value::Other(J::Null))
+            ) {
                 continue;
             }
             if d.is_empty() && self.opts.legacy_dates {
                 let val = val_str(be.get_field("year"));
-                if !val.is_empty() {
+                if perl_truthy(&val) {
                     if !val_truthy(be.get_field("day")) && !val_truthy(be.get_field("endyear")) {
-                        acc.insert(self.opts.outmap("year"), val);
+                        acc.insert(self.opts.outmap("year"), Some(val));
                         let mval = val_str(be.get_field("month"));
-                        if !mval.is_empty() {
+                        if perl_truthy(&mval) {
                             let m = if self.opts.nostdmacros {
-                                mval
+                                Some(mval)
                             } else {
-                                rmonth(&mval).unwrap_or("").to_string()
+                                rmonth(&mval).map(str::to_string)
                             };
                             acc.insert(self.opts.outmap("month"), m);
                         }
@@ -781,7 +837,7 @@ impl Writer {
                 }
             }
             let ds = Self::construct_datetime(&mut be, &d);
-            acc.insert(self.opts.outmap(&format!("{d}date")), ds);
+            acc.insert(self.opts.outmap(&format!("{d}date")), Some(ds));
         }
 
         // If CROSSREF and XDATA have been resolved, don't output them.
@@ -795,7 +851,7 @@ impl Writer {
         // Standard fields
         for f in &dmh.fields {
             let v = val_str(be.get_field(f));
-            if be.get_field(f).is_none() || v.is_empty() {
+            if matches!(be.get_field(f), None | Some(Value::Other(J::Null))) || v.is_empty() {
                 continue;
             }
             let v = if self.opts.resolve_xdata {
@@ -803,10 +859,10 @@ impl Writer {
             } else {
                 self.opts.xdata.or_value(v)
             };
-            let k = self.opts.outmap(f);
             // Could have been set in dates above (MONTH, YEAR).
-            if !acc.get(&k).is_some_and(|x| !x.is_empty()) {
-                acc.insert(k, v);
+            let slot = acc.entry(self.opts.outmap(f)).or_insert(None);
+            if slot.is_none() {
+                *slot = Some(v);
             }
         }
 
@@ -821,7 +877,7 @@ impl Writer {
             } else {
                 self.opts.xdata.or_value(fl)
             };
-            acc.entry(self.opts.outmap(f)).or_default().push_str(&fl);
+            append(&mut acc, self.opts.outmap(f), &fl);
         }
 
         // Ranges
@@ -835,7 +891,7 @@ impl Writer {
             } else {
                 self.opts.xdata.or_value(rfl)
             };
-            acc.entry(self.opts.outmap(f)).or_default().push_str(&rfl);
+            append(&mut acc, self.opts.outmap(f), &rfl);
         }
 
         // Verbatim fields
@@ -849,7 +905,7 @@ impl Writer {
             } else {
                 self.opts.xdata.or_value(v)
             };
-            acc.insert(self.opts.outmap(f), v);
+            acc.insert(self.opts.outmap(f), Some(v));
         }
 
         // Keywords
@@ -860,7 +916,7 @@ impl Writer {
             } else {
                 self.opts.xdata.or_value(kl)
             };
-            acc.insert(self.opts.outmap("keywords"), kl);
+            acc.insert(self.opts.outmap("keywords"), Some(kl));
         }
 
         // Annotations
@@ -885,8 +941,40 @@ impl Writer {
                     self.opts.ann_marker,
                     self.opts.named_ann_marker
                 );
-                acc.insert(k, Self::construct_annotation(ctx, key, &lf, &n));
+                acc.insert(k, Some(Self::construct_annotation(ctx, key, &lf, &n)));
             }
+        }
+
+        // Recode to LaTeX macros field by field, so that the entry key and
+        // verbatim/URI fields are left alone.
+        let safechars = ctx.cfg.biber.is_true("output_safechars");
+        let mut recoded = false;
+        for (f, v) in acc.iter_mut() {
+            let bf = lc(strip_annotation(f, &self.opts.in_ann_marker));
+            let encodable = self.encodable(v.as_deref().unwrap_or(""));
+            // Verbatim data is only recoded if it can't be output otherwise
+            if (dm.field_is_datatype("verbatim", &bf) || dm.field_is_datatype("uri", &bf))
+                && encodable
+            {
+                continue;
+            }
+            if safechars {
+                *v = v.as_deref().map(|s| recoder.encode(s));
+            } else if !encodable {
+                *v = v.as_deref().map(|s| recoder.encode(s));
+                recoded = true;
+            }
+        }
+        if recoded {
+            let outenc = ctx
+                .cfg
+                .biber
+                .get_str("output_encoding")
+                .unwrap_or("UTF-8")
+                .to_string();
+            ctx.log.biber_warn(format!(
+                "The entry '{key}' has characters which cannot be encoded in '{outenc}'. Recoding problematic characters into macros."
+            ));
         }
 
         // Maximum length of field names
@@ -904,11 +992,12 @@ impl Writer {
                 _ => dmh.datefields.clone(),
             }
         };
+        let text = |v: &Option<String>| v.clone().unwrap_or_default();
         for field in split_field_order(&self.opts.field_order) {
             if matches!(field.as_str(), "names" | "lists" | "dates") {
                 let members = class(&field);
                 let mut done = Vec::new();
-                for k in acc.keys() {
+                for (k, v) in &acc {
                     let sk = fc(strip_annotation(k, &self.opts.in_ann_marker));
                     // `first {…}` returns the element: a false one does not
                     // count.
@@ -917,7 +1006,7 @@ impl Writer {
                         .find(|m| fc(m) == sk)
                         .is_some_and(|m| perl_truthy(m))
                     {
-                        out.push_str(&self.bibfield(ctx, k, &acc[k], max_field_len));
+                        out.push_str(&self.bibfield(ctx, k, &text(v), max_field_len));
                         done.push(k.clone());
                     }
                 }
@@ -926,46 +1015,24 @@ impl Writer {
                 }
             } else {
                 let k = self.opts.outmap(&field);
-                if let Some(value) = acc.remove(&k)
-                    && !value.is_empty()
-                {
+                if let Some(Some(value)) = acc.remove(&k) {
                     out.push_str(&self.bibfield(ctx, &k, &value, max_field_len));
                 }
             }
         }
         // Then the remaining fields
         for (k, v) in &acc {
-            out.push_str(&self.bibfield(ctx, k, v, max_field_len));
+            out.push_str(&self.bibfield(ctx, k, &text(v), max_field_len));
         }
         out.push_str("}\n\n");
 
-        let out = self.recode(ctx, key, out)?;
         self.entries.insert(key.to_string(), out);
         Ok(())
     }
 
-    /// The LaTeX recoding of an entry (bibtex.pm:383-397).
-    fn recode(&self, ctx: &mut Ctx, key: &str, text: String) -> Result<String, Fatal> {
-        // The user's --recodedata file, if any (DC-045).
-        let recoder = ctx.cfg.recoder(latex_recode::RecodeOptions::BIBER);
-        let b = &ctx.cfg.biber;
-        if b.is_true("output_safechars") {
-            return Ok(recoder.encode(&text));
-        }
-        let outenc = b.get_str("output_encoding").unwrap_or("UTF-8").to_string();
-        if outenc == "UTF-8" {
-            return Ok(text);
-        }
-        let enc = crate::output::bbl::find_output_encoding(ctx)?;
-        let n = nfc(&text);
-        if enc.has_unencodable_char(&n) {
-            let r = recoder.encode(&text);
-            ctx.log.biber_warn(format!(
-                "The entry '{key}' has characters which cannot be encoded in '{outenc}'. Recoding problematic characters into macros."
-            ));
-            return Ok(r);
-        }
-        Ok(text)
+    /// `eval { encode($outenc, NFC($s), FB_CROAK|LEAVE_SRC); 1 }`.
+    fn encodable(&self, s: &str) -> bool {
+        (self.enc.is_utf8() && s.is_ascii()) || !self.enc.has_unencodable_char(&nfc(s))
     }
 
     /// `bibfield` (bibtex.pm:530): format one field.
@@ -1055,11 +1122,28 @@ impl Writer {
         Ok(())
     }
 
-    /// `output` (bibtex.pm:412), up to encoding: the text of the file.
-    pub fn output(&self, ctx: &Ctx, processed: &Processed) -> String {
-        let mut out = String::new();
-        let mut put = |s: &str| out.push_str(&nfc(s));
+    /// `create_output_misc` (bibtex.pm): the `@preamble`s of the data files
+    /// (biber's global list, so the last section's), for `{HEAD}`.
+    fn head(&self, processed: &Processed) -> String {
+        let name = match self.opts.case {
+            FieldCase::Upper => "PREAMBLE",
+            FieldCase::Title => "Preamble",
+            FieldCase::Lower => "preamble",
+        };
+        let pre = (processed.sections.last()).and_then(|s| s.preamble.as_ref());
+        pre.into_iter()
+            .flatten()
+            .map(|p| format!("@{name}{{{{{p}}}}}\n\n"))
+            .collect()
+    }
+
+    /// `output` (bibtex.pm), up to encoding: the text of the file, in the
+    /// pieces biber writes with `out()` (each normalised to NFC).
+    pub fn output(&self, ctx: &Ctx, processed: &Processed) -> Text {
+        let mut out = Text::default();
+        let mut put = |s: &str| out.push(nfc(s).into_owned());
         let tool = ctx.cfg.biber.tool();
+        put(&self.head(processed));
         if tool && let Some(ms) = &self.macros {
             let mut ms = ms.clone();
             ms.sort();
@@ -1068,54 +1152,14 @@ impl Writer {
             }
             put("\n");
         }
-        // The data's `@preamble`s.
-        if tool {
-            let pre: Vec<&String> = processed
-                .sections
-                .iter()
-                .filter(|s| s.section.number == SECTION)
-                .flat_map(|s| s.preamble.iter().flatten())
-                .collect();
-            for p in &pre {
-                put(&format!("@{}{{\"{p}\"}}\n", self.opts.casing("preamble")));
-            }
-            if !pre.is_empty() {
-                put("\n");
-            }
-        }
-        // One special section, sorted by the global sorting template.
-        let stn = match ctx.cfg.blx.global("sortingtemplatename") {
-            Some(OptValue::Str(s)) => s.clone(),
-            _ => String::new(),
-        };
-        let want = format!("{stn}/global//global/global/global");
+        // One special section; its list is made in tool_mode_setup or
+        // parse_ctrlfile (the first list of the section).
         let list = processed
             .sections
             .iter()
             .filter(|s| s.section.number == SECTION)
             .flat_map(|s| s.datalists.iter())
-            .find(|l| {
-                l.section == SECTION
-                    && l.name == want
-                    && l.type_ == "entry"
-                    && l.sortingtemplatename == stn
-                    && l.sortingnamekeytemplatename == "global"
-                    && l.labelprefix.is_empty()
-                    && l.uniquenametemplatename == "global"
-                    && l.labelalphanametemplatename == "global"
-                    && l.namehashtemplatename == "global"
-            });
-        // biber dies (`->[0]->get_keys` on undef) when the global sorting
-        // template is not the list's (e.g. biber.conf's `sortingtemplatename`);
-        // bibers uses the section's first entry list instead.
-        let list = list.or_else(|| {
-            processed
-                .sections
-                .iter()
-                .filter(|s| s.section.number == SECTION)
-                .flat_map(|s| s.datalists.iter())
-                .find(|l| l.type_ == "entry")
-        });
+            .find(|l| l.section == SECTION);
         if let Some(l) = list {
             for k in l.keys.as_deref().unwrap_or(&[]) {
                 if let Some(e) = self.entries.get(k) {
@@ -1196,8 +1240,9 @@ fn strip_annotation<'a>(s: &'a str, ann: &str) -> &'a str {
 }
 
 /// Render the bibtex output of a processed run (`create_output_section` for
-/// the `99999` section, then `output`). Returns the text to encode.
-pub fn render(ctx: &mut Ctx, processed: &Processed) -> Result<String, Fatal> {
+/// the `99999` section, `create_output_misc`, then `output`). Returns the
+/// text to encode.
+pub fn render(ctx: &mut Ctx, processed: &Processed) -> Result<Text, Fatal> {
     let mut w = Writer::new(ctx)?;
     for st in processed
         .sections

@@ -15,9 +15,9 @@
 //! `UTF-7`, `gsm0338` and the `MIME-*` encodings are known but not supported
 //! ([`lookup`] returns [`Lookup::Unsupported`]).
 //!
-//! Output goes through [`Encoding::encode_layer`]: each character encoded
-//! whole, with `\x{XXXX}` for unmappable ones, line by line for
-//! `needs_lines` encodings.
+//! Output goes through [`Encoding::encode_strings`] (biber 2.23 encodes each
+//! string it writes, with `\x{XXXX}` for unmappable characters), or for UTF-8
+//! through [`Encoding::encode_layer`] (a PerlIO `:encoding` layer).
 //!
 //! ```
 //! use perl_compat::encoding::find_encoding;
@@ -178,6 +178,35 @@ impl Encoding {
             buf.drain(..rest.min(buf.len()));
         }
         out
+    }
+
+    /// biber 2.23's output of strings to a handle opened by `open_output`
+    /// (Utils.pm): a raw handle where `out()` writes
+    /// `encode($enc, $s, FB_PERLQQ|WARN_ON_ERR|LEAVE_SRC)` for each string
+    /// (unmappable characters as `\x{XXXX}`). Each string is encoded on its
+    /// own, so stateful encodings (`iso-2022-*`, `hz`) start every string
+    /// afresh. `UTF-16`/`UTF-32` get one BOM when the handle is opened and
+    /// each string is then encoded big-endian. Returns the bytes written
+    /// when opening, then those of each string.
+    pub fn encode_strings(&self, strings: &[&str]) -> (Vec<u8>, Vec<Vec<u8>>) {
+        if let Inner::Uni(u) = self.0
+            && u.be.is_none()
+        {
+            // One state: the BOM, then big-endian.
+            let mut st = LayerState::default();
+            let bom = self.encode_chunk(b"", Check::FB_PERLQQ, &mut st).0;
+            let out = (strings.iter())
+                .map(|s| self.encode_chunk(s.as_bytes(), Check::FB_PERLQQ, &mut st).0)
+                .collect();
+            return (bom, out);
+        }
+        let out = (strings.iter())
+            .map(|s| {
+                let mut st = LayerState::default();
+                self.encode_chunk(s.as_bytes(), Check::FB_PERLQQ, &mut st).0
+            })
+            .collect();
+        (Vec::new(), out)
     }
 
     /// `encode($enc, $s, sub {"\0"})`: the encoding of the complete string
@@ -439,6 +468,27 @@ mod tests {
         let out = e.encode_layer(&s);
         assert_eq!(&out[1023..], b"\\x{03bb}\xe9\\x{1f600}Z");
         assert_eq!(Encoding::UTF8.encode_layer("λ"), "λ".as_bytes());
+    }
+
+    /// `encode($enc, $s, FB_PERLQQ|LEAVE_SRC)` per string (recorded from
+    /// O3's perl): stateful encodings start every string afresh; `UTF-16`
+    /// has one BOM, then big-endian strings.
+    #[test]
+    fn strings_encoded_one_by_one() {
+        let enc = |name: &str, ss: &[&str]| find_encoding(name).unwrap().encode_strings(ss);
+        let (open, out) = enc("iso-2022-kr", &["a", "한x"]);
+        assert!(open.is_empty());
+        assert_eq!(out, [&b"\x1b$)Ca"[..], b"\x1b$)C\x0eGQ\x0fx"]);
+        let (_, out) = enc("iso-2022-jp", &["あ\n", "a", "λé"]);
+        assert_eq!(
+            out,
+            [&b"\x1b$B$\"\x1b(B\n"[..], b"a", b"\x1b$B&K\x1b$(D??\x1b(B"]
+        );
+        let (_, out) = enc("latin1", &["한x"]);
+        assert_eq!(out, [b"\\x{d55c}x"]);
+        let (open, out) = enc("UTF-16", &["a", "λ"]);
+        assert_eq!(open, b"\xfe\xff");
+        assert_eq!(out, [b"\x00a", b"\x03\xbb"]);
     }
 
     #[test]
