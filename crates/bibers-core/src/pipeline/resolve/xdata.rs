@@ -114,29 +114,15 @@ struct Xd {
     done: HashSet<String>,
 }
 
-/// `Biber::resolve_xdata` over all entries except XDATA ones.
-///
-/// biber walks the entries in Perl hash order, so which XDATA loop is
-/// reported varies (BB-112); we walk citekeys in order, then the other
-/// entries in key order (DC-017).
+/// `Biber::resolve_xdata` over all entries except XDATA ones, in key order
+/// (`Biber::Entries::entries`).
 pub fn resolve_xdata(ctx: &mut Ctx, st: &mut SectionState) -> Result<(), Fatal> {
     let mut x = Xd {
         g: InhGraph::load(st, "xdata"),
         sh: SharedLists::load(st),
         done: HashSet::new(),
     };
-    let mut order: Vec<String> = Vec::new();
-    let mut seen = HashSet::new();
-    for k in &st.section.citekeys {
-        if st.section.entries.contains_key(k) && seen.insert(k.clone()) {
-            order.push(k.clone());
-        }
-    }
-    for k in st.section.entries.keys() {
-        if seen.insert(k.clone()) {
-            order.push(k.clone());
-        }
-    }
+    let order: Vec<String> = st.section.entries.keys().cloned().collect();
     let mut res = Ok(());
     for k in order {
         let e = &st.section.entries[&k];
@@ -363,8 +349,13 @@ fn granular(
         let src = *src;
         let arena = &mut st.section.names;
         if xdataposition == "*" {
-            // Names::splice (Names.pm:101)
-            let srcnames = arena.list(src).names.clone();
+            // Names::splice (Names.pm:118): copies of the names, with new ids
+            let srcnames: Vec<_> = (arena.list(src).names.clone().into_iter())
+                .map(|n| {
+                    let name = arena.name(n).clone();
+                    arena.new_name(name)
+                })
+                .collect();
             let tl = arena.list_mut(target);
             let at = refidx.min(tl.names.len());
             let end = (at + 1).min(tl.names.len());
@@ -397,8 +388,10 @@ fn granular(
             // nth_name: $namelist[$n > $size ? $size-1 : $n-1] (-1: last)
             let i = if n > size { size - 1 } else { n - 1 };
             let i = if i < 0 { size + i } else { i };
-            let name = names[i as usize];
-            arena.name_mut(name).index = Some(refposition.to_string().into());
+            // Names::replace_name (Names.pm:103): a copy, with a new id
+            let mut copy = arena.name(names[i as usize]).clone();
+            copy.index = Some(refposition.to_string().into());
+            let name = arena.new_name(copy);
             let tl = arena.list_mut(target);
             if refidx < tl.names.len() {
                 tl.names[refidx] = name;
@@ -413,7 +406,9 @@ fn granular(
                 Some((xdataposition, &refposition.to_string())),
             );
         }
-    } else if dm.field_is_fieldtype("list", reffield) {
+    } else if dm.field_is_fieldtype("list", reffield) || dm.get_fieldformat(reffield) == Some("xsv")
+    {
+        // (xsv fields are lists too)
         let src: Vec<String> = match &xval {
             Value::List(l) => l.clone(),
             _ => Vec::new(),

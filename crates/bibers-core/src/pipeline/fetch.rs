@@ -193,14 +193,14 @@ fn initial_config_state(ctx: &Ctx) -> PerlData {
     json!({
         "citkey_aliases": {},
         "control_file_location": "",
-        "crossref": [],
+        "crossref": {},
         "crossrefkeys": {},
         "datafiles": [],
         "graph": {},
         "internalkeyorder": orders(&ctx.cfg.internal_keyorder),
         "keyorder": orders(&ctx.cfg.keyorder),
         "uniqignore": {},
-        "xdata": [],
+        "xdata": {},
         "xrefkeys": {},
     })
 }
@@ -226,7 +226,7 @@ pub trait SecExt {
     fn del_citekey(&mut self, key: &str);
     /// `add_citekeys`.
     fn add_citekeys(&mut self, keys: &[String]);
-    /// `dynamic_set_keys` (sorted; callers needing biber's hash order use .bcf order, DC-015).
+    /// `dynamic_set_keys` (sorted; callers needing biber's definition order use .bcf order).
     fn dynamic_set_keys(&self) -> Vec<String>;
     /// `get_dynamic_set`.
     fn get_dynamic_set(&self, key: &str) -> Vec<String>;

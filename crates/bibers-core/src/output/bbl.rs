@@ -755,7 +755,16 @@ fn name_template(ctx: &Ctx, nameparts: &[String], n: &Name, un: bool) -> NameT {
         parts.push((np.clone(), npc, npci));
     }
     let mut opts = Vec::new();
-    for no in ctx.cfg.blx.registry.options_in_scope(Scope::Name) {
+    // Per-name options, in option name order
+    let mut nos: Vec<&String> = ctx
+        .cfg
+        .blx
+        .registry
+        .options_in_scope(Scope::Name)
+        .iter()
+        .collect();
+    nos.sort_unstable();
+    for no in nos {
         let Some(v) = n.slots.get(no).filter(|v| !v.is_null()) else {
             continue;
         };
@@ -1008,8 +1017,16 @@ fn set_output_entry(
         };
         if is_lni {
             block.ul = ul != "false";
-            // Per-namelist options (DC-013: declaration order).
-            for nlo in ctx.cfg.blx.registry.options_in_scope(Scope::NameList) {
+            // Per-namelist options, in option name order.
+            let mut nlos: Vec<&String> = ctx
+                .cfg
+                .blx
+                .registry
+                .options_in_scope(Scope::NameList)
+                .iter()
+                .collect();
+            nlos.sort_unstable();
+            for nlo in nlos {
                 let Some(v) = nf.slots.get(nlo).filter(|v| !v.is_null()) else {
                     continue;
                 };
@@ -1767,8 +1784,12 @@ fn push_nfc(out: &mut String, s: &str) {
     out.push_str(&s[copied..]);
 }
 
-/// The locale of a sorting template (for the sortinit collator).
-fn template_locale(ctx: &Ctx, name: &str) -> Option<String> {
+/// The locale of a data list's sortinit collator: the biber `sortlocale`
+/// option, else its sorting template's locale.
+fn sortinit_locale(ctx: &Ctx, name: &str) -> Option<String> {
+    if let Some(l) = ctx.cfg.biber.sortlocale().filter(|l| perl_truthy(l)) {
+        return Some(l.to_string());
+    }
     match ctx.cfg.blx.global("sortingtemplate") {
         Some(OptValue::SortingTemplates(m)) => m.get(name).and_then(|t| t.locale.clone()),
         _ => None,
@@ -1815,9 +1836,9 @@ pub fn render_text(ctx: &mut Ctx, processed: &mut Processed) -> Result<Option<Te
     let mut collators: BTreeMap<Option<String>, ucollate::Collator> = BTreeMap::new();
     for st in &processed.sections {
         for dl in &st.datalists {
-            let loc = template_locale(ctx, &dl.sortingtemplatename);
+            let loc = sortinit_locale(ctx, &dl.sortingtemplatename);
             collators.entry(loc).or_insert_with_key(|loc| {
-                ucollate::Collator::new(loc.as_deref(), &ucollate::CollateOptions::biber_sortinit())
+                crate::pipeline::sort::new_sortinit(loc.as_deref())
                     .or_else(|_| {
                         ucollate::Collator::new(None, &ucollate::CollateOptions::biber_sortinit())
                     })
@@ -1841,7 +1862,7 @@ pub fn render_text(ctx: &mut Ctx, processed: &mut Processed) -> Result<Option<Te
         let mut shared = SharedLists::new(st);
         let lists = output_list_indices(ctx, &st.datalists);
         let colls: Vec<&ucollate::Collator> = (lists.iter())
-            .map(|&l| &collators[&template_locale(ctx, &st.datalists[l].sortingtemplatename)])
+            .map(|&l| &collators[&sortinit_locale(ctx, &st.datalists[l].sortingtemplatename)])
             .collect();
         // Key → (list, position) of each of its places in the lists.
         let mut places: HashMap<String, Vec<(usize, usize)>> = HashMap::default();

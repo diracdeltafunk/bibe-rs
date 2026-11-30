@@ -586,10 +586,14 @@ fn is_datasource_line(line: &str) -> bool {
         .any(|(i, c)| c == '>' && rest[i + 1..].chars().next().is_some_and(|n| n != '<'))
 }
 
-/// The locale for a list's sortinit collator:
-/// `getblxoption(undef, 'sortingtemplate')->{$name}->{locale}`. Like Perl,
-/// looking up a missing template name autovivifies an empty template.
+/// The locale for a list's sortinit collator: `getoption('sortlocale') ||
+/// getblxoption(undef, 'sortingtemplate')->{$name}->{locale}`. Like Perl,
+/// looking up a missing template name autovivifies an empty template (only
+/// when there is no biber `sortlocale`).
 fn sortinit_locale(cfg: &mut Config, stn: Option<&str>) -> Option<String> {
+    if let Some(l) = cfg.biber.sortlocale().filter(|l| truthy(Some(l))) {
+        return Some(l.to_string());
+    }
     match cfg.blx.global_mut("sortingtemplate") {
         Some(OptValue::SortingTemplates(m)) => m
             .entry(stn.unwrap_or("").to_string())
@@ -597,6 +601,14 @@ fn sortinit_locale(cfg: &mut Config, stn: Option<&str>) -> Option<String> {
             .locale
             .clone(),
         _ => None,
+    }
+}
+
+/// `getblxoption(undef, 'sortingtemplate')->{$name}` is true.
+fn sorting_template_defined(cfg: &Config, stn: Option<&str>) -> bool {
+    match cfg.blx.global("sortingtemplate") {
+        Some(OptValue::SortingTemplates(m)) => m.contains_key(stn.unwrap_or("")),
+        _ => false,
     }
 }
 
@@ -1247,6 +1259,8 @@ pub fn apply_bcf(
                     .collect(),
             ));
         }
+        // Before sortinit_locale autovivifies it
+        let has_template = sorting_template_defined(cfg, stn.as_deref());
         let dl = DataList {
             section: list.first_str("section").map(str::to_string),
             name,
@@ -1264,6 +1278,13 @@ pub fn apply_bcf(
         };
         if doc.datalists.contains(&dl) {
             continue;
+        }
+        if !has_template {
+            log.biber_warn(format!(
+                "Datalist '{}' uses the sorting template '{}', which is not defined - using the global sorting template instead",
+                lname.as_deref().unwrap_or(""),
+                dl.sortingtemplatename.as_deref().unwrap_or("")
+            ));
         }
         doc.datalists.push(dl);
     }

@@ -166,8 +166,9 @@ pub fn relclone(ctx: &mut Ctx, st: &mut SectionState, sh: &mut SharedLists, key:
     set_own_datafield(st, sh, key, "related", Some(Value::List(clonekeys)));
 }
 
-/// `$entry->clone($newkey)` (Entry.pm:159), added to the section as
-/// `newkey` (`add_entry`). Data fields are copied by reference.
+/// `$entry->clone($newkey)` (Entry.pm:160), added to the section as
+/// `newkey` (`add_entry`). Lists and name lists are copied
+/// (`inherited_value`), not shared with the source.
 fn clone(ctx: &mut Ctx, st: &mut SectionState, sh: &mut SharedLists, src: &str, newkey: &str) {
     let stems = datefield_stems(ctx);
     // `each %{$self->{origfields}}` autovivifies the source's origfields.
@@ -213,17 +214,13 @@ fn clone(ctx: &mut Ctx, st: &mut SectionState, sh: &mut SharedLists, src: &str, 
     let srckey = s.get_field("citekey").cloned();
     let srccite = s.citekey().to_string();
     new.derivedfields.insert("clonesourcekey", srckey);
-    let shared_fields: Vec<String> = new
-        .datafields
-        .iter()
-        .filter(|(_, v)| v.as_ref().is_some_and(shared::is_array))
-        .map(|(k, _)| k.to_string())
-        .collect();
+    for v in new.datafields.values_mut().flatten() {
+        if let Value::Names(id) = v {
+            *id = shared::clone_names(&mut st.section.names, *id);
+        }
+    }
     ctx.run.annotations.copy_annotations(&srccite, newkey);
     if let Some(old) = st.section.entries.insert(newkey.to_string(), new) {
         sh.unshare_entry(newkey, &old);
-    }
-    for f in shared_fields {
-        sh.share(newkey, &f, src, &f);
     }
 }

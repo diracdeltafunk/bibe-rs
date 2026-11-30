@@ -375,8 +375,8 @@ pub fn extract_entries(
             .or_default()
             .clone();
         st.section.add_citekeys(&order);
-        // has_dynamic_sets is always true; dynamic_set_keys is in Perl hash
-        // order (DC-015: we use .bcf declaration order).
+        // has_dynamic_sets is always true; dynamic_set_keys is in order of
+        // definition (.bcf order).
         let mut dkeys = st.section.dynamic_set_keys();
         if let Some(bs) = ctx.doc.section(&secnum) {
             let pos = |k: &String| {
@@ -1535,7 +1535,23 @@ fn run_handler(
         }
         ("field", "xsv", "entrykey" | "literal" | "keyword" | "option") => {
             let v = opts.split_xsv(value);
-            add_xdata_ref(&mut b.log, opts, be, field, XRef::List(&v), None, b.secnum);
+            if field == "xdata" {
+                // The list of XDATA entries itself
+                add_xdata_ref(&mut b.log, opts, be, field, XRef::List(&v), None, b.secnum);
+            } else {
+                // Granular XDATA references in the items
+                for (i, item) in v.iter().enumerate() {
+                    add_xdata_ref(
+                        &mut b.log,
+                        opts,
+                        be,
+                        field,
+                        XRef::Str(item),
+                        Some(i),
+                        b.secnum,
+                    );
+                }
+            }
             HRes::Set(Value::List(v))
         }
         ("list", "default", "key" | "literal" | "verbatim" | "uri") => {

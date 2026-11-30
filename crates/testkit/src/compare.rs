@@ -61,15 +61,10 @@ pub fn exit_codes_match(expected: i32, actual: Option<i32>) -> bool {
 /// Maximum number of diff lines kept per mismatch.
 const MAX_DIFF_LINES: usize = 40;
 
-/// Normalise an output file's contents according to its type and the case's
+/// Normalise an output file's contents according to the case's
 /// compare mode.
-pub fn normalize_output(case: &Case, name: &str, bytes: &[u8]) -> String {
+pub fn normalize_output(case: &Case, _name: &str, bytes: &[u8]) -> String {
     let text = String::from_utf8_lossy(bytes);
-    let text = if name.ends_with(".bbl") {
-        normalize::bbl(&text)
-    } else {
-        text.into_owned()
-    };
     let text = case.apply_substitutions(&text);
     match case.spec.compare {
         CompareMode::Exact => text,

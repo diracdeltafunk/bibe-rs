@@ -492,35 +492,22 @@ fn replace_ws_runs(s: &str, r: &str) -> String {
     o
 }
 
-/// `m/^(.+)\s*$xnamesep\s*(.+)$/x` on one extended-name part.
-fn xname_kv<'s>(s: &'s str, sep: &str) -> Option<(&'s str, String)> {
-    if sep.is_empty() {
-        return None;
-    }
-    let s = s.strip_suffix('\n').unwrap_or(s);
-    if s.contains('\n') {
-        return None;
-    }
-    let mut search_end = s.len();
-    while let Some(p) = s[..search_end].rfind(sep) {
-        let rest = &s[p + sep.len()..];
-        if p > 0 && !rest.is_empty() {
-            let trimmed = rest.trim_start_matches(is_perl_space);
-            let v = if trimmed.is_empty() {
-                // \s* gives back one character to (.+)
-                let last = rest.chars().last().unwrap();
-                last.to_string()
-            } else {
-                trimmed.to_string()
-            };
-            return Some((&s[..p], v));
-        }
-        if p == 0 {
-            break;
-        }
-        search_end = p;
-    }
-    None
+/// `m/^\s*(.+?)\s*\Q$xnamesep\E\s*(.+?)\s*$/x` on one extended-name part:
+/// split at the first separator, trimming spaces around it.
+fn xname_kv(s: &str, sep: &str) -> Option<(String, String)> {
+    let pat = format!(
+        r"^\s*(.+?)\s*{}\s*(.+?)\s*$",
+        perl_compat::regex::quotemeta(sep)
+    );
+    let re = PerlRegex::cached(&pat, false).ok()?;
+    let m = re.matches(s).ok()?.into_iter().next()?;
+    let group = |i: usize| {
+        m.get(i)
+            .copied()
+            .flatten()
+            .map(|(a, b)| s[a..b].to_string())
+    };
+    Some((group(1)?, group(2)?))
 }
 
 /// `parsename_x` (bibtex.pm:1879).
@@ -533,7 +520,7 @@ pub fn parsename_x(cfg: &NameCfg, namestr: &str, fieldname: &str, key: &str) -> 
     let mut warnings = Vec::new();
     for np in split_xsv(namestr) {
         let (npn, npv) = match np.as_deref().and_then(|np| xname_kv(np, cfg.xnamesep)) {
-            Some((n, v)) => (lc(n), Some(v)),
+            Some((n, v)) => (lc(&n), Some(v)),
             None => (String::new(), None),
         };
         if cfg.registry.has_scope(&npn, Scope::Name) {
@@ -583,6 +570,8 @@ pub fn parsename_x(cfg: &NameCfg, namestr: &str, fieldname: &str, key: &str) -> 
                     .map(Some)
                     .collect(),
             };
+            // The parts which had outer braces get them back in the .bbl
+            name.strip.insert(np.to_string(), Some(s));
             part.string = Some(stripped.into());
             // undef initials (a stray `}`) are kept as empty strings
             part.initial = Some(ini.into_iter().map(Option::unwrap_or_default).collect());
@@ -649,8 +638,17 @@ mod tests {
         assert_eq!(split_xsv(r#"given={{"}}"#), vec![None]);
         assert_eq!(split_initial_parts("A~{B C} D"), vec!["A", "{B C}", "D"]);
         assert_eq!(
-            xname_kv("family = Doe", "="),
-            Some(("family ", "Doe".to_string()))
+            xname_kv(" family = Doe ", "="),
+            Some(("family".to_string(), "Doe".to_string()))
+        );
+        assert_eq!(
+            xname_kv("given=a=b", "="),
+            Some(("given".to_string(), "a=b".to_string()))
+        );
+        assert_eq!(xname_kv("given=", "="), None);
+        assert_eq!(
+            xname_kv("given= ", "="),
+            Some(("given".to_string(), " ".to_string()))
         );
         assert_eq!(strip_noinit("\\foo {bar}x", &[]), "barx");
     }

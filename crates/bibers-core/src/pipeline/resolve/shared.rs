@@ -7,7 +7,7 @@
 //! runs and writes them back to [`SectionState::shared_lists`] (the shape of
 //! the phase dumps, which the `.bbl` writer reads).
 
-use crate::model::{Entry, NameArena, NameList, NameListId, SectionState, Value};
+use crate::model::{Entry, NameArena, NameList, NameListId, SectionState};
 use std::collections::{BTreeSet, HashMap};
 
 type Slot = (String, String);
@@ -91,14 +91,6 @@ impl SharedLists {
             None => vec![slot],
         }
     }
-}
-
-/// Is this value a Perl array reference (what `shared_lists` tracks)?
-pub fn is_array(v: &Value) -> bool {
-    matches!(
-        v,
-        Value::List(_) | Value::Ranges(_) | Value::Other(serde_json::Value::Array(_))
-    )
 }
 
 /// A deep copy of a name list (new list and name ids): inherited name lists

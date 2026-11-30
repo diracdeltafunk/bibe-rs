@@ -25,7 +25,7 @@ def users_of(bcf_name: str) -> list[str]:
 
 def xdata_noloop_bib() -> str:
     """xdata.bib without the circular-XDATA fixtures (whose fatal error names a
-    random cycle, BB-112), so the rest of the XDATA machinery gets a
+    cycle), so the rest of the XDATA machinery gets a
     deterministic .bbl."""
     s = (TDATA / "xdata.bib").read_text(encoding="utf-8")
     s = re.sub(r"% Loop detection test.*?(?=% Granular XDATA tests)", "", s, flags=re.S)
@@ -42,11 +42,7 @@ def xdata_noloop_bltxml() -> str:
 
 
 # .bcf files deliberately not turned into a plain case.
-SKIP = {
-    "xdata": "dies with a nondeterministic 'Circular XDATA inheritance' error (BB-112); "
-             "no harness compare mode makes it stable, so it has no case; "
-             "tdata/xdata-noloop covers the rest",
-}
+SKIP: dict[str, str] = {}
 
 # Extra cases beyond the plain `--noconf x.bcf` run.
 EXTRA = {
@@ -56,7 +52,7 @@ EXTRA = {
         replace={"xdata.bib": xdata_noloop_bib, "xdata.bltxml": xdata_noloop_bltxml},
         args=["--noconf", "xdata.bcf"],
         description="xdata.bcf with the circular-XDATA entries removed from xdata.bib/.bltxml "
-                    "(the full fixture dies with a nondeterministic error, BB-112)",
+                    "(the full fixture dies with a 'Circular XDATA inheritance' error)",
         tags=["feature:xdata", "feature:biblatexml", "deferred:DC-031"],
     ),
     # t/encoding.t sets data source and output encodings through the API;
