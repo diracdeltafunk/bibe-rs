@@ -25,11 +25,9 @@ from corpuslib import (CORPUS, bcf_datasources, ensure_shared_examples_bib, late
 SUITE = CORPUS / "biblatex-examples"
 
 # Examples left out of the corpus. (None needs the BibTeX backend: all 52
-# ship a *-biber.pdf.)
-SKIP: dict[str, str] = {
-    "95-customlists": "its sourcemap keys new entries with $MAPUNIQ, a time-based random "
-                      "string, so every biber run gives a different .bbl (BB-113, DC-018)",
-}
+# ship a *-biber.pdf.) 95-customlists, whose sourcemap keys new entries with
+# $MAPUNIQ, is included since biber 2.23 made $MAPUNIQ deterministic (BB-113).
+SKIP: dict[str, str] = {}
 
 
 def engine_for(tex: str) -> str:

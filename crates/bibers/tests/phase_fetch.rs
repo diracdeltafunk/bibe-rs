@@ -18,11 +18,6 @@ const EXCLUDED: &[(&str, &str)] = &[
     ("ported/tool-2", "tool mode"),
     ("ported/tool-3", "tool mode"),
     ("ported/tool-4", "tool mode"),
-    // $MAPUNIQ keys are random in biber (DC-018)
-    ("tdata/general-configfile", "DC-018"),
-    ("ported/basic-misc-2", "DC-018"),
-    ("ported/basic-misc-3", "DC-018"),
-    ("ported/basic-misc-4", "DC-018"),
     // Perl code in sourcemap replacements is not executed (DC-023)
     ("bugs/bb-033-smap-replace-perl-eval", "DC-023"),
     // dynamic set order under \nocite{*} is Perl hash order (DC-015)

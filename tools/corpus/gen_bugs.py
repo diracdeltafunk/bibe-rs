@@ -592,6 +592,38 @@ CASES: list[Case] = [
          tex=doc("", "\\cite{knuth}\n\\printbibliography\n\\newrefcontext[sorting=ynt]",
                  resources=("refs.bib",)),
          args=["--noconf", "--fastsort", "doc.bcf"]),
+    Case("bb-196-conf-single-namepart", "BB-196",
+         "a biber.conf uniquenametemplate with a single <namepart> crashed biber 2.22 ('Not an ARRAY reference')",
+         "docs/upstream/48-config-single-elements.md",
+         {"test.bib": "@book{a1, author={John Smith}, title={A}, year={2001}}\n"
+                      "@book{a2, author={Jane Smith}, title={B}, year={2002}}\n",
+          "unt.conf": '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n'
+                      '  <uniquenametemplate name="global">\n'
+                      '    <namepart order="1" base="1">family</namepart>\n'
+                      '  </uniquenametemplate>\n</config>\n'},
+         tex=doc("style=authoryear,uniquename=true"), args=["--configfile=unt.conf", "doc.bcf"],
+         tags=["feature:configfile"]),
+    Case("bb-196-conf-single-translit", "BB-196",
+         "a single biber.conf <transliteration>/<translit> crashed biber 2.22 ('Not an ARRAY reference'); "
+         "tool mode, sorted by the transliterated title",
+         "docs/upstream/48-config-single-elements.md",
+         {"t.bib": "@book{a, title={Щука}}\n@book{b, title={Юла}}\n",
+          "tr.conf": '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n'
+                     '  <transliteration entrytype="*">\n'
+                     '    <translit target="title" from="russian" to="ala-lc"/>\n'
+                     '  </transliteration>\n'
+                     '  <sortingtemplate name="tool">\n'
+                     '    <sort order="1">\n      <sortitem order="1">title</sortitem>\n    </sort>\n'
+                     '  </sortingtemplate>\n</config>\n'},
+         tex=None, args=["--configfile=tr.conf", "--tool", "t.bib"], outputs=["t_bibertool.bib"],
+         log="t.bib.blg", tags=["feature:configfile", "feature:tool"]),
+    Case("bb-210-nodieonerror-bltxml-output", "BB-210",
+         "--nodieonerror with a non-tool --output-format=biblatexml: biber carries on without an "
+         "output file and dies writing it",
+         "biber 2.23 bin/biber:386-388",
+         {"test.bib": "@book{knuth, author={Donald E. Knuth}, title={The TeXbook}, year={1984}}\n"},
+         tex=doc(), args=["--noconf", "--nodieonerror", "--output-format=biblatexml", "doc.bcf"],
+         outputs=[], log="doc.blg", allow=["DC-080"], tags=["perl-die", "o3-differs"]),
     Case("bb-075-debug-btparse-not-fatal", "BB-075",
          "with --debug, btparse syntax errors are neither counted nor fatal",
          "scratch/input/runs/dbg (docs/research/01 B15)",

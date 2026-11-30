@@ -19,6 +19,16 @@
 
 \refsection{0}
   \datalist[entry]{nty/global//global/global/global}
+    \entry{tmploop:x}{book}{}{}
+      \field{sortinit}{}
+      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
+      \true{nocite}
+    \endentry
+    \entry{tmploop:y}{book}{}{}
+      \field{sortinit}{}
+      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
+      \true{nocite}
+    \endentry
     \entry{maps1}{article}{}{}
       \name{author}{1}{}{%
         {{un=0,uniquepart=base,hash=bd051a2f7a5f377e3a62581b0e0f8577}{%

@@ -66,7 +66,7 @@ pub fn config_file(env: &Env) -> Option<String> {
     env.kpsewhich(name)
 }
 
-/// The `ForceArray` list `_config_file_set` uses (Config.pm:363-403).
+/// The `ForceArray` list `_config_file_set` uses (Config.pm:378-423).
 pub fn conf_force_array(n: &str) -> bool {
     matches!(
         n,
@@ -100,6 +100,8 @@ pub fn conf_force_array(n: &str) -> bool {
             | "orfilter"
             | "sortexclusion"
             | "exclusion"
+            | "sortinclusion"
+            | "inclusion"
             | "sortingtemplate"
             | "constant"
             | "sort"
@@ -108,6 +110,9 @@ pub fn conf_force_array(n: &str) -> bool {
             | "sortitem"
             | "uniquenametemplate"
             | "namehashtemplate"
+            | "namepart"
+            | "transliteration"
+            | "translit"
             | "presort"
             | "optionscope"
             | "sortingnamekeytemplate"
@@ -329,11 +334,11 @@ pub fn apply_conf(cfg: &mut Config, conf: &XHash) -> ConfNotes {
                 }
             }
             "nosort" | "noinit" | "nolabel" => {
-                // DC-005 (BB-005): biber crashes on the documented
-                // `<noinit><option value=".."/></noinit>` form because
-                // `noinit`/`nolabel` are force-arrayed; we parse it.
+                // `<noinit><option value=".."/></noinit>`; `noinit` and
+                // `nolabel` are force-arrayed and only the first element is
+                // read (Config.pm:576-584).
                 let mut pats = Vec::new();
-                for h in XHashList::of(v) {
+                for h in XHashList::of(v).into_iter().take(1) {
                     for o in h.list("option").hashes() {
                         pats.push(PatternOpt {
                             name: o.str("name").map(str::to_string),
@@ -387,8 +392,6 @@ pub fn apply_conf(cfg: &mut Config, conf: &XHash) -> ConfNotes {
                 cfg.blx.set_global(k, OptValue::Xml(v.clone()));
             }
             "sortexclusion" | "sortinclusion" => {
-                // DC-005 (BB-006): biber crashes on a single <sortinclusion>
-                // (missing from ForceArray); we accept it.
                 let inner = if lk == "sortexclusion" {
                     "exclusion"
                 } else {
