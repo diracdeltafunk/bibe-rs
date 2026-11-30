@@ -176,9 +176,12 @@ impl Config {
     }
 
     /// `normalise_utf8` (Utils.pm:1074-1085): `utf8` spellings become
-    /// `UTF-8`; returns the errors for encodings perl's Encode doesn't know.
-    pub fn normalise_utf8(&mut self) -> Vec<String> {
-        let mut errors = Vec::new();
+    /// `UTF-8`; an encoding perl's Encode doesn't know is reported to
+    /// `error` (`biber_error`), which stops here unless it returns `Ok`.
+    pub fn normalise_utf8<E>(
+        &mut self,
+        mut error: impl FnMut(String) -> Result<(), E>,
+    ) -> Result<(), E> {
         for opt in ["input_encoding", "output_encoding"] {
             if let Some(v) = self.biber.get_str(opt) {
                 let l = v.to_ascii_lowercase();
@@ -188,11 +191,11 @@ impl Config {
                     perl_compat::encoding::lookup(v),
                     perl_compat::encoding::Lookup::Unknown
                 ) {
-                    errors.push(format!("Unknown encoding '{v}' for option '{opt}'"));
+                    error(format!("Unknown encoding '{v}' for option '{opt}'"))?;
                 }
             }
         }
-        errors
+        Ok(())
     }
 
     /// `_resolve_datafieldsets` (Biber.pm:1253): needs the data model.

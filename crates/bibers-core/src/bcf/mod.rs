@@ -590,6 +590,17 @@ fn is_datasource_line(line: &str) -> bool {
 /// `getblxoption(undef, 'sortingtemplate')->{$name}->{locale}`. Like Perl,
 /// looking up a missing template name autovivifies an empty template.
 fn sortinit_locale(cfg: &mut Config, stn: Option<&str>) -> Option<String> {
+    // `getoption('sortlocale') || $sortingtemplate->{$stn}{locale}`
+    // (Biber.pm:1095): the template is autovivified only without
+    // --sortlocale.
+    if truthy(cfg.biber.get_str("sortlocale")) {
+        return match cfg.blx.global("sortingtemplate") {
+            Some(OptValue::SortingTemplates(m)) => {
+                m.get(stn.unwrap_or("")).and_then(|t| t.locale.clone())
+            }
+            _ => None,
+        };
+    }
     match cfg.blx.global_mut("sortingtemplate") {
         Some(OptValue::SortingTemplates(m)) => m
             .entry(stn.unwrap_or("").to_string())
@@ -1249,6 +1260,11 @@ pub fn apply_bcf(
                     .collect(),
             ));
         }
+        // Looked up before the sortinit collator autovivifies it.
+        let undefined_template = !matches!(
+            cfg.blx.global("sortingtemplate"),
+            Some(OptValue::SortingTemplates(m)) if m.contains_key(stn.as_deref().unwrap_or(""))
+        );
         let dl = DataList {
             section: list.first_str("section").map(str::to_string),
             name,
@@ -1266,6 +1282,13 @@ pub fn apply_bcf(
         };
         if doc.datalists.contains(&dl) {
             continue;
+        }
+        if undefined_template {
+            log.biber_warn(format!(
+                "Datalist '{}' uses the sorting template '{}', which is not defined - using the global sorting template instead",
+                o(&lname),
+                o(&dl.sortingtemplatename)
+            ));
         }
         doc.datalists.push(dl);
     }
@@ -1305,9 +1328,7 @@ pub fn apply_bcf(
         ));
     }
 
-    for e in cfg.normalise_utf8() {
-        biber_error!(log, "{e}")?;
-    }
+    cfg.normalise_utf8(|e| biber_error!(log, "{e}"))?;
 
     // bibtex output outside tool mode: a pseudo-section with everything.
     if cfg.biber.output_format() == "bibtex" {
@@ -1411,20 +1432,36 @@ pub fn dump_state(cfg: &Config, doc: Option<&Document>, warnings: &[String]) -> 
     }
     m.insert("blx".into(), blx);
     m.insert("registry".into(), cfg.blx.registry.to_json());
-    m.insert(
-        "datafieldsets".into(),
-        Value::Object(
-            cfg.datafield_sets_resolved
-                .iter()
-                .map(|(k, v)| {
-                    (
-                        k.clone(),
-                        Value::Array(v.iter().map(|x| x.clone().into()).collect()),
-                    )
-                })
-                .collect(),
-        ),
-    );
+    // `%DATAFIELD_SETS`: resolved by process_setup, as read before.
+    let dfs: Map<String, Value> = if cfg.dm.is_some() {
+        cfg.datafield_sets_resolved
+            .iter()
+            .map(|(k, v)| {
+                (
+                    k.clone(),
+                    Value::Array(v.iter().map(|x| x.clone().into()).collect()),
+                )
+            })
+            .collect()
+    } else {
+        cfg.datafield_sets
+            .iter()
+            .map(|(k, v)| {
+                let members = v
+                    .iter()
+                    .map(|m| match m {
+                        DfsMember::Field(f) => Value::from(f.clone()),
+                        DfsMember::Types {
+                            fieldtype,
+                            datatype,
+                        } => serde_json::json!({"fieldtype": fieldtype, "datatype": datatype}),
+                    })
+                    .collect();
+                (k.clone(), Value::Array(members))
+            })
+            .collect()
+    };
+    m.insert("datafieldsets".into(), Value::Object(dfs));
     let ko = |src: &HashMap<String, HashMap<String, String>>| {
         let mut o = Map::new();
         let mut secs: Vec<&String> = src.keys().collect();

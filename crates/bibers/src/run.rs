@@ -388,10 +388,8 @@ pub fn setup(args: &[String], env: &Env) -> SetupResult {
 
     let mut doc = if tool {
         // Biber.pm:291: tool_mode_setup starts with normalise_utf8.
-        for e in cfg.normalise_utf8() {
-            if biber_error!(log, "{e}").is_err() {
-                return Exit(log.display_end());
-            }
+        if cfg.normalise_utf8(|e| biber_error!(log, "{e}")).is_err() {
+            return Exit(log.display_end());
         }
         // Fake the necessary .bcf parts (bin/biber:400-403).
         tool::tool_mode_setup(&mut cfg, &argv)
