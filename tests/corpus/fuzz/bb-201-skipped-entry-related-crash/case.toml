@@ -1,0 +1,6 @@
+description = "BB-201: biber 2.23 crashes (get_dependents) when a related entry was skipped for a bad name (translator={,}); bibers treats it as a missing entry (DC-073)"
+source = "cargo xtask fuzz (seed 223, input 97, template styles/authoryear), minimised by cargo xtask fuzz-min"
+args = ["--noconf", "authoryear.bcf"]
+outputs = ["authoryear.bbl"]
+tags = ["suite:fuzz", "template:styles/authoryear", "bug:BB-201", "perl-die"]
+allow = ["DC-073"]

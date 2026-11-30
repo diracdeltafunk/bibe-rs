@@ -39,6 +39,7 @@ Biber dies with a Perl error and usually leaves an empty `.bbl`. bibers produces
 | DC-058 | An unknown `--output-encoding` crashes ("Unknown encoding", empty output, exit 25) | ERROR, exit 2 | BB-165 | implemented (io) |
 | DC-059 | A missing or unparsable `--recodedata` file dies without naming it | ERROR naming the file, exit 2 | BB-167 | implemented (io) |
 | DC-060 | ISO-2022 input with 8-bit bytes or an unknown escape sequence makes biber hang forever | ERROR naming the file | BB-166 | resolved in biber 2.23 (bibers 2.23.0 follows biber): data files are decoded whole (`invalid data at byte N`; see DC-046) |
+| DC-073 | biber 2.23 crashes (`Can't call method "get_field" on an undefined value`, no `.bbl`) when a cited entry refers (`related`, `crossref`, `xref`, `xdata`) to an entry it skipped because of a bad name | The skipped entry is treated as missing: the name WARNs, then the citing entry is written without it | BB-201 | implemented (fetch) |
 
 ### 1b. Data loss
 
