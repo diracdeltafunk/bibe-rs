@@ -15,46 +15,9 @@ mod common;
 use common::{Outcome, check, is_name_irregular};
 use std::collections::BTreeMap;
 
-/// btparse prints the offending token as part of a printf format (spec section 8.3);
-/// conversions such as `%e` or `%c` print stack garbage we cannot
-/// reproduce. Such vectors are reported separately.
-fn is_printf_garbage(
-    v: &serde_json::Value,
-    ours: &serde_json::Value,
-    theirs: &serde_json::Value,
-) -> bool {
-    let input = v.to_string();
-    if !(v["op"] == "parse" || v["op"] == "files") || !input.contains('%') {
-        return false;
-    }
-    fn strip(x: &serde_json::Value) -> serde_json::Value {
-        match x {
-            serde_json::Value::Array(a) => serde_json::Value::Array(
-                a.iter()
-                    .filter(|s| {
-                        !s.as_str().is_some_and(|s| {
-                            s.contains("syntax error: found") || s.ends_with("syntax error: ")
-                        })
-                    })
-                    .map(strip)
-                    .collect(),
-            ),
-            serde_json::Value::Object(o) => {
-                serde_json::Value::Object(o.iter().map(|(k, v)| (k.clone(), strip(v))).collect())
-            }
-            x => x.clone(),
-        }
-    }
-    if theirs.get("crash").is_some() {
-        // e.g. `%s` in the token: printf reads a bogus pointer and crashes
-        return ours.to_string().contains("syntax error: found");
-    }
-    strip(ours) == strip(theirs)
-}
-
 fn stats(path: &str, show: usize) -> usize {
     let data = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}"));
-    // op -> [total, match, crash-match, mismatch, mismatch-irregular]
+    // op -> [total, match, crash-match, mismatch, mismatch-unbalanced]
     let mut st: BTreeMap<String, [usize; 5]> = BTreeMap::new();
     let mut shown = 0;
     let mut hard = 0;
@@ -67,7 +30,7 @@ fn stats(path: &str, show: usize) -> usize {
             Outcome::Match => e[1] += 1,
             Outcome::CrashMatch => e[2] += 1,
             Outcome::Mismatch { ours, theirs } => {
-                if is_name_irregular(&v) || is_printf_garbage(&v, &ours, &theirs) {
+                if is_name_irregular(&v) {
                     e[4] += 1;
                     continue;
                 }
@@ -88,7 +51,7 @@ fn stats(path: &str, show: usize) -> usize {
     }
     for (op, s) in &st {
         eprintln!(
-            "{op:6} total {:7}  match {:7}  crash-match {:5}  MISMATCH {:5}  (excluded: irregular names or printf garbage: {})",
+            "{op:6} total {:7}  match {:7}  crash-match {:5}  MISMATCH {:5}  (excluded: unbalanced-brace names: {})",
             s[0], s[1], s[2], s[3], s[4]
         );
     }

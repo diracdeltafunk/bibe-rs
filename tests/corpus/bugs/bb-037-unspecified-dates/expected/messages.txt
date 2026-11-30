@@ -1,1 +1,3 @@
+WARN - misc entry 'd03' (test.bib): Invalid format '199X-05' of date field 'date' - ignoring
+WARN - misc entry 'd16' (test.bib): Invalid format 'XXXX' of date field 'date' - ignoring
 WARN - misc entry 'd19' (test.bib): Invalid format '2000/1999X' of end date field 'date' - ignoring

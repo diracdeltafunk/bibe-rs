@@ -219,7 +219,7 @@ Every known biber bug that affects output gets a `Quirk` variant in `bibers-core
   - crashes (BB-001…011): a sensible error or the obviously intended output;
   - data loss (BB-012/013/014): for 014 we keep biber's truncate-on-error behaviour only if latexmk depends on it, and otherwise write via temp file + rename;
   - nondeterminism (BB-060…065): one canonical order that is *one of biber's possible outputs*, e.g. per-name options in data-model declaration order, promoted crossrefs in first-reference order.
-- **`--fix-quirks[=list]`** turns reproduced quirks off individually or all together. When upstream fixes a bug in 2.23+, the default flips with a `--compat=2.22` escape hatch.
+- **`--fix-quirks[=list]`** turns reproduced quirks off individually or all together. When upstream fixes a bug, the quirk is retired and bibers follows the new biber (decided 2026-11-29, §10 decision 11; no `--compat` mode).
 
 Every deliberate deviation from O1 is listed in `docs/compat.md`, and the test harness has a per-case allow-list keyed by quirk/bug id. An unexplained diff is always a test failure.
 
@@ -395,3 +395,6 @@ Not planned at all: the deprecated `bblxml` and `dot` outputs (with `--dot-inclu
 | 8 | btparse licence (LGPL) | **Spec-first reimplementation** (§9): no translation of btparse C code. |
 | 9 | ISBN range data | **Vendor** the exact `RangeMessage.xml` biber 2.22 bundles (`data/isbn/`), compiled in at build time. No network needed; `ISBN_RANGE_MESSAGE` override supported. |
 | 10 | M4 scope (2026-10-10) | M4 before M5, on the condition that the features are not deprecated upstream: none are (biber 2.22 deprecates only `bblxml`, already dropped). Four parallel packages: tool, bltxml, xml, io (`docs/M4.md`). |
+| 11 | Following biber 2.23 (2026-11-29) | **bibers follows the latest biber release.** Quirks whose bugs upstream fixed are **removed**, not kept behind a `--compat=2.22` switch (DC-051 dropped); `--fix-quirks` ignores retired names with a WARN for one release. Remaining differences from 2.23 behaviour are quirks (still-present bugs) or DC entries. |
+| 12 | Version numbers (2026-11-29) | **bibers' major.minor follows biber's**: 2.23.0 is the first release compatible with biber 2.23, bibers-only fixes bump the patch (2.23.1, …), biber 2.24 means bibers 2.24.0. Preview status is stated in the README and release notes, not in the number. |
+| 13 | Reference oracle for 2.23 | **O3** (source-built biber 2.23 on Text::BibTeX 1.00) is the golden oracle: no biber 2.23 binary exists for O1 yet. Re-check against the TeX Live binary once TeX Live ships 2.23. |

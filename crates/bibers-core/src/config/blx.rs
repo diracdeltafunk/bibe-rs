@@ -561,9 +561,11 @@ impl BlxOptions {
     }
 
     /// A lookup at a call site where biber passes an undef section number
-    /// (`getblxoption(undef, …)`). With the `entry-scoped-options-ignored`
-    /// quirk (BB-021, default) per-entry options are invisible; with it fixed
-    /// the current section's per-entry options are used.
+    /// (`getblxoption(undef, …)`: in biber 2.23, `labelalpha`,
+    /// `labeldateparts`, `labeltitle` and `labeltitleyear`). With the
+    /// `entry-scoped-options-ignored` quirk (BB-021, default) per-entry
+    /// options are invisible; with it fixed the current section's per-entry
+    /// options are used.
     pub fn get_undef_secnum(
         &self,
         quirks: Quirks,

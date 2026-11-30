@@ -76,9 +76,9 @@
       \field{labeltitlesource}{title}
       \field{title}{T}
       \true{nocite}
-      \keyw{xdata=xd-keywords}
+      \keyw{k1,k2}
       \annotation{field}{author}{default}{}{}{0}{whole}
-      \annotation{field}{title}{alt}{}{}{0}{}
+      \annotation{field}{title}{alt}{}{}{1}{literal; x}
       \annotation{item}{author}{default}{2}{}{0}{corresponding}
       \annotation{part}{author}{default}{1}{family}{0}{highlight}
     \endentry

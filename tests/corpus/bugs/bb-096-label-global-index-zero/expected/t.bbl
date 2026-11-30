@@ -83,9 +83,10 @@
       \strng{authornamehash}{61f04b30d80efb5971c2aa49b6a0f0d1}
       \strng{authorfullhash}{61f04b30d80efb5971c2aa49b6a0f0d1}
       \strng{authorfullhashraw}{61f04b30d80efb5971c2aa49b6a0f0d1}
-      \field{labelalpha}{Ca00}
+      \field{labelalpha}{C00}
       \field{sortinit}{C}
       \field{sortinithash}{4d103a86280481745c9c897c925753c0}
+      \field{extraalpha}{1}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{title}{T}
@@ -107,9 +108,10 @@
       \strng{authornamehash}{8d7d59d091942cb4c71aba9497029101}
       \strng{authorfullhash}{8d7d59d091942cb4c71aba9497029101}
       \strng{authorfullhashraw}{8d7d59d091942cb4c71aba9497029101}
-      \field{labelalpha}{Co00}
+      \field{labelalpha}{C00}
       \field{sortinit}{C}
       \field{sortinithash}{4d103a86280481745c9c897c925753c0}
+      \field{extraalpha}{2}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{title}{T}
@@ -205,9 +207,10 @@
       \strng{authornamehash}{61f04b30d80efb5971c2aa49b6a0f0d1}
       \strng{authorfullhash}{61f04b30d80efb5971c2aa49b6a0f0d1}
       \strng{authorfullhashraw}{61f04b30d80efb5971c2aa49b6a0f0d1}
-      \field{labelalpha}{Ca00}
+      \field{labelalpha}{C00}
       \field{sortinit}{C}
       \field{sortinithash}{4d103a86280481745c9c897c925753c0}
+      \field{extraalpha}{1}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{title}{T}
@@ -229,9 +232,10 @@
       \strng{authornamehash}{8d7d59d091942cb4c71aba9497029101}
       \strng{authorfullhash}{8d7d59d091942cb4c71aba9497029101}
       \strng{authorfullhashraw}{8d7d59d091942cb4c71aba9497029101}
-      \field{labelalpha}{Co00}
+      \field{labelalpha}{C00}
       \field{sortinit}{C}
       \field{sortinithash}{4d103a86280481745c9c897c925753c0}
+      \field{extraalpha}{2}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{title}{T}

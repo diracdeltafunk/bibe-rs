@@ -1,3 +1,4 @@
+WARN - Datalist 'shorthands/global//global/global/global' uses the sorting template 'shorthands', which is not defined - using the global sorting template instead
 WARN - I didn't find a database entry for 'ccr4' (section 0)
 WARN - I didn't find a database entry for crossref 'missing1' in entry 'mcr' - ignoring (section 0)
 WARN - I didn't find a database entry for dynamic set member 'missing1' - ignoring (section 1)

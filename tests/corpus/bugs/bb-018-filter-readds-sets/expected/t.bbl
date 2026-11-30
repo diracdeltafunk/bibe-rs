@@ -19,11 +19,6 @@
 
 \refsection{0}
   \datalist[list]{shorthand:shorthand/global//global/global/global}
-    \entry{S2}{set}{}{}
-      \set{c,d}
-      \field{sortinit}{}
-      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
-    \endentry
     \entry{a}{book}{skipbib=true,skipbiblist=true,skiplab=true}{}
       \inset{S1}
       \name{author}{1}{}{%
@@ -73,56 +68,6 @@
       \field{labeltitlesource}{title}
       \field{title}{TB}
       \field{year}{2001}
-    \endentry
-    \entry{c}{book}{skipbib=true,skipbiblist=true,skiplab=true}{}
-      \inset{S2}
-      \name{author}{1}{}{%
-        {{hash=854262e118a6bf7fec9d107d399430b3}{%
-           family={Gamma},
-           familyi={G\bibinitperiod},
-           given={C.},
-           giveni={C\bibinitperiod}}}%
-      }
-      \strng{namehash}{854262e118a6bf7fec9d107d399430b3}
-      \strng{fullhash}{854262e118a6bf7fec9d107d399430b3}
-      \strng{fullhashraw}{854262e118a6bf7fec9d107d399430b3}
-      \strng{bibnamehash}{854262e118a6bf7fec9d107d399430b3}
-      \strng{authorbibnamehash}{854262e118a6bf7fec9d107d399430b3}
-      \strng{authornamehash}{854262e118a6bf7fec9d107d399430b3}
-      \strng{authorfullhash}{854262e118a6bf7fec9d107d399430b3}
-      \strng{authorfullhashraw}{854262e118a6bf7fec9d107d399430b3}
-      \field{sortinit}{}
-      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
-      \field{labeldatesource}{}
-      \field{labelnamesource}{author}
-      \field{labeltitlesource}{title}
-      \field{title}{TC}
-      \field{year}{2002}
-    \endentry
-    \entry{d}{book}{skipbib=true,skipbiblist=true,skiplab=true}{}
-      \inset{S2}
-      \name{author}{1}{}{%
-        {{hash=56b2feecf129fc227dbee1365798c7a2}{%
-           family={Delta},
-           familyi={D\bibinitperiod},
-           given={D.},
-           giveni={D\bibinitperiod}}}%
-      }
-      \strng{namehash}{56b2feecf129fc227dbee1365798c7a2}
-      \strng{fullhash}{56b2feecf129fc227dbee1365798c7a2}
-      \strng{fullhashraw}{56b2feecf129fc227dbee1365798c7a2}
-      \strng{bibnamehash}{56b2feecf129fc227dbee1365798c7a2}
-      \strng{authorbibnamehash}{56b2feecf129fc227dbee1365798c7a2}
-      \strng{authornamehash}{56b2feecf129fc227dbee1365798c7a2}
-      \strng{authorfullhash}{56b2feecf129fc227dbee1365798c7a2}
-      \strng{authorfullhashraw}{56b2feecf129fc227dbee1365798c7a2}
-      \field{sortinit}{}
-      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
-      \field{labeldatesource}{}
-      \field{labelnamesource}{author}
-      \field{labeltitlesource}{title}
-      \field{title}{TD}
-      \field{year}{2003}
     \endentry
     \entry{S1}{set}{}{}
       \set{a,b}

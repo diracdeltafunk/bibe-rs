@@ -22,7 +22,6 @@ use crate::env::Env;
 use crate::files::{Lookup, locate_data_file};
 use crate::log::{Fatal, Logger};
 use crate::perlish::{nfd, sort_by_order, split_comma, truthy};
-use crate::quirks::Quirk;
 use crate::xmlin::{XHash, XVal, parse_document, xmlin_document};
 use crate::{biber_error, debug, info};
 use sourcemap::SourceMaps;
@@ -451,8 +450,8 @@ impl Document {
 pub enum Parsed {
     /// Parsed; carry on.
     Document(Document),
-    /// "No data sources defined!": biber exits 0 here without printing
-    /// anything (BB-070).
+    /// "No data sources defined!" (queued): biber runs `display_end` and
+    /// exits 0 here.
     NoDataSources,
 }
 
@@ -591,6 +590,17 @@ fn is_datasource_line(line: &str) -> bool {
 /// `getblxoption(undef, 'sortingtemplate')->{$name}->{locale}`. Like Perl,
 /// looking up a missing template name autovivifies an empty template.
 fn sortinit_locale(cfg: &mut Config, stn: Option<&str>) -> Option<String> {
+    // `getoption('sortlocale') || $sortingtemplate->{$stn}{locale}`
+    // (Biber.pm:1095): the template is autovivified only without
+    // --sortlocale.
+    if truthy(cfg.biber.get_str("sortlocale")) {
+        return match cfg.blx.global("sortingtemplate") {
+            Some(OptValue::SortingTemplates(m)) => {
+                m.get(stn.unwrap_or("")).and_then(|t| t.locale.clone())
+            }
+            _ => None,
+        };
+    }
     match cfg.blx.global_mut("sortingtemplate") {
         Some(OptValue::SortingTemplates(m)) => m
             .entry(stn.unwrap_or("").to_string())
@@ -626,9 +636,7 @@ pub fn parse_ctrlfile(
     let path = match locate_data_file(env, &lookup, ctrl_file) {
         Some(p) => p,
         None => {
-            biber_error!(log, "Cannot find '{ctrl_file}'!")?;
-            // BB-071: with --nodieonerror biber reaches its friendlier
-            // message and then crashes; we stop after it.
+            // Biber.pm:359-364: fatal even with --nodieonerror.
             log.biber_error_nodie(
                 crate::loc!(),
                 &format!(
@@ -831,21 +839,13 @@ pub fn apply_bcf(
                 maps.append(&mut first.maps);
                 first.maps = maps;
             }
-            let dm: Vec<SourceMaps> = docmaps
-                .iter()
-                .filter(|m| matches!(m.level.as_deref(), Some("driver" | "style")))
-                .cloned()
-                .collect();
-            if !dm.is_empty() {
-                let mut all = usms;
-                all.extend(dm);
-                cfg.biber.set("sourcemap", BiberValue::Sourcemap(all));
-            } else if cfg.quirks.on(Quirk::ConfSourcemapsDropped) {
-                // BB-052: the config file's maps are dropped.
-                cfg.biber.set("sourcemap", BiberValue::Sourcemap(docmaps));
-            } else {
-                cfg.biber.set("sourcemap", BiberValue::Sourcemap(usms));
-            }
+            usms.extend(
+                docmaps
+                    .iter()
+                    .filter(|m| matches!(m.level.as_deref(), Some("driver" | "style")))
+                    .cloned(),
+            );
+            cfg.biber.set("sourcemap", BiberValue::Sourcemap(usms));
         } else {
             cfg.biber.set("sourcemap", BiberValue::Sourcemap(docmaps));
         }
@@ -948,12 +948,7 @@ pub fn apply_bcf(
         all_have_base &= has_base;
         unts.insert(name, parts);
     }
-    let base_ok = if cfg.quirks.on(Quirk::UniquenameBaseCheckGlobal) {
-        checkbase
-    } else {
-        checkbase && all_have_base
-    };
-    if !base_ok {
+    if !(checkbase && all_have_base) {
         biber_error!(
             log,
             "The uniquenametemplate must contain at least one 'base' part otherwise name disambiguation is impossible"
@@ -1073,6 +1068,10 @@ pub fn apply_bcf(
         bcf.remove("datamodel")
             .unwrap_or(XVal::Hash(XHash::default())),
     );
+    // Biber.pm:884-887: a config file data model adds to the .bcf's.
+    for cdm in cfg.configfile_datamodels.clone() {
+        cfg.blx.add_datamodel(cdm);
+    }
 
     // Data sources
     let input_encoding = cfg.biber.get_str("input_encoding").map(str::to_string);
@@ -1261,6 +1260,11 @@ pub fn apply_bcf(
                     .collect(),
             ));
         }
+        // Looked up before the sortinit collator autovivifies it.
+        let undefined_template = !matches!(
+            cfg.blx.global("sortingtemplate"),
+            Some(OptValue::SortingTemplates(m)) if m.contains_key(stn.as_deref().unwrap_or(""))
+        );
         let dl = DataList {
             section: list.first_str("section").map(str::to_string),
             name,
@@ -1276,9 +1280,15 @@ pub fn apply_bcf(
             labelprefix: lpn,
             filters,
         };
-        // BB-054: biber's de-duplication never matches.
-        if !cfg.quirks.on(Quirk::DuplicateDatalists) && doc.datalists.contains(&dl) {
+        if doc.datalists.contains(&dl) {
             continue;
+        }
+        if undefined_template {
+            log.biber_warn(format!(
+                "Datalist '{}' uses the sorting template '{}', which is not defined - using the global sorting template instead",
+                o(&lname),
+                o(&dl.sortingtemplatename)
+            ));
         }
         doc.datalists.push(dl);
     }
@@ -1318,7 +1328,7 @@ pub fn apply_bcf(
         ));
     }
 
-    cfg.normalise_utf8();
+    cfg.normalise_utf8(|e| biber_error!(log, "{e}"))?;
 
     // bibtex output outside tool mode: a pseudo-section with everything.
     if cfg.biber.output_format() == "bibtex" {
@@ -1422,20 +1432,36 @@ pub fn dump_state(cfg: &Config, doc: Option<&Document>, warnings: &[String]) -> 
     }
     m.insert("blx".into(), blx);
     m.insert("registry".into(), cfg.blx.registry.to_json());
-    m.insert(
-        "datafieldsets".into(),
-        Value::Object(
-            cfg.datafield_sets_resolved
-                .iter()
-                .map(|(k, v)| {
-                    (
-                        k.clone(),
-                        Value::Array(v.iter().map(|x| x.clone().into()).collect()),
-                    )
-                })
-                .collect(),
-        ),
-    );
+    // `%DATAFIELD_SETS`: resolved by process_setup, as read before.
+    let dfs: Map<String, Value> = if cfg.dm.is_some() {
+        cfg.datafield_sets_resolved
+            .iter()
+            .map(|(k, v)| {
+                (
+                    k.clone(),
+                    Value::Array(v.iter().map(|x| x.clone().into()).collect()),
+                )
+            })
+            .collect()
+    } else {
+        cfg.datafield_sets
+            .iter()
+            .map(|(k, v)| {
+                let members = v
+                    .iter()
+                    .map(|m| match m {
+                        DfsMember::Field(f) => Value::from(f.clone()),
+                        DfsMember::Types {
+                            fieldtype,
+                            datatype,
+                        } => serde_json::json!({"fieldtype": fieldtype, "datatype": datatype}),
+                    })
+                    .collect();
+                (k.clone(), Value::Array(members))
+            })
+            .collect()
+    };
+    m.insert("datafieldsets".into(), Value::Object(dfs));
     let ko = |src: &HashMap<String, HashMap<String, String>>| {
         let mut o = Map::new();
         let mut secs: Vec<&String> = src.keys().collect();

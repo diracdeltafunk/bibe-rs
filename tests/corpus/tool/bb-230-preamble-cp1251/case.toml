@@ -1,0 +1,6 @@
+description = "BB-230: an @preamble the output encoding can't represent is written with \\x{XXXX}"
+source = "tools/corpus/gen_tool.py"
+args = ["--noconf", "--tool", "--output-encoding=cp1251", "pre.bib"]
+outputs = ["pre_bibertool.bib"]
+log = "pre.bib.blg"
+tags = ["suite:tool", "feature:tool", "bug:BB-230"]

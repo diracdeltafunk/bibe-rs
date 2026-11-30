@@ -10,7 +10,7 @@ mod collate;
 pub mod strings;
 mod translit;
 
-pub use collate::sort_list;
+pub use collate::{new_sortinit, sort_list};
 
 use super::Ctx;
 use crate::bcf::templates::{
@@ -340,10 +340,6 @@ impl<'a> Gen<'a> {
         normalise_string_sort_with(self.cfg, s, &pats)
     }
 
-    fn quirk(&self, q: Quirk) -> bool {
-        self.cfg.quirks.on(q)
-    }
-
     /// `getblxoption($secnum, $opt, $entrytype, $citekey)` (defined values).
     fn opt(&self, opt: &str, et: Option<&str>, key: Option<&str>) -> Option<&'a OptValue> {
         self.cfg
@@ -360,11 +356,10 @@ impl<'a> Gen<'a> {
         self.opt(opt, et, key).is_some_and(OptValue::truthy)
     }
 
-    /// Whether a scalar field value counts as present: Perl truthiness, so
-    /// `0` is missing (BB-055, `zero-is-empty`), unless that quirk is fixed.
+    /// Whether a field value counts as present (a string value `0` does).
     fn present(&self, v: Option<&Value>) -> bool {
         match v {
-            Some(Value::Str(s)) if !self.quirk(Quirk::ZeroIsEmpty) => !s.is_empty(),
+            Some(Value::Str(s)) => !s.is_empty(),
             other => value_true(other),
         }
     }
@@ -561,13 +556,11 @@ impl<'a> Gen<'a> {
         });
         match kind {
             Some(("list", "name")) => Some(self.sort_name(field, key, be, a)),
-            // Checked before the list cases (Internals.pm:1132), so
-            // `_sort_list_verbatim` is unreachable: verbatim/uri *lists* reach
-            // `_sort_verbatim` too.
-            Some((_, "verbatim" | "uri")) => Some(self.sort_verbatim(field, be, a)),
+            Some(("field", "verbatim" | "uri")) => Some(self.sort_verbatim(field, be, a)),
             Some(("field", "literal" | "key")) => Some(self.sort_literal(field, be, a)),
             Some(("field", "integer" | "datepart")) => self.sort_integer(field, key, be, a),
             Some(("list", "literal" | "key")) => Some(self.sort_list(field, key, be, a)),
+            Some(("list", "verbatim" | "uri")) => Some(self.sort_list_verbatim(field, key, be, a)),
             _ => {
                 self.warnings.push(format!(
                     "Field '{field}' in sorting template is not a sortable field"
@@ -673,9 +666,24 @@ impl<'a> Gen<'a> {
         if !value_true(be.get_field(field)) {
             return String::new();
         }
-        let s = self.liststring(key, be, field);
+        let s = self.liststring(key, be, field, false);
         let s = process_sort_attributes(&s, a);
         translit::translit(self.cfg, field, be, s, &mut self.warnings)
+    }
+
+    /// `_sort_list_verbatim` (Internals.pm:1453).
+    fn sort_list_verbatim(
+        &mut self,
+        field: &str,
+        key: &str,
+        be: &Entry,
+        a: &SortItemAttrs,
+    ) -> String {
+        if !value_true(be.get_field(field)) {
+            return String::new();
+        }
+        let s = self.liststring(key, be, field, true);
+        process_sort_attributes(&s, a)
     }
 
     /// `_sort_literal` (Internals.pm:1472).
@@ -695,13 +703,8 @@ impl<'a> Gen<'a> {
         if !self.present(v) {
             return String::new();
         }
-        let raw = match v {
-            Some(Value::Str(s)) => s.clone(),
-            // A verbatim/uri list stringifies as `ARRAY(0x…)` (a memory
-            // address, so biber's order is arbitrary); use a fixed string.
-            _ => "ARRAY".to_string(),
-        };
-        let s = self.sort_norm(&raw, field);
+        let raw = v.and_then(Value::as_str).unwrap_or("");
+        let s = self.sort_norm(raw, field);
         process_sort_attributes(&s, a)
     }
 
@@ -750,14 +753,12 @@ impl<'a> Gen<'a> {
             .and_then(J::as_str))
     }
 
-    /// `_namestring` (Internals.pm:1589). Per-name and per-namelist
-    /// `useprefix` and `sortingnamekeytemplatename` overrides leak to the
-    /// following names (BB-019, `per-name-option-leak`).
+    /// `_namestring` (Internals.pm:1589), with per-namelist and per-name
+    /// `useprefix` and `sortingnamekeytemplatename` overrides.
     fn namestring(&self, key: &str, be: &Entry, field: &str) -> String {
         let Some(Value::Names(nlid)) = be.get_field(field) else {
             return String::new();
         };
-        let leak = self.quirk(Quirk::PerNameOptionLeak);
         let et = be.entrytype();
         let names = self.sec.names.list(*nlid);
         let count = names.names.len();
@@ -810,19 +811,9 @@ impl<'a> Gen<'a> {
         let mut out = String::new();
         for nid in names.names.iter().take(take) {
             let n = self.sec.names.name(*nid);
-            let mut n_useprefix = useprefix.clone();
-            if let Some(u) = slot_str(&n.slots, "useprefix") {
-                n_useprefix = Some(u.to_string());
-            }
-            let mut n_snkname = snkname.clone();
-            if let Some(s) = slot_str(&n.slots, "sortingnamekeytemplatename") {
-                n_snkname = s.to_string();
-            }
-            if leak {
-                useprefix = n_useprefix.clone();
-                snkname = n_snkname.clone();
-            }
-            let Some(snk) = self.snk.and_then(|m| m.get(&n_snkname)) else {
+            let n_useprefix = slot_str(&n.slots, "useprefix").or(useprefix.as_deref());
+            let n_snkname = slot_str(&n.slots, "sortingnamekeytemplatename").unwrap_or(&snkname);
+            let Some(snk) = self.snk.and_then(|m| m.get(n_snkname)) else {
                 continue;
             };
             for kp in &snk.template {
@@ -837,7 +828,7 @@ impl<'a> Gen<'a> {
                                     .cfg
                                     .blx
                                     .registry
-                                    .map_boolean_tonum("useprefix", n_useprefix.as_deref()),
+                                    .map_boolean_tonum("useprefix", n_useprefix),
                                 Some(o) => self.opt_str(o, Some(et), Some(key)).map(str::to_string),
                                 None => None,
                             };
@@ -882,9 +873,9 @@ impl<'a> Gen<'a> {
         out
     }
 
-    /// `_liststring` (Internals.pm:1722) for non-verbatim lists (the
-    /// verbatim variant is unreachable from sorting, see `dispatch`).
-    fn liststring(&self, key: &str, be: &Entry, field: &str) -> String {
+    /// `_liststring` (Internals.pm:1712): verbatim/uri items are not
+    /// normalised, only stripped of `nosort` patterns.
+    fn liststring(&self, key: &str, be: &Entry, field: &str, verbatim: bool) -> String {
         let et = be.entrytype();
         let Some(Value::List(items)) = be.get_field(field) else {
             return String::new();
@@ -902,7 +893,14 @@ impl<'a> Gen<'a> {
             };
             items = &items[..n];
         }
-        let parts: Vec<String> = items.iter().map(|i| self.sort_norm(i, field)).collect();
+        let parts: Vec<String> = if verbatim {
+            items
+                .iter()
+                .map(|i| strings::strip_nosort(self.cfg, i, field))
+                .collect()
+        } else {
+            items.iter().map(|i| self.sort_norm(i, field)).collect()
+        };
         let mut s = parts.join("!");
         let trimmed = s
             .trim_end_matches(perl_compat::unicode::is_perl_space)

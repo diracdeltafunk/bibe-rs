@@ -181,12 +181,11 @@
            givenun=0}}%
       }
       \name{editor}{1}{}{%
-        {{un=0,uniquepart=base,hash=760e14d3f23d00643801e61bf97961ac}{%
+        {{hash=760e14d3f23d00643801e61bf97961ac}{%
            family={Wagner},
            familyi={W\bibinitperiod},
            given={Velten},
-           giveni={V\bibinitperiod},
-           givenun=0}}%
+           giveni={V\bibinitperiod}}}%
       }
       \list{location}{1}{%
         {Hildesheim}%
@@ -300,12 +299,11 @@
            givenun=0}}%
       }
       \name{editor}{1}{}{%
-        {{un=0,uniquepart=base,hash=760e14d3f23d00643801e61bf97961ac}{%
+        {{hash=760e14d3f23d00643801e61bf97961ac}{%
            family={Wagner},
            familyi={W\bibinitperiod},
            given={Velten},
-           giveni={V\bibinitperiod},
-           givenun=0}}%
+           giveni={V\bibinitperiod}}}%
       }
       \list{location}{1}{%
         {Hildesheim}%

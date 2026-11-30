@@ -48,6 +48,7 @@
       \field{year}{1990}
       \true{nocite}
       \warn{\item Datamodel: book entry 'bad' (refs.bib): Invalid field 'issn' for entrytype 'book'}
+      \warn{\item Datamodel: book entry 'bad' (refs.bib): Invalid ISBN in value of field 'isbn'}
       \warn{\item Datamodel: book entry 'bad' (refs.bib): Invalid ISSN in value of field 'issn'}
     \endentry
     \entry{knuth}{book}{}{}

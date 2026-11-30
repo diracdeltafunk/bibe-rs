@@ -49,6 +49,7 @@ biblatex-examples/93-nameparts
 biblatex-examples/94-labelprefix
 biblatex-examples/96-dates
 biblatex-examples/97-annotations
+bugs/bb-007-section-without-datasource
 bugs/bb-015-bbl-comma-cleanup
 bugs/bb-016-rangelen-zero-digit
 bugs/bb-017-sortkey-eval
@@ -80,7 +81,6 @@ bugs/bb-041-name-commas
 bugs/bb-042-sort-column-type
 bugs/bb-043-sortlocale-vs-set-locale
 bugs/bb-044-sortinithash-locale
-bugs/bb-045-collate-options-doc-syntax
 bugs/bb-046-safechars-verbatim
 bugs/bb-049-empty-section-no-refsection
 bugs/bb-050-bltxml-eprint
@@ -92,13 +92,11 @@ bugs/bb-060-per-name-options-order
 bugs/bb-061-mincrossrefs-promotion-order
 bugs/bb-062-dynamic-sets-nocite-order
 bugs/bb-065-warning-order
-bugs/bb-066-missing-configfile-ignored
-bugs/bb-067-dieondatamodel-no-early-exit
 bugs/bb-073-fastsort-warns
-bugs/bb-075-debug-btparse-not-fatal
 bugs/bb-078-month-not-integer-warning
 bugs/bb-080-isbn-checksum
 bugs/others-pop-shared-list
+io/enc-out-iso-2022-kr
 ported/annotations-1
 ported/basic-misc-1
 ported/basic-misc-2

@@ -1,0 +1,5 @@
+description = "biblatex example 95-customlists.tex"
+source = "$TEXMFDIST/doc/latex/biblatex/examples/95-customlists.tex (lualatex -draftmode, tools/corpus/gen_examples.py)"
+args = ["--noconf", "95-customlists.bcf"]
+outputs = ["95-customlists.bbl"]
+tags = ["suite:biblatex-examples", "engine:lualatex", "style:authoryear"]

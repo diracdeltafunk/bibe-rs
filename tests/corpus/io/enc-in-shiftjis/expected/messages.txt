@@ -1,1 +1,2 @@
-WARN - BibTeX subsystem: warning: comma(s) at end of name (removing)
+WARN - BibTeX subsystem: encoding6.bib, line 22, name 1, warning: comma(s) at end of name (removing)
+WARN - Name "," in key 'long' has no family part: skipping entry 'long'

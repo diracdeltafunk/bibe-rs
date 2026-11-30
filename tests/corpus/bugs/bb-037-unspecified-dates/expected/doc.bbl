@@ -38,12 +38,11 @@
     \entry{d16}{misc}{}{}
       \field{sortinit}{1}
       \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
-      \field{extradatescope}{labelyear}
-      \field{labeldatesource}{}
+      \field{labeldatesource}{nodate}
       \field{labeltitlesource}{title}
       \field{title}{16}
-      \field{year}{}
       \true{nocite}
+      \warn{\item misc entry 'd16' (test.bib): Invalid format 'XXXX' of date field 'date' - ignoring}
     \endentry
     \entry{d19}{misc}{}{}
       \field{sortinit}{1}
@@ -74,12 +73,11 @@
     \entry{d03}{misc}{}{}
       \field{sortinit}{3}
       \field{sortinithash}{ad6fe7482ffbd7b9f99c9e8b5dccd3d7}
-      \field{extradatescope}{labelyear}
-      \field{labeldatesource}{}
+      \field{labeldatesource}{nodate}
       \field{labeltitlesource}{title}
       \field{title}{3}
-      \field{year}{}
       \true{nocite}
+      \warn{\item misc entry 'd03' (test.bib): Invalid format '199X-05' of date field 'date' - ignoring}
     \endentry
     \entry{d04}{misc}{}{}
       \field{sortinit}{4}

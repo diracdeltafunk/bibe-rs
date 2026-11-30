@@ -15,6 +15,10 @@ const SKIP: &[(&str, &str)] = &[
         "bibtex output is deferred (DC-030)",
     ),
     ("ported/full-bibtex-", "bibtex output is deferred (DC-030)"),
+    (
+        "bugs/bb-010-collate-ignorechar-crash",
+        "-c ignoreChar is not implemented (DC-008)",
+    ),
 ];
 
 fn cases(prefixes: &[&str]) -> Vec<String> {

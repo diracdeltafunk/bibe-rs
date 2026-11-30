@@ -102,12 +102,11 @@
            familyi={X\bibinitperiod},
            given={Al},
            giveni={A\bibinitperiod}}}%
-        {{un=0,uniquepart=base,hash=9d63e86c3bdb02f4190134dd1227e677}{%
+        {{hash=9d63e86c3bdb02f4190134dd1227e677}{%
            family={Xb},
            familyi={X\bibinitperiod},
            given={Bo},
-           giveni={B\bibinitperiod},
-           givenun=0}}%
+           giveni={B\bibinitperiod}}}%
       }
       \list{location}{2}{%
         {XLoc2}%

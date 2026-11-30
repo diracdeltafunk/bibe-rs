@@ -7,7 +7,7 @@
 //! runs and writes them back to [`SectionState::shared_lists`] (the shape of
 //! the phase dumps, which the `.bbl` writer reads).
 
-use crate::model::{Entry, NameArena, NameList, NameListId, SectionState, Value};
+use crate::model::{Entry, NameArena, NameList, NameListId, SectionState};
 use std::collections::{BTreeSet, HashMap};
 
 type Slot = (String, String);
@@ -93,16 +93,8 @@ impl SharedLists {
     }
 }
 
-/// Is this value a Perl array reference (what `shared_lists` tracks)?
-pub fn is_array(v: &Value) -> bool {
-    matches!(
-        v,
-        Value::List(_) | Value::Ranges(_) | Value::Other(serde_json::Value::Array(_))
-    )
-}
-
-/// A deep copy of a name list (new list and name ids), for the
-/// `shared-namelists` quirk fixed (BB-026).
+/// A deep copy of a name list (new list and name ids): inherited name lists
+/// are not shared with the parent (BB-026, fixed in biber 2.23).
 pub fn clone_names(arena: &mut NameArena, id: NameListId) -> NameListId {
     let src = arena.list(id).clone();
     let names = src

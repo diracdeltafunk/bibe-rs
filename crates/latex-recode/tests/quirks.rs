@@ -7,26 +7,28 @@ fn nfc(s: &str) -> String {
 }
 
 #[test]
-fn bb029_reproduced_by_default() {
+fn biber_2_23_decoding() {
     let r = Recoder::builtin("base", "base", RecodeOptions::default());
-    assert_eq!(r.decode("\\textdollar{}5"), "${}5");
-    assert_eq!(r.decode("\\textdollar 5\\textpercent"), "$5%");
-    assert_eq!(nfc(&r.decode("\\pounds{}7 \\pounds {}7")), "£{}7 £7");
-    assert_eq!(r.decode("\\ss{}x"), "ßx");
-}
-
-#[test]
-fn bb029_fixed() {
-    let r = Recoder::builtin("base", "base", RecodeOptions::FIXED);
+    // BB-029: TeX specials stay macros, `{}` ends symbol macros
     assert_eq!(r.decode("\\textdollar{}5"), "\\textdollar{}5");
     assert_eq!(r.decode("\\textampersand x"), "\\textampersand x");
-    assert_eq!(nfc(&r.decode("\\pounds{}7 \\pounds {}7")), "£7 £{}7");
-    let only_a = RecodeOptions {
-        fix_raw_specials: true,
-        ..RecodeOptions::BIBER
-    };
-    let r = Recoder::builtin("base", "base", only_a);
-    assert_eq!(nfc(&r.decode("\\pounds{}7\\textless{}")), "£{}7<{}");
+    assert_eq!(
+        nfc(&r.decode("\\pounds{}7 \\pounds {}7")),
+        "\u{a3}7 \u{a3}{}7"
+    );
+    assert_eq!(r.decode("\\ss{}x"), "\u{df}x");
+    // \char: braces, backslash, controls and non-characters stay
+    assert_eq!(
+        r.decode("\\char\"7B \\char92 \\char'11 \\char65"),
+        "\\char\"7B \\char92 \\char'11 A"
+    );
+    assert_eq!(r.decode("\\char\"FDD0"), "\u{fdd0}");
+    // \ding takes a decimal code
+    assert_eq!(r.decode("\\ding{42}"), "\\ding{42}"); // (dings are in the full set)
+    // the tie accent spans two letters
+    assert_eq!(nfc(&r.decode("\\t{oo}")), "o\u{361}o");
+    // the endash in C\textendash118/07
+    assert_eq!(r.decode("C\\textendash118/07"), "C\u{2013}118/07");
 }
 
 #[test]
@@ -42,9 +44,10 @@ fn normalisation_options() {
 #[test]
 fn null_sets() {
     let r = Recoder::builtin("null", "null", RecodeOptions::BIBER);
-    // Brace elimination still runs with the null decode set (no protection
-    // of single-letter groups, which needs the diacritics type).
-    assert_eq!(r.decode("{I} \\i"), "I \\i");
+    // The null decode set turns decoding off (after the \\hbox step), and
+    // the result is not normalised.
+    assert_eq!(r.decode("{I} \\i \\hbox {x}"), "{I} \\i \\hbox{x}");
+    assert_eq!(r.decode("e\u{301}"), "e\u{301}");
     assert_eq!(r.encode("ı é"), "ı é");
 }
 

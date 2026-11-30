@@ -130,7 +130,7 @@
     \endentry
     \entry{bulgakov}{book}{}{}
       \name{author}{1}{}{%
-        {{un=1,uniquepart=given,uniquenametemplatename=russian,labelalphanametemplatename=russian,sortingnamekeytemplatename=russian,namehashtemplatename=russian,hash=7d98a815373c24060eb51236d1d34d90}{%
+        {{un=1,uniquepart=given,labelalphanametemplatename=russian,namehashtemplatename=russian,sortingnamekeytemplatename=russian,uniquenametemplatename=russian,hash=7d98a815373c24060eb51236d1d34d90}{%
            family={Булгаков},
            familyi={Б\bibinitperiod},
            given={Михаил},
@@ -161,7 +161,7 @@
     \endentry
     \entry{bulgakov:val}{book}{}{}
       \name{author}{1}{}{%
-        {{un=1,uniquepart=given,uniquenametemplatename=russian,labelalphanametemplatename=russian,sortingnamekeytemplatename=russian,namehashtemplatename=russian,hash=e2cbe238f84b861bef8bdfb48c5c19e6}{%
+        {{un=1,uniquepart=given,labelalphanametemplatename=russian,namehashtemplatename=russian,sortingnamekeytemplatename=russian,uniquenametemplatename=russian,hash=e2cbe238f84b861bef8bdfb48c5c19e6}{%
            family={Булгаков},
            familyi={Б\bibinitperiod},
            given={Валентин},
@@ -266,7 +266,7 @@
     \endentry
     \entry{dosto:1}{book}{}{}
       \name{author}{1}{}{%
-        {{un=2,uniquepart=given,uniquenametemplatename=russian,labelalphanametemplatename=russian,sortingnamekeytemplatename=russian,namehashtemplatename=russian,hash=9bba7a208a250f08a34c4e4030bdd841}{%
+        {{un=2,uniquepart=given,labelalphanametemplatename=russian,namehashtemplatename=russian,sortingnamekeytemplatename=russian,uniquenametemplatename=russian,hash=9bba7a208a250f08a34c4e4030bdd841}{%
            family={Достоевский},
            familyi={Д\bibinitperiod},
            given={Александр},
@@ -297,7 +297,7 @@
     \endentry
     \entry{dosto:2}{book}{}{}
       \name{author}{1}{}{%
-        {{un=2,uniquepart=given,uniquenametemplatename=russian,labelalphanametemplatename=russian,sortingnamekeytemplatename=russian,namehashtemplatename=russian,hash=27898989a4c49e883bcf8124ab896a5d}{%
+        {{un=2,uniquepart=given,labelalphanametemplatename=russian,namehashtemplatename=russian,sortingnamekeytemplatename=russian,uniquenametemplatename=russian,hash=27898989a4c49e883bcf8124ab896a5d}{%
            family={Достоевский},
            familyi={Д\bibinitperiod},
            given={Андрей},
@@ -421,7 +421,7 @@
     \endentry
     \entry{dameke}{book}{}{}
       \name{author}{1}{}{%
-        {{un=2,uniquepart=papponymic,uniquenametemplatename=ethiopian,labelalphanametemplatename=ethiopian,sortingnamekeytemplatename=ethiopian,namehashtemplatename=ethiopian,hash=a47ef967f8e942df3d16e6f02df075b0}{%
+        {{un=2,uniquepart=papponymic,labelalphanametemplatename=ethiopian,namehashtemplatename=ethiopian,sortingnamekeytemplatename=ethiopian,uniquenametemplatename=ethiopian,hash=a47ef967f8e942df3d16e6f02df075b0}{%
            given={Kebede},
            giveni={K\bibinitperiod},
            patronymic={Daniel},
@@ -451,7 +451,7 @@
     \endentry
     \entry{demeke}{book}{}{}
       \name{author}{1}{}{%
-        {{un=2,uniquepart=papponymic,uniquenametemplatename=ethiopian,labelalphanametemplatename=ethiopian,sortingnamekeytemplatename=ethiopian,namehashtemplatename=ethiopian,hash=d61a00c061e2325832dfdca1b48f40a2}{%
+        {{un=2,uniquepart=papponymic,labelalphanametemplatename=ethiopian,namehashtemplatename=ethiopian,sortingnamekeytemplatename=ethiopian,uniquenametemplatename=ethiopian,hash=d61a00c061e2325832dfdca1b48f40a2}{%
            given={Kebede},
            giveni={K\bibinitperiod},
            patronymic={Daniel},
@@ -481,7 +481,7 @@
     \endentry
     \entry{james}{book}{}{}
       \name{author}{1}{}{%
-        {{un=2,uniquepart=patronymic,uniquenametemplatename=ethiopian,labelalphanametemplatename=ethiopian,sortingnamekeytemplatename=ethiopian,namehashtemplatename=ethiopian,hash=d509253a5e2f20e3c56414a470b1f298}{%
+        {{un=2,uniquepart=patronymic,labelalphanametemplatename=ethiopian,namehashtemplatename=ethiopian,sortingnamekeytemplatename=ethiopian,uniquenametemplatename=ethiopian,hash=d509253a5e2f20e3c56414a470b1f298}{%
            given={Kebede},
            giveni={K\bibinitperiod},
            patronymic={James},
@@ -511,7 +511,7 @@
     \endentry
     \entry{jonathan}{book}{}{}
       \name{author}{1}{}{%
-        {{un=2,uniquepart=patronymic,uniquenametemplatename=ethiopian,labelalphanametemplatename=ethiopian,sortingnamekeytemplatename=ethiopian,namehashtemplatename=ethiopian,hash=f069b7f88704623729bf06154ae70035}{%
+        {{un=2,uniquepart=patronymic,labelalphanametemplatename=ethiopian,namehashtemplatename=ethiopian,sortingnamekeytemplatename=ethiopian,uniquenametemplatename=ethiopian,hash=f069b7f88704623729bf06154ae70035}{%
            given={Kebede},
            giveni={K\bibinitperiod},
            patronymic={Jonathan},
@@ -541,7 +541,7 @@
     \endentry
     \entry{william}{book}{}{}
       \name{author}{1}{}{%
-        {{un=2,uniquepart=patronymic,uniquenametemplatename=ethiopian,labelalphanametemplatename=ethiopian,sortingnamekeytemplatename=ethiopian,namehashtemplatename=ethiopian,hash=bc3024d7f04e5dc55bdb33fe293d39f4}{%
+        {{un=2,uniquepart=patronymic,labelalphanametemplatename=ethiopian,namehashtemplatename=ethiopian,sortingnamekeytemplatename=ethiopian,uniquenametemplatename=ethiopian,hash=bc3024d7f04e5dc55bdb33fe293d39f4}{%
            given={Kebede},
            giveni={K\bibinitperiod},
            patronymic={William},
@@ -658,7 +658,7 @@
     \endentry
     \entry{tolstoy}{book}{}{}
       \name{author}{1}{}{%
-        {{un=0,uniquepart=base,uniquenametemplatename=russian,labelalphanametemplatename=russian,sortingnamekeytemplatename=russian,namehashtemplatename=russian,hash=d1371fc1e8bc1a3eb753e4a1265d4582}{%
+        {{un=0,uniquepart=base,labelalphanametemplatename=russian,namehashtemplatename=russian,sortingnamekeytemplatename=russian,uniquenametemplatename=russian,hash=d1371fc1e8bc1a3eb753e4a1265d4582}{%
            family={Толстой},
            familyi={Т\bibinitperiod},
            given={Лев},
@@ -767,7 +767,7 @@
     \endentry
     \entry{zhangx2}{book}{}{}
       \name{author}{1}{}{%
-        {{un=2,uniquepart=cjk,uniquenametemplatename=cjk,labelalphanametemplatename=cjk,sortingnamekeytemplatename=cjk,namehashtemplatename=cjk,hash=137db319fcba905b93146b1eb53decd1}{%
+        {{un=2,uniquepart=cjk,labelalphanametemplatename=cjk,namehashtemplatename=cjk,sortingnamekeytemplatename=cjk,uniquenametemplatename=cjk,hash=137db319fcba905b93146b1eb53decd1}{%
            family={Zhang},
            familyi={Z\bibinitperiod},
            given={Xuecheng},
@@ -804,7 +804,7 @@
     \endentry
     \entry{zhangx1}{book}{}{}
       \name{author}{1}{}{%
-        {{un=2,uniquepart=cjk,uniquenametemplatename=cjk,labelalphanametemplatename=cjk,sortingnamekeytemplatename=cjk,namehashtemplatename=cjk,hash=7590e773972833a2e409409600c23dd2}{%
+        {{un=2,uniquepart=cjk,labelalphanametemplatename=cjk,namehashtemplatename=cjk,sortingnamekeytemplatename=cjk,uniquenametemplatename=cjk,hash=7590e773972833a2e409409600c23dd2}{%
            family={Zhang},
            familyi={Z\bibinitperiod},
            given={Xuecheng},

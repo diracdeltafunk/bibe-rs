@@ -1,0 +1,5 @@
+description = "general.bcf with <dieonwarning>1</dieonwarning> in the config file"
+source = "vendor/biber/t/tdata/general.bcf"
+args = ["--configfile=dw.conf", "general.bcf"]
+outputs = ["general.bbl"]
+tags = ["suite:tdata", "feature:dieonwarning", "feature:configfile"]

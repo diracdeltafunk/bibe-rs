@@ -7,7 +7,6 @@ use crate::log::Fatal;
 use crate::model::{Entry, SectionState, Value};
 use crate::pipeline::Ctx;
 use crate::pipeline::fetch::SecExt;
-use crate::quirks::Quirk;
 use crate::{biber_error, info};
 use perl_compat::perl_truthy;
 
@@ -68,15 +67,10 @@ pub fn validate_datamodel(ctx: &mut Ctx, st: &mut SectionState) -> Result<(), Fa
         msgs.extend(check_data_constraints(dm, st, &mut sh, &key, &hd));
         for m in msgs {
             if die {
-                // BB-067: the entry lands in biber_error's `$nodie` slot.
-                if ctx.cfg.quirks.on(Quirk::DieondatamodelNoExit) {
-                    ctx.log.biber_error_nodie(crate::loc!(), &m);
-                } else {
-                    let r = biber_error!(ctx.log, "{m}");
-                    if r.is_err() {
-                        sh.store(st);
-                        return r;
-                    }
+                let r = biber_error!(ctx.log, "{m}");
+                if r.is_err() {
+                    sh.store(st);
+                    return r;
                 }
             } else {
                 warn_entry(ctx, st, &key, m);
@@ -260,11 +254,14 @@ fn datatype_ok(dt: &str, v: Option<&Value>, f: &str) -> bool {
                 is_integer(v)
             }
         }
-        "isbn" => as_scalar(v).is_some_and(|v| perl_compat::isbn::Isbn::new(v).is_some()),
+        // (the check digit too, since biber 2.23)
+        "isbn" => as_scalar(v)
+            .is_some_and(|v| perl_compat::isbn::Isbn::new(v).is_some_and(|i| i.is_valid())),
         "issn" => as_scalar(v)
             .is_some_and(|v| perl_compat::isbn::Issn::new(v).is_some_and(|i| i.is_valid())),
         "ismn" => as_scalar(v).is_some_and(|v| {
-            perl_compat::isbn::Ismn::new(v).is_some_and(|i| i.is_valid_perl_true())
+            perl_compat::isbn::Ismn::new(v)
+                .is_some_and(|i| i.is_valid() == perl_compat::isbn::ismn_code::GOOD_ISMN)
         }),
         _ => as_scalar(v).is_some(),
     }

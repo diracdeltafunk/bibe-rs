@@ -1,3 +1,5 @@
+@PREAMBLE{{\newcommand{\noop}[1]{}}}
+
 @STRING{JNL = "Journal of Things"}
 @STRING{LOC = "Berlin"}
 @STRING{PUB = "Publisher Name"}
@@ -31,28 +33,31 @@
 }
 
 @BOOK{unspec3,
-  DATE = {1999-00},
+  DATE = {1999-XX},
   TITLE = {Month unspecified},
 }
 
 @BOOK{unspec4,
-  DATE = {1999-01-00},
+  DATE = {1999-01-XX},
   TITLE = {Day unspecified},
 }
 
 @BOOK{unspec5,
-  DATE = {1999-00-00},
+  DATE = {1999-XX-XX},
   TITLE = {Day in year},
 }
 
 @BOOK{midnight,
-  DATE = {2020-01-01},
+  DATE = {2020-01-01T00:00:00},
   EVENTDATE = {2020-01-01T10:20:30+02:00},
   TITLE = {Midnight},
 }
 
 @BOOK{year0,
+  DATE = {0000},
+  NUMBER = {0},
   TITLE = {Year zero},
+  VOLUME = {0},
 }
 
 @BOOK{circa,
@@ -62,7 +67,7 @@
 }
 
 @BOOK{era,
-  DATE = {-44-03-15},
+  DATE = {-0044-03-15},
   TITLE = {BCE},
 }
 
@@ -92,19 +97,19 @@
 
 @ARTICLE{ann,
   AUTHOR = {Alpha, A. and Beta, B. and others},
-  AUTHOR+an:default = {1=corresponding;2:family=Lit},
-  URL = {http://example.org/a?b=c},
+  AUTHOR+an:default = {1=corresponding;2:family="Lit"},
   JOURNALTITLE = JNL,
   KEYWORDS = {a,b,c},
   TITLE = {Annotated},
   TITLE+an:alt = {=alternative},
+  URL = {http://example.org/a?b=c},
 }
 
 @ONLINE{verb,
-  URL = {http://example.org/caf\'e},
+  URLDATE = {2020-05-06},
   NOTE = {x},
   TITLE = {Ünïcödé “quotes” – dash ß},
-  URLDATE = {2020-05-06},
+  URL = {http://example.org/caf\'e},
 }
 
 @INPROCEEDINGS{opts,

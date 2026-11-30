@@ -124,30 +124,15 @@ pub fn grapheme_clusters(s: &str) -> Vec<&str> {
 }
 
 /// Switches for biber bugs that `latex_decode` reproduces by default.
+///
+/// There are none at present: the two that existed (BB-029, raw TeX
+/// specials and the `\textdollar{}5` terminator) were fixed in biber 2.23.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct RecodeOptions {
-    /// BB-029(a): biber decodes `\textdollar`, `\textpercent` and
-    /// `\textampersand` to raw `$`, `%` and `&`, which break the `.bbl`.
-    /// When set, macros whose decoding contains a TeX special character
-    /// (`$ % & # _ ^ ~ \ { }`) are left undecoded.
-    pub fix_raw_specials: bool,
-    /// BB-029(b): punctuation, symbol and greek macros are terminated by
-    /// `(?: \{\}|\s+|\b)` with a literal space, so `\textdollar{}5` decodes to
-    /// `${}5`. When set, they use the letters' `(?:\{\}|\s+|\b)`.
-    pub fix_space_braces: bool,
-}
+pub struct RecodeOptions {}
 
 impl RecodeOptions {
-    /// biber 2.22's behaviour (the default).
-    pub const BIBER: RecodeOptions = RecodeOptions {
-        fix_raw_specials: false,
-        fix_space_braces: false,
-    };
-    /// All quirk fixes on.
-    pub const FIXED: RecodeOptions = RecodeOptions {
-        fix_raw_specials: true,
-        fix_space_braces: true,
-    };
+    /// biber's behaviour (the default).
+    pub const BIBER: RecodeOptions = RecodeOptions {};
 }
 
 /// Error reading a recode data file.
@@ -251,7 +236,7 @@ impl Recoder {
         opts: RecodeOptions,
     ) -> Recoder {
         Recoder {
-            decode: tables::build_decode(&data.raw, decode_set, &opts),
+            decode: tables::build_decode(&data.raw, decode_set),
             encode: OnceLock::from(tables::build_encode(&data.raw, encode_set)),
             lazy_encode: None,
             opts,
@@ -263,7 +248,7 @@ impl Recoder {
     fn new_builtin(decode_set: &str, encode_set: &str, opts: RecodeOptions) -> Recoder {
         let data = RecodeData::builtin();
         Recoder {
-            decode: tables::build_decode(&data.raw, decode_set, &opts),
+            decode: tables::build_decode(&data.raw, decode_set),
             encode: OnceLock::new(),
             lazy_encode: Some((data, encode_set.to_owned())),
             opts,
@@ -312,7 +297,11 @@ impl Recoder {
 
     /// `latex_decode($text, normalize => …, normalization => …)`.
     pub fn decode_with(&self, text: &str, norm: Normalization) -> String {
-        let s = decode::decode_raw(&self.decode, &self.opts, text);
+        let s = decode::decode_raw(&self.decode, text);
+        if self.decode.null {
+            // the `null` set returns before normalisation
+            return s;
+        }
         match norm {
             Normalization::None => s,
             Normalization::Nfd => {
@@ -333,7 +322,8 @@ impl Recoder {
     /// itself (nothing to decode and already NFD).
     pub fn decode_cow<'t>(&self, text: &'t str) -> Cow<'t, str> {
         let unchanged = !decode::needs_work(text)
-            && (text.is_ascii()
+            && (self.decode.null
+                || text.is_ascii()
                 || unicode_normalization::is_nfd_quick(text.chars())
                     == unicode_normalization::IsNormalized::Yes);
         if unchanged {

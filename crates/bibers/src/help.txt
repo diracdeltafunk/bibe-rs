@@ -88,6 +88,13 @@ OPTIONS
         datamodel validation error is found. Default is to warn and
         continue.
 
+    --dieonwarning
+        Treat warnings as failures: biber runs to completion as usual
+        (writing its output and reporting all warnings), but exits with
+        status 1 if there were any warnings. This is useful for checking
+        data in scripts and automated builds. Errors still take precedence
+        and give exit status 2.
+
     --dot-include=section,field,xdata,crossref,xref,related
         Specifies the element to include in GraphViz DOT output format if
         the output format is 'dot'. You can also choose to display crossref,
@@ -284,7 +291,7 @@ OPTIONS
         set. file can be '-' to output directly to STDOUT. The legacy option
         --outfile is supported as an alias.
 
-    --output-format=dot|bibtex|biblatexml|bbl|bblxml|bibjson
+    --output-format=dot|bibtex|biblatexml|bbl|bblxml
         Biber output format. Default if not specified is of course, bbl. Use
         dot to output a GraphViz DOT file instead of .bbl. This is a
         directed graph of the bibliography data showing entries and, as

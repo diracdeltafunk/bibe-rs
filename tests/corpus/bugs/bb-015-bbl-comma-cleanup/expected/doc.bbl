@@ -43,7 +43,7 @@
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{journaltitle}{J}
-      \field{title}{Foo {bar}}
+      \field{title}{Foo {bar,}}
       \field{year}{2001}
       \field{dateera}{ce}
       \true{nocite}

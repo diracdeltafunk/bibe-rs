@@ -50,6 +50,7 @@ biblatex-examples/91-sorting-schemes
 biblatex-examples/92-bibliographylists
 biblatex-examples/93-nameparts
 biblatex-examples/94-labelprefix
+biblatex-examples/95-customlists
 biblatex-examples/96-dates
 biblatex-examples/97-annotations
 bltxml/allkeys-warnings
@@ -165,7 +166,11 @@ bugs/bb-080-isbn-checksum
 bugs/bb-093-clone-endyeardivision
 bugs/bb-094-labelcache-field-key
 bugs/bb-096-label-global-index-zero
+bugs/bb-196-conf-single-namepart
+bugs/bb-196-conf-single-translit
+bugs/bb-210-nodieonerror-bltxml-output
 bugs/others-pop-shared-list
+fuzz/bb-201-skipped-entry-related-crash
 fuzz/perlio-encoding-split-ascii
 fuzz/perlio-encoding-split-latin1
 fuzz/xname-csv-parse-error
@@ -608,9 +613,13 @@ tdata/full-bibtex
 tdata/full-dot
 tdata/general
 tdata/general-configfile
+tdata/general-dieonwarning
+tdata/general-dieonwarning-conf
+tdata/general-dieonwarning-error
 tdata/labelalpha
 tdata/labelalphaname
 tdata/maps
+tdata/nameparts
 tdata/names
 tdata/names_x
 tdata/options
@@ -627,6 +636,8 @@ tdata/sort-complex
 tdata/sort-names
 tdata/sort-order
 tdata/sort-uc
+tdata/tbt-errors
+tdata/tbt-errors-nodie
 tdata/translit
 tdata/truncation
 tdata/uniqueness-nameparts
@@ -637,7 +648,10 @@ tdata/uniqueness4
 tdata/uniqueness5
 tdata/uniqueness6
 tdata/uniqueness7
+tdata/xdata
 tdata/xdata-noloop
+tool/bb-230-preamble-cp1251
+tool/bb-230-preamble-safechars
 tool/bcf-default
 tool/bcf-full-bibtex-stdout
 tool/bcf-legacy-xname

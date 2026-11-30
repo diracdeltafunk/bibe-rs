@@ -1,21 +1,21 @@
+@Preamble{{\newcommand{\noop}[1]{}}}
+
 @String{Jnl = "Journal of Things"}
 @String{Loc = "Berlin"}
 @String{Pub = "Publisher Name"}
 
 @Book{season1,
-                Author       = {Doe, John},
-                Publisher    = Pub,
-                Date         = {2020-21},
-                Title        = {Spring book},
-                Yeardivision = {spring},
+                Author    = {Doe, John},
+                Publisher = Pub,
+                Date      = {2020-21},
+                Title     = {Spring book},
 }
 
 @Book{season2,
-                Author       = {Doe, John and von Neumann, Jr., John},
-                Location     = Loc,
-                Date         = {2020},
-                Title        = {Southern winter?},
-                Yeardivision = {winterS},
+                Author   = {Doe, John and von Neumann, Jr., John},
+                Location = Loc,
+                Date     = {2020-32},
+                Title    = {Southern winter?},
 }
 
 @Book{unspec1,
@@ -31,28 +31,31 @@
 }
 
 @Book{unspec3,
-                Date  = {1999-00},
+                Date  = {1999-XX},
                 Title = {Month unspecified},
 }
 
 @Book{unspec4,
-                Date  = {1999-01-00},
+                Date  = {1999-01-XX},
                 Title = {Day unspecified},
 }
 
 @Book{unspec5,
-                Date  = {1999-00-00},
+                Date  = {1999-XX-XX},
                 Title = {Day in year},
 }
 
 @Book{midnight,
-                Date      = {2020-01-01},
+                Date      = {2020-01-01T00:00:00},
                 Eventdate = {2020-01-01T10:20:30+02:00},
                 Title     = {Midnight},
 }
 
 @Book{year0,
-                Title = {Year zero},
+                Date   = {0000},
+                Number = {0},
+                Title  = {Year zero},
+                Volume = {0},
 }
 
 @Book{circa,
@@ -62,7 +65,7 @@
 }
 
 @Book{era,
-                Date  = {-44-03-15},
+                Date  = {-0044-03-15},
                 Title = {BCE},
 }
 
@@ -90,27 +93,34 @@
 
 @Article{ann,
                 Author            = {Alpha, A. and Beta, B. and others},
-                Author+an:default = {1=corresponding;2:family=Lit},
-                Url               = {http://example.org/a?b=c},
+                Author+an:default = {1=corresponding;2:family="Lit"},
                 Journaltitle      = Jnl,
                 Keywords          = {a,b,c},
                 Title             = {Annotated},
                 Title+an:alt      = {=alternative},
+                Url               = {http://example.org/a?b=c},
 }
 
 @Online{verb,
-                Url     = {http://example.org/caf\'e},
-                Note    = {x},
-                Title   = {\"{U}n\"{\i}c\"{o}d\'{e} \textquotedblleft{}quotes\textquotedblright{} -- dash \ss{}},
                 Urldate = {2020-05-06},
+                Note    = {x},
+                Title   = {\"{U}n\"{\i}c\"{o}d\'{e} \textquotedblleft{}quotes\textquotedblright{} -- dash
+													\
+													s
+													s
+													{
+													}
+													}
+													,
+                Url     = {http://example.org/caf\'e},
 }
 
 @Inproceedings{opts,
                 Options   = {skipbib=1},
                 Author    = {Ignored, Dup},
+                Date      = {2001-01},
                 Booktitle = {Proceedings},
                 Crossref  = {proc},
-                Date      = {2001-01},
                 Title     = {Options and a very long title that will need to be wrapped when the output is wrapped at
 															f
 															o

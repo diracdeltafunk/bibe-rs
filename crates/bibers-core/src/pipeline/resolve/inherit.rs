@@ -4,17 +4,13 @@
 //! Biber.pm:1654; `Biber::Entry::inherit_from`, Entry.pm:931).
 
 use super::graph::InhGraph;
-use super::{
-    SharedLists, copy_field, datefield_stems, datefields_now, entry_key, true_str, truthy,
-    warn_entry,
-};
+use super::{SharedLists, copy_field, datefield_stems, entry_key, true_str, truthy, warn_entry};
 use crate::bcf::templates::Inheritance;
 use crate::biber_error;
 use crate::config::blx::OptValue;
 use crate::log::Fatal;
 use crate::model::SectionState;
 use crate::pipeline::Ctx;
-use crate::quirks::Quirk;
 use crate::xmlin::XVal;
 use perl_compat::{fc, perl_truthy};
 use serde_json::{Map, Value as J};
@@ -80,7 +76,7 @@ pub fn set_inherit_from(
         if fc(&f) == "annotation" || fc(&f) == "shorthand" {
             continue;
         }
-        copy_field(ctx, st, sh, parent, &f, key, &f);
+        copy_field(st, sh, parent, &f, key, &f);
     }
     for df in datefield_stems(ctx) {
         let f = format!("{df}datesplit");
@@ -278,7 +274,7 @@ fn inherit_from(
                     continue;
                 }
                 if !st.section.entries[key].field_exists(&target) || fot == "true" {
-                    copy_field(ctx, st, &mut inh.sh, parent, source, key, &target);
+                    copy_field(st, &mut inh.sh, parent, source, key, &target);
                     ctx.run.annotations.inherit_annotations(
                         &source_key,
                         &target_key,
@@ -304,17 +300,11 @@ fn inherit_from(
             .keys()
             .map(|k| k.to_string())
             .collect();
-        let quirk = ctx.cfg.quirks.on(Quirk::CrossrefDateMeta);
         let mut filtered = Vec::new();
         let mut removed: Vec<String> = Vec::new();
         for f in fields {
             if inh.dateparts.contains(f.as_str()) {
-                // BB-023: only the main date's datesplit is checked.
-                let ds = if quirk {
-                    "datesplit".to_string()
-                } else {
-                    format!("{}datesplit", date_stem(&f))
-                };
+                let ds = format!("{}datesplit", date_stem(&f));
                 let p = &st.section.entries[parent];
                 let c = &st.section.entries[key];
                 if truthy(p.get_field(&ds))
@@ -333,21 +323,9 @@ fn inherit_from(
         }
         // Derived date fields are technically data: the parent's true
         // `<df><meta>` fields for the date fields not skipped.
-        let datefields = datefields_now(ctx);
-        let stems: Vec<&str> = datefields
-            .iter()
-            .filter(|datefield| {
-                let df = datefield.strip_suffix("date").unwrap_or(datefield);
-                // BB-022: compares date field names with datepart names, so
-                // never skips.
-                let skip = if quirk {
-                    removed.contains(datefield)
-                } else {
-                    removed.iter().any(|r| date_stem(r) == df)
-                };
-                !skip
-            })
-            .map(|d| d.strip_suffix("date").unwrap_or(d))
+        let stems: Vec<String> = datefield_stems(ctx)
+            .into_iter()
+            .filter(|df| !removed.iter().any(|r| date_stem(r) == df))
             .collect();
         let copies: Vec<(crate::model::Sym, crate::model::Value)> = st.section.entries[parent]
             .derivedfields
@@ -370,7 +348,7 @@ fn inherit_from(
                 continue;
             }
             if !st.section.entries[key].field_exists(&f) || override_target == "true" {
-                copy_field(ctx, st, &mut inh.sh, parent, &f, key, &f);
+                copy_field(st, &mut inh.sh, parent, &f, key, &f);
                 ctx.run
                     .annotations
                     .inherit_annotations(&source_key, &target_key, &f, &f, None);

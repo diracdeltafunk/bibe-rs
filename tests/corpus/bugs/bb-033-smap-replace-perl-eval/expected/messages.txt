@@ -1,0 +1,2 @@
+WARN - Cannot use sourcemap replacement '$1"' for 'ab', leaving it unchanged: Can't find string terminator '"' anywhere before EOF at (eval 423) line 1.
+WARN - Cannot use sourcemap replacement '[$3]\L$1$2\E+$+{rest}' for 'Big Title here', leaving it unchanged: 'require' trapped by operation mask at (eval 419) line 1.

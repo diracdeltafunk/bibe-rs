@@ -1,1 +1,1 @@
-ERROR - Cannot find 'missing.bcf'!
+ERROR - Cannot find control file 'missing.bcf'! - Did latex run successfully on your .tex file before you ran biber?

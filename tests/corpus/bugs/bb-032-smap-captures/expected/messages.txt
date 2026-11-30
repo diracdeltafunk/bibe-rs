@@ -1,0 +1,1 @@
+WARN - Cannot use sourcemap replacement '[$+{rest}]' for 'big', leaving it unchanged: 'require' trapped by operation mask at (eval 419) line 1.

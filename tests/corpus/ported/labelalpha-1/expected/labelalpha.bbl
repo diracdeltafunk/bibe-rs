@@ -1580,13 +1580,13 @@
            given={Luis},
            giveni={L\bibinitperiod}}}%
         {{hash=278ab74cd288c30024c63a0a8643c72d}{%
-           family={Juan},
+           family={{Juan}},
            familyi={J\bibinitperiod},
-           given={Ura\bibnamedelimb Ru},
+           given={{Ura Ru}},
            giveni={U\bibinitperiod},
-           prefix={von},
+           prefix={{von}},
            prefixi={v\bibinitperiod},
-           suffix={Sr},
+           suffix={{Sr}},
            suffixi={S\bibinitperiod}}}%
       }
       \strng{namehash}{0eefac836c3edb76aac486998b43ad55}
@@ -3187,13 +3187,13 @@
            given={Luis},
            giveni={L\bibinitperiod}}}%
         {{hash=278ab74cd288c30024c63a0a8643c72d}{%
-           family={Juan},
+           family={{Juan}},
            familyi={J\bibinitperiod},
-           given={Ura\bibnamedelimb Ru},
+           given={{Ura Ru}},
            giveni={U\bibinitperiod},
-           prefix={von},
+           prefix={{von}},
            prefixi={v\bibinitperiod},
-           suffix={Sr},
+           suffix={{Sr}},
            suffixi={S\bibinitperiod}}}%
       }
       \strng{namehash}{0eefac836c3edb76aac486998b43ad55}

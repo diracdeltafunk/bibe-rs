@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Oracle O3: run biber 2.22 from the pinned source tree (built copy in
+# Oracle O3: run biber (2.23) from the pinned source tree (built copy in
 # vendor/perl-build/biber-src) with the pinned perl in vendor/perl.
 # Data files (bcf.xsl, recode_data.xml, biber-tool.conf, schemata) are found
 # relative to Biber.pm, i.e. in biber-src/blib/lib/Biber, as in an installed biber.

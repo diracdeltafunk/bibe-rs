@@ -28,9 +28,11 @@
            giveni={J\bibinitperiod},
            givenun=0}}%
       }
+      \true{morelocation}
       \list{location}{1}{%
         {A}%
       }
+      \true{morepublisher}
       \list{publisher}{2}{%
         {X}%
         {Y}%
@@ -79,9 +81,11 @@
            giveni={J\bibinitperiod},
            givenun=0}}%
       }
+      \true{morelocation}
       \list{location}{1}{%
         {A}%
       }
+      \true{morepublisher}
       \list{publisher}{2}{%
         {X}%
         {Y}%

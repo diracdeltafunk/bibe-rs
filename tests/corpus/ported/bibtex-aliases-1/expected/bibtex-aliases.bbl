@@ -126,8 +126,8 @@
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{title}{Bristles}
+      \field{usere}{a string}
       \keyw{keyw1,keyw2}
-      \warn{\item Datamodel:  entry 'alias6' (bibtex-aliases.bib): Invalid entry type '' - defaulting to 'misc'}
       \warn{\item Datamodel: misc entry 'alias6' (bibtex-aliases.bib): Missing mandatory field - one of 'date, year' must be defined}
     \endentry
     \entry{alias2}{misc}{}{}

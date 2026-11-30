@@ -1,7 +1,7 @@
 #!/usr/bin/env perl
 # Oracle probe for bibers-core's configuration front end (milestone M1).
 #
-# Runs biber 2.22's own code (oracle O3) and dumps its post-parse state as
+# Runs biber's own code (oracle O3) and dumps its post-parse state as
 # canonical JSON, for differential tests against bibers.
 #
 # Usage (with the O3 perl, see tools/oracle/README.md "Run"):

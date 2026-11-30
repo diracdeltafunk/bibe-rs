@@ -20,7 +20,7 @@
 \refsection{0}
   \datalist[entry]{nyt/global//global/global/global}
     % sorting key for 'n1':
-    % mm,,vonAlphaAl vanZulu Zed,,T,0
+    % mm,,vonAlphaAl Zulu Zedvan,,T,0
     \entry{n1}{book}{}{}
       \name{author}{2}{}{%
         {{useprefix=true,hash=edb922b2a4e7f378f9842cebb18a80a9}{%

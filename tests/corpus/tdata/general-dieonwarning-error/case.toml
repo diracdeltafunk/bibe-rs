@@ -1,0 +1,5 @@
+description = "--dieonwarning with an error (an unknown --input-encoding): errors still give exit 2"
+source = "vendor/biber/t/tdata/general.bcf"
+args = ["--noconf", "--dieonwarning", "--input-encoding=bogus", "general.bcf"]
+outputs = ["general.bbl"]
+tags = ["suite:tdata", "feature:dieonwarning", "feature:encoding"]

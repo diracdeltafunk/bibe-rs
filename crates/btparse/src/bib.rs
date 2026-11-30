@@ -1,6 +1,5 @@
-//! The `.bib` lexer and parser (spec §2–§3), reproducing btparse's token
-//! modes, LL(1) error reporting and resynchronisation, and value
-//! post-processing.
+//! The `.bib` lexer and parser (spec §2–§3), reproducing Text::BibTeX 1.00's
+//! token modes, error messages and recovery, and value post-processing.
 
 use crate::diag::{Diag, DiagKind};
 use crate::macros::MacroTable;
@@ -23,10 +22,10 @@ pub enum Metatype {
 pub struct Field {
     /// Lower-cased (ASCII) field name.
     pub name: String,
-    /// The post-processed value; `None` when btparse yields `undef` (no value
-    /// was parsed, or the value is a single undefined macro).
+    /// The post-processed value; `None` when Text::BibTeX yields `undef` (no
+    /// value was parsed, or the value is a single macro without text).
     pub value: Option<String>,
-    /// Line of the field name.
+    /// Line of the field name (`$entry->line($field)`).
     pub line: u32,
 }
 
@@ -38,18 +37,17 @@ pub struct Entry {
     pub entry_type: String,
     /// The key of a regular entry, case preserved. `None` if absent/unparsed.
     pub key: Option<String>,
-    /// Fields in source order, *including* duplicates (btparse's
+    /// Fields in source order, *including* duplicates (Text::BibTeX's
     /// `fieldlist`). See [`Entry::get`] for `get` semantics.
     pub fields: Vec<Field>,
-    /// The value of `@preamble`/`@comment` entries (`None` = undef; the Perl
-    /// `value` method then returns `""`).
+    /// The value of `@preamble`/`@comment` entries (`None` = undef).
     pub value: Option<String>,
     /// `parse_ok`: false after any syntax or lexical *error*.
     pub parse_ok: bool,
-    /// Line of the `@`.
+    /// Line of the `@` (`$entry->line`).
     pub line: u32,
-    /// Diagnostics printed while this entry was read (including warnings
-    /// about junk *after* it, which btparse emits when it reads ahead).
+    /// Diagnostics reported while this entry was read (including warnings
+    /// about junk *after* it, which Text::BibTeX reports when it reads ahead).
     pub diags: Vec<Diag>,
 }
 
@@ -68,6 +66,15 @@ impl Entry {
         self.fields.iter().any(|f| f.name == name)
     }
 
+    /// `$entry->line($field)`: the line of the *last* occurrence.
+    pub fn field_line(&self, name: &str) -> Option<u32> {
+        self.fields
+            .iter()
+            .rev()
+            .find(|f| f.name == name)
+            .map(|f| f.line)
+    }
+
     /// `map { [$_, $entry->get($_)] } $entry->fieldlist`: every occurrence
     /// paired with the value of the last occurrence of that name.
     pub fn fieldlist_values(&self) -> impl Iterator<Item = (&str, Option<&str>)> {
@@ -77,29 +84,15 @@ impl Entry {
     }
 }
 
-/// What the parser yields per call to `Text::BibTeX::Entry->new`.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Item {
-    Entry(Entry),
-    /// Text::BibTeX returned false although input remains (the entry type
-    /// was missing), so biber's read loop stops here. If `fatal`, libbtparse
-    /// terminated the process instead (biber dies).
-    Stop {
-        diags: Vec<Diag>,
-        fatal: bool,
-    },
-}
-
-/// libbtparse's process-global state: the macro table and the parser's
-/// error-recovery flag (spec §3.4), both of which persist across files.
+/// Text::BibTeX's process-global state: the macro table, which persists
+/// across files.
 #[derive(Clone, Debug)]
 pub struct BtState {
     pub macros: MacroTable,
-    /// PCCTS `zzresynch`'s static `consumed` flag.
-    resync_consumed: bool,
 }
 
 impl Default for BtState {
+    /// The state right after Text::BibTeX is loaded (month macros defined).
     fn default() -> Self {
         Self::new(MacroTable::text_bibtex_initial())
     }
@@ -107,10 +100,7 @@ impl Default for BtState {
 
 impl BtState {
     pub fn new(macros: MacroTable) -> Self {
-        BtState {
-            macros,
-            resync_consumed: true,
-        }
+        BtState { macros }
     }
 
     /// State as in biber before reading its first data source.
@@ -119,24 +109,13 @@ impl BtState {
     }
 
     /// Parse a whole file, collecting what biber's `while (Entry->new)` loop
-    /// sees: entries up to the first [`Item::Stop`], plus diagnostics.
+    /// sees: the entries and the diagnostics.
     pub fn parse(&mut self, src: &str) -> ParsedFile {
         let mut p = Parser::new(src, self);
-        let mut entries = Vec::new();
-        let mut stop = None;
-        for item in p.by_ref() {
-            match item {
-                Item::Entry(e) => entries.push(e),
-                Item::Stop { diags, fatal } => {
-                    stop = Some((diags, fatal));
-                    break;
-                }
-            }
-        }
+        let entries: Vec<Entry> = p.by_ref().collect();
         let trailing = std::mem::take(&mut p.pending);
         ParsedFile {
             entries,
-            stop,
             trailing_diags: trailing,
         }
     }
@@ -146,19 +125,16 @@ impl BtState {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ParsedFile {
     pub entries: Vec<Entry>,
-    /// `Some` if reading stopped early (see [`Item::Stop`]).
-    pub stop: Option<(Vec<Diag>, bool)>,
-    /// Diagnostics printed after the last entry was returned.
+    /// Diagnostics reported after the last entry was returned.
     pub trailing_diags: Vec<Diag>,
 }
 
 impl ParsedFile {
-    /// All diagnostics in print order.
+    /// All diagnostics in report order.
     pub fn all_diags(&self) -> impl Iterator<Item = &Diag> {
         self.entries
             .iter()
             .flat_map(|e| e.diags.iter())
-            .chain(self.stop.iter().flat_map(|(d, _)| d.iter()))
             .chain(self.trailing_diags.iter())
     }
 }
@@ -185,7 +161,7 @@ enum Tk {
     Hash,
     Comma,
     Str,
-    /// the `"` btparse returns after a comment entry with a bad delimiter
+    /// the `"` returned after a comment entry with a bad delimiter
     Junk,
     Eof,
 }
@@ -200,22 +176,37 @@ struct Token {
     delim: u8,
     /// For EntryOpen/EntryClose: the character.
     ch: u8,
+    /// Line at the end of the token (where diagnostics about it are reported).
     line: u32,
+    /// Byte offset and line of the token's first character.
+    start: usize,
+    start_line: u32,
 }
 
 impl Token {
-    fn simple(kind: Tk, ch: u8, line: u32) -> Self {
-        Token {
-            kind,
-            text: Vec::new(),
-            delim: 0,
-            ch,
-            line,
-        }
+    /// A NAME or NUMBER starting with `@` inside an entry: Text::BibTeX takes
+    /// it for the start of a new entry where it expects a field name, a
+    /// comma, a `=` or the end of the entry (spec §3.3).
+    fn is_at_name(&self) -> bool {
+        matches!(self.kind, Tk::Name | Tk::Number) && self.text.first() == Some(&b'@')
     }
 
-    /// The text btparse shows in `found "<text>"`.
+    /// The text Text::BibTeX shows in `found "<text>"`: at most 200 bytes
+    /// (cut at a character boundary), followed by `...` if it is longer.
     fn found_text(&self) -> String {
+        let mut t = self.full_text();
+        if t.len() > FOUND_MAX {
+            let mut cut = FOUND_MAX;
+            while !t.is_char_boundary(cut) {
+                cut -= 1;
+            }
+            t.truncate(cut);
+            t.push_str("...");
+        }
+        t
+    }
+
+    fn full_text(&self) -> String {
         match self.kind {
             Tk::Name | Tk::Number => String::from_utf8_lossy(&self.text).into_owned(),
             Tk::Str => {
@@ -228,7 +219,7 @@ impl Token {
                 v.push(self.delim);
                 v.extend_from_slice(&self.text);
                 v.push(close);
-                printf_mangle(&String::from_utf8_lossy(&v))
+                String::from_utf8_lossy(&v).into_owned()
             }
             Tk::At => "@".into(),
             Tk::Equals => "=".into(),
@@ -241,57 +232,8 @@ impl Token {
     }
 }
 
-/// btparse passes the offending token text to `printf` as part of the
-/// format string (spec §8.3), so `%` sequences in it are interpreted.
-fn printf_mangle(s: &str) -> String {
-    if !s.contains('%') {
-        return s.to_string();
-    }
-    let mut out = String::with_capacity(s.len());
-    let mut it = s.chars().peekable();
-    while let Some(c) = it.next() {
-        if c != '%' {
-            out.push(c);
-            continue;
-        }
-        // flags, width, precision, length modifiers
-        let mut width = 0usize;
-        let mut left = false;
-        let mut in_prec = false;
-        while let Some(&n) = it.peek() {
-            match n {
-                '-' => left = true,
-                '.' => in_prec = true,
-                '0'..='9' if !in_prec => {
-                    width = width
-                        .saturating_mul(10)
-                        .saturating_add(n as usize - '0' as usize);
-                }
-                '+' | ' ' | '#' | '0'..='9' | '\'' | 'h' | 'l' | 'L' | 'q' | 'j' | 'z' | 't' => {}
-                _ => break,
-            }
-            it.next();
-        }
-        match it.next() {
-            None => {}
-            Some('%') => {
-                let pad = " ".repeat(width.saturating_sub(1).min(4096));
-                if left {
-                    out.push('%');
-                    out.push_str(&pad);
-                } else {
-                    out.push_str(&pad);
-                    out.push('%');
-                }
-            }
-            Some('d' | 'i' | 'o' | 'u' | 'x' | 'X') => out.push('0'),
-            Some('s') => out.push_str("(null)"),
-            Some('c') => {}
-            Some(other) => out.push(other),
-        }
-    }
-    out
-}
+/// The longest token text shown in a syntax error, in bytes.
+const FOUND_MAX: usize = 200;
 
 fn describe(t: Tk) -> &'static str {
     match t {
@@ -336,28 +278,36 @@ fn is_plain_string_byte(b: u8) -> bool {
     )
 }
 
-/// Characters that are invalid tokens (reported, then skipped together with
-/// the following byte).
+/// Characters that are invalid tokens outside the top level (reported and
+/// skipped).
 #[inline]
 fn is_invalid_byte(b: u8) -> bool {
     (b < 0x20 && !is_ws(b)) || b == 0x7f || b == b'\'' || b == b'\\'
 }
 
 fn metatype_of(name: &[u8]) -> Metatype {
-    if name.eq_ignore_ascii_case(b"comment") {
-        Metatype::Comment
-    } else if name.eq_ignore_ascii_case(b"preamble") {
-        Metatype::Preamble
-    } else if name.eq_ignore_ascii_case(b"string") {
-        Metatype::MacroDef
-    } else {
-        Metatype::Regular
+    match lower(&String::from_utf8_lossy(name)).as_str() {
+        "comment" => Metatype::Comment,
+        "preamble" => Metatype::Preamble,
+        "string" => Metatype::MacroDef,
+        _ => Metatype::Regular,
     }
 }
 
-/// What libbtparse prints when a string token contains a NUL byte, just
-/// before it aborts (spec §2.6).
-const NUL_ASSERT: &str = r#"Assertion failed: ((txt[0] == '{' && txt[len-1] == '}') || (txt[0] == '\"' && txt[len-1] == '\"')), function zzcr_attr, file lex_auxiliary.c, line 158."#;
+/// Text::BibTeX's lower-casing of entry types, field and macro names: every
+/// character's (context-free) lower case, as Perl's `lc` (spec §2.4).
+pub(crate) fn lower(s: &str) -> String {
+    if s.is_ascii() {
+        s.to_ascii_lowercase()
+    } else {
+        s.chars().flat_map(char::to_lowercase).collect()
+    }
+}
+
+/// The warning for a NUL byte (Text::BibTeX checks its input as UTF-8 and
+/// replaces the byte with U+FFFD, spec §2.6).
+const NUL_WARNING: &str = "invalid UTF-8 byte sequence (replaced with U+FFFD)";
+const REPLACEMENT: &[u8] = "\u{FFFD}".as_bytes();
 
 /// Piece state while reading string text (spec §2.6).
 struct Pieces {
@@ -388,12 +338,14 @@ struct Lexer<'s> {
     mode: Mode,
     metatype: Metatype,
     opener: u8,
+    /// characters of junk seen at the top level since the last `@`
     junk: usize,
     /// the previous top-level character was junk (a `%` then does not start
     /// a comment)
     junk_run: bool,
-    /// a NUL byte inside a string made libbtparse abort (spec §2.6)
-    fatal: bool,
+    /// the line of the last NUL warning: Text::BibTeX 1.00 warns about NUL
+    /// bytes at most once per line, wherever they are (Z-006..Z-009)
+    nul_warned_line: Option<u32>,
 }
 
 impl<'s> Lexer<'s> {
@@ -401,48 +353,67 @@ impl<'s> Lexer<'s> {
         out.push(Diag::new(DiagKind::Warning, self.line, msg));
     }
 
-    /// Skip a `%` comment. Returns false (after reporting) if it runs into
-    /// the end of input without a newline.
-    fn skip_comment(&mut self, out: &mut Vec<Diag>) -> bool {
-        let start = self.pos;
-        match self.src[self.pos..].iter().position(|&b| b == b'\n') {
-            Some(off) => {
-                self.pos += off + 1;
-                self.line += 1;
-                true
-            }
-            None => {
-                // At the top level, a run without blanks is lexed as junk
-                // instead (spec §2.3); otherwise it is an invalid token.
-                let rest = &self.src[start..];
-                let junk = self.mode == Mode::Top && !rest.iter().any(|&b| b == b' ' || b == b'\t');
-                if !junk {
-                    let text = String::from_utf8_lossy(&self.src[start..]).into_owned();
-                    out.push(Diag::new(DiagKind::InvalidToken, self.line, text));
-                }
-                self.pos = self.src.len();
-                false
-            }
+    /// Warn about a NUL byte, unless this line already had that warning.
+    fn warn_nul(&mut self, out: &mut Vec<Diag>) {
+        if self.nul_warned_line != Some(self.line) {
+            self.nul_warned_line = Some(self.line);
+            self.warn(out, NUL_WARNING);
         }
     }
 
+    /// Skip a `%` comment, up to and including the newline (or to the end of
+    /// the input).
+    fn skip_comment(&mut self) {
+        match memchr::memchr(b'\n', &self.src[self.pos..]) {
+            Some(off) => {
+                self.pos += off + 1;
+                self.line += 1;
+            }
+            None => self.pos = self.src.len(),
+        }
+    }
+
+    /// Report and skip an invalid character (spec §2.2).
     fn invalid(&mut self, out: &mut Vec<Diag>) {
         let b = self.src[self.pos];
-        // printed with %s: a NUL byte shows as nothing
-        let text = if b == 0 {
-            String::new()
+        let msg = if b == b'\'' || b == b'\\' {
+            format!("invalid token (text was '{}')", b as char)
         } else {
-            (b as char).to_string()
+            format!("invalid token (character \\x{b:02X})")
         };
-        out.push(Diag::new(DiagKind::InvalidToken, self.line, text));
-        // the offending byte and the one after it are dropped (a dropped
-        // newline is not counted)
-        self.pos = (self.pos + 2).min(self.src.len());
+        self.warn(out, msg);
+        self.pos += 1;
+    }
+
+    fn string_token(&self, text: Vec<u8>, delim: u8, start: usize, start_line: u32) -> Token {
+        Token {
+            kind: Tk::Str,
+            text,
+            delim,
+            ch: 0,
+            line: self.line,
+            start,
+            start_line,
+        }
+    }
+
+    fn simple(&self, kind: Tk, ch: u8, start: usize, start_line: u32) -> Token {
+        Token {
+            kind,
+            text: Vec::new(),
+            delim: 0,
+            ch,
+            line: self.line,
+            start,
+            start_line,
+        }
     }
 
     /// Read a `{...}` (depth-balanced) or `"..."` string starting at `pos`
     /// (which holds the delimiter). Returns None at end of input.
     fn read_string(&mut self, out: &mut Vec<Diag>) -> Option<Token> {
+        let start = self.pos;
+        let start_line = self.line;
         let delim = self.src[self.pos];
         self.pos += 1;
         // (capacity: up to the first possible closing delimiter)
@@ -451,7 +422,6 @@ impl<'s> Lexer<'s> {
         let mut text = Vec::with_capacity(guess);
         let mut depth: usize = if delim == b'{' { 1 } else { 0 };
         let mut ps = Pieces::new();
-        let start_line = self.line;
         let mut runaway_warned = false;
         while self.pos < self.src.len() {
             // Fast path: a run of bytes that `piece_char` just copies.
@@ -491,31 +461,17 @@ impl<'s> Lexer<'s> {
                     }
                     depth -= 1;
                     if depth == 0 && delim == b'{' {
-                        return Some(Token {
-                            kind: Tk::Str,
-                            text,
-                            delim,
-                            ch: 0,
-                            line: self.line,
-                        });
+                        return Some(self.string_token(text, delim, start, start_line));
                     }
                     text.push(b);
                 }
                 b'"' if delim == b'"' && depth == 0 => {
-                    return Some(Token {
-                        kind: Tk::Str,
-                        text,
-                        delim,
-                        ch: 0,
-                        line: self.line,
-                    });
+                    return Some(self.string_token(text, delim, start, start_line));
                 }
                 0 => {
-                    if !self.fatal {
-                        self.fatal = true;
-                        out.push(Diag::new(DiagKind::Bare, 0, NUL_ASSERT));
-                    }
-                    text.push(0);
+                    self.warn_nul(out);
+                    text.extend_from_slice(REPLACEMENT);
+                    ps.at_start = false;
                 }
                 _ => self.piece_char(b, &mut text, &mut ps),
             }
@@ -601,12 +557,13 @@ impl<'s> Lexer<'s> {
         if delim == b'{' {
             return self.read_string(out);
         }
+        let start = self.pos;
+        let start_line = self.line;
         self.pos += 1;
         let mut text = Vec::new();
         let mut pdepth = 0usize;
         let mut bdepth = 0usize;
         let mut ps = Pieces::new();
-        let start_line = self.line;
         let mut runaway_warned = false;
         while self.pos < self.src.len() {
             let b = self.src[self.pos];
@@ -633,13 +590,7 @@ impl<'s> Lexer<'s> {
                                 "unbalanced braces: too many {'s",
                             ));
                         }
-                        return Some(Token {
-                            kind: Tk::Str,
-                            text,
-                            delim,
-                            ch: 0,
-                            line: self.line,
-                        });
+                        return Some(self.string_token(text, delim, start, start_line));
                     }
                     pdepth -= 1;
                     text.push(b);
@@ -663,11 +614,9 @@ impl<'s> Lexer<'s> {
                     text.push(b);
                 }
                 0 => {
-                    if !self.fatal {
-                        self.fatal = true;
-                        out.push(Diag::new(DiagKind::Bare, 0, NUL_ASSERT));
-                    }
-                    text.push(0);
+                    self.warn_nul(out);
+                    text.extend_from_slice(REPLACEMENT);
+                    ps.at_start = false;
                 }
                 _ => self.piece_char(b, &mut text, &mut ps),
             }
@@ -675,10 +624,29 @@ impl<'s> Lexer<'s> {
         None
     }
 
+    /// Move to `pos`/`line` in top-level mode.
+    fn restart_at(&mut self, pos: usize, line: u32) {
+        self.pos = pos;
+        self.line = line;
+        self.mode = Mode::Top;
+        self.junk = 0;
+        self.junk_run = false;
+    }
+
+    /// Skip to the next `@` without looking at anything in between (no
+    /// junk, `%` does not start a comment): what Text::BibTeX does after
+    /// `@comment` without a body (spec §2.5).
+    fn skip_to_at(&mut self, from: usize, line: u32) {
+        let rest = &self.src[from..];
+        let off = memchr::memchr(b'@', rest).unwrap_or(rest.len());
+        let lines = memchr::memchr_iter(b'\n', &rest[..off]).count() as u32;
+        self.restart_at(from + off, line + lines);
+    }
+
     fn next(&mut self, out: &mut Vec<Diag>) -> Token {
         loop {
             if self.pos >= self.src.len() {
-                return Token::simple(Tk::Eof, 0, self.line);
+                return self.simple(Tk::Eof, 0, self.pos, self.line);
             }
             let b = self.src[self.pos];
             if self.mode == Mode::Top {
@@ -692,12 +660,16 @@ impl<'s> Lexer<'s> {
                             );
                             self.junk = 0;
                         }
+                        let start = self.pos;
                         self.pos += 1;
                         self.mode = Mode::AfterAt;
-                        return Token::simple(Tk::At, b'@', self.line);
+                        return self.simple(Tk::At, b'@', start, self.line);
                     }
-                    b'%' if !self.junk_run => {
-                        self.skip_comment(out);
+                    // (a `%` with no newline after it is junk, spec §2.3)
+                    b'%' if !self.junk_run
+                        && memchr::memchr(b'\n', &self.src[self.pos..]).is_some() =>
+                    {
+                        self.skip_comment()
                     }
                     b'\n' => {
                         self.junk_run = false;
@@ -708,24 +680,29 @@ impl<'s> Lexer<'s> {
                         self.junk_run = false;
                         self.pos += 1;
                     }
-                    0 => self.pos += 1,
                     _ => {
+                        if b == 0 {
+                            self.warn_nul(out);
+                        }
                         self.junk_run = true;
-                        self.junk += 1;
+                        // junk is counted in characters
+                        if b & 0xC0 != 0x80 {
+                            self.junk += 1;
+                        }
                         self.pos += 1;
                     }
                 }
                 continue;
             }
+            let start = self.pos;
+            let start_line = self.line;
             match b {
                 b'\n' => {
                     self.line += 1;
                     self.pos += 1;
                 }
                 _ if is_ws(b) => self.pos += 1,
-                b'%' => {
-                    self.skip_comment(out);
-                }
+                b'%' => self.skip_comment(),
                 b'{' | b'(' => match self.mode {
                     Mode::AfterType => {
                         if self.metatype == Metatype::Comment {
@@ -734,18 +711,18 @@ impl<'s> Lexer<'s> {
                                     self.mode = Mode::Top;
                                     return t;
                                 }
-                                None => return Token::simple(Tk::Eof, 0, self.line),
+                                None => return self.simple(Tk::Eof, 0, self.pos, self.line),
                             }
                         }
                         self.pos += 1;
                         self.opener = b;
                         self.mode = Mode::InEntry;
-                        return Token::simple(Tk::EntryOpen, b, self.line);
+                        return self.simple(Tk::EntryOpen, b, start, start_line);
                     }
                     Mode::InEntry if b == b'{' => {
                         return match self.read_string(out) {
                             Some(t) => t,
-                            None => Token::simple(Tk::Eof, 0, self.line),
+                            None => self.simple(Tk::Eof, 0, self.pos, self.line),
                         };
                     }
                     _ => {
@@ -757,7 +734,7 @@ impl<'s> Lexer<'s> {
                             ),
                         );
                         self.pos += 1;
-                        return Token::simple(Tk::EntryOpen, b, self.line);
+                        return self.simple(Tk::EntryOpen, b, start, start_line);
                     }
                 },
                 b'}' | b')' => {
@@ -783,7 +760,7 @@ impl<'s> Lexer<'s> {
                             ),
                         );
                     }
-                    return Token::simple(Tk::EntryClose, b, self.line);
+                    return self.simple(Tk::EntryClose, b, start, start_line);
                 }
                 b'"' => {
                     if self.mode != Mode::InEntry {
@@ -795,30 +772,29 @@ impl<'s> Lexer<'s> {
                             ));
                             self.pos += 1;
                             self.mode = Mode::Top;
-                            return Token::simple(Tk::Junk, b'"', self.line);
+                            return self.simple(Tk::Junk, b'"', start, start_line);
                         }
                         self.warn(out, "start of string seen at weird place");
                     }
                     return match self.read_string(out) {
                         Some(t) => t,
-                        None => Token::simple(Tk::Eof, 0, self.line),
+                        None => self.simple(Tk::Eof, 0, self.pos, self.line),
                     };
                 }
                 b'#' => {
                     self.pos += 1;
-                    return Token::simple(Tk::Hash, b, self.line);
+                    return self.simple(Tk::Hash, b, start, start_line);
                 }
                 b'=' => {
                     self.pos += 1;
-                    return Token::simple(Tk::Equals, b, self.line);
+                    return self.simple(Tk::Equals, b, start, start_line);
                 }
                 b',' => {
                     self.pos += 1;
-                    return Token::simple(Tk::Comma, b, self.line);
+                    return self.simple(Tk::Comma, b, start, start_line);
                 }
                 _ if is_invalid_byte(b) => self.invalid(out),
                 _ => {
-                    let start = self.pos;
                     while self.pos < self.src.len() && is_name_byte(self.src[self.pos]) {
                         self.pos += 1;
                     }
@@ -838,6 +814,8 @@ impl<'s> Lexer<'s> {
                         delim: 0,
                         ch: 0,
                         line: self.line,
+                        start,
+                        start_line,
                     };
                 }
             }
@@ -861,14 +839,18 @@ struct RawField {
     pieces: Option<Vec<Piece>>,
 }
 
-/// Streaming parser over one file. Yields one [`Item`] per
-/// `Text::BibTeX::Entry->new` call.
+/// Streaming parser over one file. Yields one [`Entry`] per
+/// `Text::BibTeX::Entry->new` call that returns an entry.
 pub struct Parser<'s, 'st> {
     lx: Lexer<'s>,
     st: &'st mut BtState,
     la: Option<Token>,
     pending: Vec<Diag>,
     ok: bool,
+    /// The entry was abandoned at a `@` name (spec §3.3); parsing goes on
+    /// from that `@`.
+    aborted: bool,
+    started: bool,
     done: bool,
 }
 
@@ -894,18 +876,28 @@ impl<'s, 'st> Parser<'s, 'st> {
                 opener: b'{',
                 junk: 0,
                 junk_run: false,
-                fatal: false,
+                nul_warned_line: None,
             },
             st,
             la: None,
             pending: Vec::new(),
             ok: true,
+            aborted: false,
+            started: false,
             done: false,
         }
     }
 
     fn la(&self) -> &Token {
         self.la.as_ref().expect("lookahead")
+    }
+
+    /// Read the lookahead if it is pending.
+    fn fill(&mut self) {
+        if self.la.is_none() {
+            let t = self.lx.next(&mut self.pending);
+            self.la = Some(t);
+        }
     }
 
     fn lk(&self) -> Tk {
@@ -949,27 +941,46 @@ impl<'s, 'st> Parser<'s, 'st> {
         self.syntax(msg);
     }
 
-    /// Failed semantic predicate: `syntax error: found "X"`.
-    fn error_predicate(&mut self) {
-        let msg = format!("found \"{}\"", self.la().found_text());
-        self.syntax(msg);
+    /// Give up the current entry and go on at the `@` the lookahead starts
+    /// with (spec §3.3).
+    fn restart_at_lookahead(&mut self) {
+        let (start, line) = (self.la().start, self.la().start_line);
+        self.lx.restart_at(start, line);
+        self.la = None;
     }
 
-    /// PCCTS `zzresynch` (spec §3.4).
+    /// Skip tokens up to one in `set` or the end of input (spec §3.4). A `@`
+    /// name on the way abandons the entry.
     fn resync(&mut self, set: Set) {
-        if !self.st.resync_consumed {
+        loop {
+            let t = self.lk();
+            if set & bit(t) != 0 || t == Tk::Eof {
+                return;
+            }
+            if self.la().is_at_name() {
+                self.aborted = true;
+                self.restart_at_lookahead();
+                return;
+            }
             self.consume();
+        }
+    }
+
+    /// After `expected end of entry ... (skipping to next "@")`: drop the
+    /// lookahead (unless it is a `@` name) and scan at the top level.
+    fn skip_to_next_at(&mut self) {
+        if self.lk() == Tk::Eof {
             return;
         }
-        let in_set = |t: Tk| set & bit(t) != 0 || t == Tk::Eof;
-        if in_set(self.lk()) {
-            self.st.resync_consumed = false;
+        if self.la().is_at_name() {
+            self.restart_at_lookahead();
             return;
         }
-        while !in_set(self.lk()) {
-            self.consume();
-        }
-        self.st.resync_consumed = true;
+        let (pos, line) = (self.lx.pos, self.lx.line);
+        self.lx.restart_at(pos, line);
+        // (the scan to the next `@` happens before post-processing)
+        self.la = None;
+        self.fill();
     }
 
     fn simple_value(&mut self, pieces: &mut Vec<Piece>) {
@@ -996,7 +1007,7 @@ impl<'s, 'st> Parser<'s, 'st> {
     fn value(&mut self) -> Vec<Piece> {
         let mut pieces = Vec::new();
         self.simple_value(&mut pieces);
-        while self.lk() == Tk::Hash {
+        while !self.aborted && self.lk() == Tk::Hash {
             self.consume();
             self.simple_value(&mut pieces);
         }
@@ -1035,15 +1046,17 @@ impl<'s, 'st> Parser<'s, 'st> {
     fn fields(&mut self, fields: &mut Vec<RawField>) {
         loop {
             match self.lk() {
-                Tk::Name => {
+                Tk::Name if !self.la().is_at_name() => {
                     self.field(fields);
-                    if self.lk() == Tk::Comma {
+                    if !self.aborted && self.lk() == Tk::Comma {
                         self.consume();
                         continue;
                     }
                     return;
                 }
-                Tk::EntryClose => return,
+                // (a `@` name: the end of the entry is reported)
+                Tk::EntryClose | Tk::Name => return,
+                _ if self.la().is_at_name() => return,
                 _ => {
                     self.error_expected(&[Tk::Name, Tk::EntryClose], "");
                     self.resync(FOLLOW_CONTENTS);
@@ -1053,7 +1066,7 @@ impl<'s, 'st> Parser<'s, 'st> {
         }
     }
 
-    /// Post-process pieces into a value (spec §3.5). `collapse`: field and
+    /// Post-process pieces into a value (spec §4.1). `collapse`: field and
     /// preamble values; macro definitions are not collapsed.
     fn expand(
         &mut self,
@@ -1071,11 +1084,12 @@ impl<'s, 'st> Parser<'s, 'st> {
                 }
                 Piece::Macro(name, line) => {
                     let name = String::from_utf8_lossy(name);
-                    match self.st.macros.get(&name) {
-                        Some(v) => {
+                    match self.st.macros.lookup(&name) {
+                        Some(Some(v)) => {
                             out.extend_from_slice(v.as_bytes());
                             defined_any = true;
                         }
+                        Some(None) => {}
                         None => diags.push(Diag::new(
                             DiagKind::Warning,
                             *line,
@@ -1113,127 +1127,106 @@ impl<'s, 'st> Parser<'s, 'st> {
         self.expand(&pieces, collapse, diags)
     }
 
-    fn parse_entry(&mut self) -> Item {
+    /// One call of `Text::BibTeX::Entry->new`, up to the entry it returns
+    /// (`None`: the input is exhausted).
+    fn parse_entry(&mut self) -> Option<Entry> {
+        loop {
+            self.fill();
+            if self.lk() == Tk::Eof {
+                return None;
+            }
+            if let Some(e) = self.try_entry() {
+                return Some(e);
+            }
+        }
+    }
+
+    /// Parse from the lookahead `@`. `None` if no entry results (a missing
+    /// entry type, a `@comment` without a body); parsing then goes on.
+    fn try_entry(&mut self) -> Option<Entry> {
         self.ok = true;
-        let mut diags_before = std::mem::take(&mut self.pending);
+        self.aborted = false;
+        let mut diags = std::mem::take(&mut self.pending);
         if self.lk() != Tk::At {
             // only reachable after an unusual recovery
             self.error_expected(&[Tk::At], "");
             self.resync(FOLLOW_ENTRY);
-            diags_before.append(&mut self.pending);
-            return Item::Stop {
-                diags: diags_before,
-                fatal: false,
-            };
+            diags.append(&mut self.pending);
+            self.pending = diags;
+            return None;
         }
         let at_line = self.la().line;
         self.consume();
         if self.lk() != Tk::Name {
             self.error_expected(&[Tk::Name], "");
             self.resync(FOLLOW_ENTRY);
-            diags_before.append(&mut self.pending);
-            return Item::Stop {
-                diags: diags_before,
-                fatal: false,
-            };
+            diags.append(&mut self.pending);
+            self.pending = diags;
+            return None;
         }
         let ty = self.consume();
         let metatype = metatype_of(&ty.text);
-        let entry_type = String::from_utf8_lossy(&ty.text).to_ascii_lowercase();
+        let entry_type = lower(&String::from_utf8_lossy(&ty.text));
         let mut key: Option<String> = None;
         let mut fields: Vec<RawField> = Vec::new();
         let mut value_pieces: Option<Vec<Piece>> = None;
         let mut comment: Option<Vec<u8>> = None;
 
-        match self.lk() {
-            Tk::Str => {
-                if metatype == Metatype::Comment {
-                    let t = self.consume();
-                    comment = Some(t.text);
-                } else if metatype == Metatype::Preamble {
-                    // the predicate fails but the string is kept as the value
-                    self.pending.push(Diag::new(
-                        DiagKind::Bare,
-                        0,
-                        "semantic error; failed predicate: '   metatype == BTE_COMMENT '",
-                    ));
-                    let t = self.consume();
-                    value_pieces = Some(vec![Piece::Str(t.text)]);
-                } else {
-                    diags_before.append(&mut self.pending);
-                    diags_before.push(Diag::new(
-                        DiagKind::Bare,
-                        0,
-                        "semantic error; failed predicate: '   metatype == BTE_COMMENT '",
-                    ));
-                    diags_before.push(Diag::new(
-                        DiagKind::Bare,
-                        0,
-                        "fatal error: bt_postprocess_field: invalid AST node (not a field)",
-                    ));
-                    self.done = true;
-                    return Item::Stop {
-                        diags: diags_before,
-                        fatal: true,
-                    };
-                }
-            }
-            Tk::EntryOpen => {
-                self.consume();
-                // contents
-                let la = self.lk();
-                match la {
-                    Tk::Name | Tk::Number | Tk::EntryClose | Tk::Str => match metatype {
-                        Metatype::Regular if matches!(la, Tk::Name | Tk::Number) => {
-                            let t = self.consume();
-                            key = Some(bytes_to_string(t.text));
-                            if self.lk() == Tk::Comma {
-                                self.consume();
-                                self.fields(&mut fields);
-                            } else {
-                                self.error_expected(&[Tk::Comma], "");
-                                self.resync(FOLLOW_CONTENTS);
-                            }
-                        }
-                        Metatype::MacroDef if matches!(la, Tk::Name | Tk::EntryClose) => {
-                            self.fields(&mut fields);
-                        }
-                        Metatype::Preamble if matches!(la, Tk::Name | Tk::Number | Tk::Str) => {
-                            value_pieces = Some(self.value());
-                        }
-                        _ => {
-                            self.error_predicate();
-                            self.resync(FOLLOW_CONTENTS);
-                        }
-                    },
-                    _ => {
-                        self.error_expected(&[Tk::Number, Tk::Name, Tk::EntryClose, Tk::Str], "");
-                        self.resync(FOLLOW_CONTENTS);
-                    }
-                }
-                if self.lk() == Tk::EntryClose {
-                    self.consume();
-                } else {
-                    self.error_expected(&[Tk::EntryClose], " (skipping to next \"@\")");
-                    self.lx.mode = Mode::Top;
-                    self.lx.junk = 0;
+        if metatype == Metatype::Comment {
+            match self.lk() {
+                Tk::Str => comment = self.la.take().map(|t| t.text),
+                Tk::Junk | Tk::Eof => {
+                    self.error_expected(&[Tk::EntryOpen, Tk::Str], "");
                     self.resync(FOLLOW_ENTRY);
                 }
+                _ => {
+                    // `@comment` without a body: everything up to the next
+                    // `@` is ignored, silently (spec §2.5)
+                    let (start, line) = (self.la().start, self.la().start_line);
+                    self.lx.skip_to_at(start, line);
+                    self.la = None;
+                    diags.append(&mut self.pending);
+                    self.pending = diags;
+                    return None;
+                }
             }
-            _ => {
-                self.error_expected(&[Tk::EntryOpen, Tk::Str], "");
-                self.resync(FOLLOW_ENTRY);
+        } else {
+            match self.lk() {
+                Tk::EntryOpen => {
+                    self.consume();
+                    self.contents(metatype, &mut key, &mut fields, &mut value_pieces);
+                    if !self.aborted {
+                        if self.lk() == Tk::EntryClose {
+                            // The entry is post-processed before the next
+                            // token is read (its diagnostics come first).
+                            self.la = None;
+                        } else {
+                            self.error_expected(&[Tk::EntryClose], " (skipping to next \"@\")");
+                            self.skip_to_next_at();
+                        }
+                    }
+                }
+                _ if self.la().is_at_name() => {
+                    self.error_expected(&[Tk::EntryClose], " (skipping to next \"@\")");
+                    self.restart_at_lookahead();
+                }
+                Tk::Str => {
+                    self.error_expected(&[Tk::EntryOpen], "");
+                    self.resync(FOLLOW_ENTRY);
+                }
+                _ => {
+                    self.error_expected(&[Tk::EntryOpen, Tk::Str], "");
+                    self.resync(FOLLOW_ENTRY);
+                }
             }
         }
 
         // post-processing
-        let mut diags = diags_before;
         diags.append(&mut self.pending);
         let parse_ok = self.ok;
         let mut out_fields = Vec::with_capacity(fields.len());
-        let mut raw_pieces: Vec<Option<Vec<Piece>>> = Vec::with_capacity(fields.len());
         for f in fields {
-            let name = String::from_utf8_lossy(&f.name).to_ascii_lowercase();
+            let name = lower(&String::from_utf8_lossy(&f.name));
             if metatype != Metatype::MacroDef {
                 let value = f
                     .pieces
@@ -1245,14 +1238,15 @@ impl<'s, 'st> Parser<'s, 'st> {
                 });
                 continue;
             }
+            // Each definition is made in turn, with the value expanded with
+            // the definitions before it (spec §4.4).
             let value = match &f.pieces {
                 Some(p) => self.expand(p, false, &mut diags),
                 None => None,
             };
-            let pieces = f.pieces;
             // a definition whose value failed to parse defines nothing
-            if pieces.as_ref().is_some_and(|p| !p.is_empty())
-                && self.st.macros.define(&name, value.as_deref().unwrap_or(""))
+            if f.pieces.as_ref().is_some_and(|p| !p.is_empty())
+                && self.st.macros.define_opt(&name, value.as_deref())
             {
                 diags.push(Diag::new(
                     DiagKind::Warning,
@@ -1265,16 +1259,6 @@ impl<'s, 'st> Parser<'s, 'st> {
                 value,
                 line: f.line,
             });
-            raw_pieces.push(pieces);
-        }
-        if metatype == Metatype::MacroDef {
-            // The values handed back are expanded again once all definitions
-            // of the entry are in place (spec §3.5).
-            for (f, p) in out_fields.iter_mut().zip(&raw_pieces) {
-                if let Some(p) = p {
-                    f.value = self.expand(p, false, &mut diags);
-                }
-            }
         }
         let value = match metatype {
             Metatype::Preamble => match &value_pieces {
@@ -1286,8 +1270,7 @@ impl<'s, 'st> Parser<'s, 'st> {
             }
             _ => None,
         };
-        // diagnostics printed during post-processing belong to this entry
-        Item::Entry(Entry {
+        Some(Entry {
             metatype,
             entry_type,
             key,
@@ -1298,58 +1281,74 @@ impl<'s, 'st> Parser<'s, 'st> {
             diags,
         })
     }
+
+    /// The contents of an entry after its opening delimiter (spec §3).
+    fn contents(
+        &mut self,
+        metatype: Metatype,
+        key: &mut Option<String>,
+        fields: &mut Vec<RawField>,
+        value_pieces: &mut Option<Vec<Piece>>,
+    ) {
+        let la = self.lk();
+        match metatype {
+            Metatype::Regular if matches!(la, Tk::Name | Tk::Number) => {
+                let t = self.consume();
+                *key = Some(bytes_to_string(t.text));
+                match self.lk() {
+                    Tk::Comma => {
+                        self.consume();
+                        self.fields(fields);
+                    }
+                    // an entry without fields (spec §3)
+                    Tk::EntryClose => {}
+                    _ => {
+                        self.error_expected(&[Tk::Comma], "");
+                        self.resync(FOLLOW_CONTENTS);
+                    }
+                }
+            }
+            Metatype::MacroDef if matches!(la, Tk::Name | Tk::EntryClose) => self.fields(fields),
+            Metatype::Preamble if matches!(la, Tk::Name | Tk::Number | Tk::Str) => {
+                *value_pieces = Some(self.value());
+            }
+            _ => {
+                self.error_expected(&[Tk::Number, Tk::Name, Tk::EntryClose, Tk::Str], "");
+                self.resync(FOLLOW_CONTENTS);
+            }
+        }
+    }
 }
 
 impl Parser<'_, '_> {
-    /// Diagnostics printed after the last item was returned (e.g. an
-    /// unterminated `%` comment at the end of the file).
+    /// Diagnostics reported after the last entry was returned (e.g. junk at
+    /// the end of the file is never reported, but an error after the last
+    /// entry is).
     pub fn take_pending(&mut self) -> Vec<Diag> {
         std::mem::take(&mut self.pending)
     }
 }
 
 impl Iterator for Parser<'_, '_> {
-    type Item = Item;
+    type Item = Entry;
 
-    fn next(&mut self) -> Option<Item> {
+    fn next(&mut self) -> Option<Entry> {
         if self.done {
             return None;
         }
-        if self.la.is_none() {
-            let t = self.lx.next(&mut self.pending);
-            let eof = t.kind == Tk::Eof;
-            self.la = Some(t);
-            if eof {
-                // no entry at all: btparse reports the missing "@" and
-                // resynchronises (which matters for the next file, §3.4)
+        if !self.started {
+            self.started = true;
+            self.fill();
+            if self.lk() == Tk::Eof {
+                // no entry at all: Text::BibTeX reports the missing "@"
                 self.error_expected(&[Tk::At], "");
-                self.resync(FOLLOW_ENTRY);
             }
         }
-        // Text::BibTeX does not parse again once the input stream is
-        // exhausted, even if the lookahead was an `@` (spec §3.1)
-        if self.lk() == Tk::Eof || (self.lk() == Tk::At && self.lx.pos >= self.lx.src.len()) {
-            self.done = true;
-            return None;
-        }
-        let item = self.parse_entry();
-        if self.lx.fatal {
-            // the process aborted while reading this entry
-            self.done = true;
-            let mut diags = match item {
-                Item::Entry(e) => e.diags,
-                Item::Stop { diags, .. } => diags,
-            };
-            if let Some(i) = diags.iter().position(|d| d.message == NUL_ASSERT) {
-                diags.truncate(i + 1);
-            }
-            self.pending.clear();
-            return Some(Item::Stop { diags, fatal: true });
-        }
-        if matches!(item, Item::Stop { .. }) {
+        let e = self.parse_entry();
+        if e.is_none() {
             self.done = true;
         }
-        Some(item)
+        e
     }
 }
 

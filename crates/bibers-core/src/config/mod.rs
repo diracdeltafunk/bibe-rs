@@ -4,9 +4,7 @@
 //! Precedence (docs/research/02 §3.4):
 //! * biber options: command line > biber.conf > `.bcf` > defaults (the
 //!   `.bcf` only sets options that are not explicit);
-//! * biblatex options: `.bcf` > hard-coded defaults > biber.conf (BB-053:
-//!   the defaults are applied after the config file; quirk
-//!   `blx-defaults-override-conf`).
+//! * biblatex options: `.bcf` > biber.conf > hard-coded defaults.
 
 pub mod biber_opts;
 pub mod blx;
@@ -22,7 +20,7 @@ pub use blx::{BlxOptions, OptValue, Registry, Scope};
 
 use crate::datamodel::DataModel;
 use crate::env::{Env, basename, catfile};
-use crate::quirks::{Quirk, Quirks};
+use crate::quirks::Quirks;
 
 /// A datafield set member before resolution against the data model.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -73,6 +71,9 @@ pub struct Config {
     /// biber never reads itself, so only they can name it; see
     /// `pipeline::RunState::skip_rawdata`).
     pub names_rawdata: bool,
+    /// `$CONFIG->{configfile_datamodels}`: the config files' data models,
+    /// which `parse_ctrlfile` adds to the `.bcf`'s (Config.pm:658-662).
+    pub configfile_datamodels: Vec<crate::xmlin::XVal>,
 }
 
 /// A command-line option value after `GetOptions` and bin/biber's
@@ -174,16 +175,27 @@ impl Config {
         errs
     }
 
-    /// `normalise_utf8` (Utils.pm:1066).
-    pub fn normalise_utf8(&mut self) {
+    /// `normalise_utf8` (Utils.pm:1074-1085): `utf8` spellings become
+    /// `UTF-8`; an encoding perl's Encode doesn't know is reported to
+    /// `error` (`biber_error`), which stops here unless it returns `Ok`.
+    pub fn normalise_utf8<E>(
+        &mut self,
+        mut error: impl FnMut(String) -> Result<(), E>,
+    ) -> Result<(), E> {
         for opt in ["input_encoding", "output_encoding"] {
             if let Some(v) = self.biber.get_str(opt) {
                 let l = v.to_ascii_lowercase();
                 if l == "utf8" || l == "utf-8" {
                     self.biber.set(opt, "UTF-8");
+                } else if matches!(
+                    perl_compat::encoding::lookup(v),
+                    perl_compat::encoding::Lookup::Unknown
+                ) {
+                    error(format!("Unknown encoding '{v}' for option '{opt}'"))?;
                 }
             }
         }
+        Ok(())
     }
 
     /// `_resolve_datafieldsets` (Biber.pm:1253): needs the data model.
@@ -365,9 +377,12 @@ pub fn initopts(
             Some(CliValue::Str(s)) => Some(s.clone()),
             _ => None,
         };
-        // BB-066: a --configfile that is not an existing file is silently
-        // replaced by the default search.
-        if !given.as_deref().is_some_and(|g| env.is_file(g)) {
+        // Config.pm:124-134: a --configfile must exist (BB-066).
+        if let Some(g) = &given {
+            if !env.is_file(g) {
+                return Err(conf_file::ConfError::missing(g));
+            }
+        } else {
             let found = conf_file::config_file(env);
             opts.insert(
                 "configfile".into(),
@@ -392,17 +407,11 @@ pub fn initopts(
         Some(CliValue::Str(s)) => Some(s.clone()),
         _ => None,
     };
-    if !quirks.on(Quirk::BlxDefaultsOverrideConf) {
-        apply_blx_defaults(&mut cfg);
-    }
+    apply_blx_defaults(&mut cfg);
     if let Some(cf) = &configfile {
         let conf = conf_file::read_conf(env, cf)?;
         cfg.names_rawdata |= conf_file::mentions(&conf, "rawdata");
         notes.extend(conf_file::apply_conf(&mut cfg, &conf));
-    }
-    // BB-053: biber applies the biblatex defaults after the config file.
-    if quirks.on(Quirk::BlxDefaultsOverrideConf) {
-        apply_blx_defaults(&mut cfg);
     }
 
     // Command-line overrides everything else.

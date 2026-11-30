@@ -1,7 +1,6 @@
-description = "--output-fieldcase=Upper: biber crashes (BB-008), bibers accepts it (DC-007)"
+description = "--output-fieldcase=Upper: biber 2.22 crashed (BB-008); accepted case-insensitively since 2.23"
 source = "tools/corpus/gen_tool.py"
 args = ["--noconf", "--tool", "--output-fieldcase=Upper", "tooldata.bib"]
 outputs = ["tooldata_bibertool.bib"]
 log = "tooldata.bib.blg"
 tags = ["suite:tool", "feature:tool"]
-allow = ["DC-007"]

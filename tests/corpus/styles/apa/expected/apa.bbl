@@ -4668,12 +4668,11 @@
            givenun=0}}%
       }
       \name{editor}{1}{}{%
-        {{un=0,uniquepart=base,hash=dd4c0e40628e106b641ac3b9ce2e8b18}{%
+        {{hash=dd4c0e40628e106b641ac3b9ce2e8b18}{%
            family={Westfahl},
            familyi={W\bibinitperiod},
            given={Gary},
-           giveni={G\bibinitperiod},
-           givenun=0}}%
+           giveni={G\bibinitperiod}}}%
       }
       \list{location}{2}{%
         {Westport, Conn.}%
@@ -9495,12 +9494,11 @@
            givenun=0}}%
       }
       \name{editor}{1}{}{%
-        {{un=0,uniquepart=base,hash=dd4c0e40628e106b641ac3b9ce2e8b18}{%
+        {{hash=dd4c0e40628e106b641ac3b9ce2e8b18}{%
            family={Westfahl},
            familyi={W\bibinitperiod},
            given={Gary},
-           giveni={G\bibinitperiod},
-           givenun=0}}%
+           giveni={G\bibinitperiod}}}%
       }
       \list{location}{2}{%
         {Westport, Conn.}%

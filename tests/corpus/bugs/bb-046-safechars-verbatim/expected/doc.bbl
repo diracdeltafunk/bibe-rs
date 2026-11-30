@@ -47,7 +47,7 @@
       \field{dateera}{ce}
       \true{nocite}
       \verb{urlraw}
-      \verb http://example.org/caf\'{e}?a=1
+      \verb http://example.org/café?a=1
       \endverb
       \verb{url}
       \verb http://example.org/caf%C3%A9?a=1

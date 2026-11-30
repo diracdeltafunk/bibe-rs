@@ -45,9 +45,11 @@ for my $p (@patterns) {
     for my $ci (0, 1) {
       next if $ci && rand() < 0.6;
       my $r = pick(@replaces);
+      $Biber::MASTER = { warnings => [] };
       my $out = eval { ireplace($s, $p, $r, $ci) };
       push @ir, { v => $s, p => $p, r => $r, ci => $ci ? JSON::PP::true : JSON::PP::false,
-        out => (defined $out ? "$out" : undef), err => ($@ ? JSON::PP::true : JSON::PP::false) };
+        out => (defined $out ? "$out" : undef), err => ($@ ? JSON::PP::true : JSON::PP::false),
+        warns => scalar($Biber::MASTER->{warnings}->@*) };
       for my $neg (0, 1) {
         next if $neg && rand() < 0.7;
         my @m = eval { imatch($s, $p, $neg, $ci) };
@@ -81,10 +83,11 @@ my @t6 = ('@-', '@+', '$-[1]', '$+[0]', '${\ "x"}', '$x{a}', '$#-', '$#+', '$#x'
   '\\Ua\\ub', '\\u$2$1x', '\\lAB\\QC.D', 'x\\u', '\\u\\Q.ab', '\\Q\\u.ab');
 for my $r (@t6) {
   for my $p ('(B)', '(B)(z)?', '((a)B)') {
+    $Biber::MASTER = { warnings => [] };
     my $out = eval { ireplace('aBc', $p, $r, 0) };
     $out =~ s/\b\d{3,}\b/PID/g if $r =~ /\$\$|\$[<>(]/;   # process ids
     push @ir, { v => 'aBc', p => $p, r => $r, ci => JSON::PP::false, out => (defined $out ? "$out" : undef),
-      err => ($@ ? JSON::PP::true : JSON::PP::false) };
+      err => ($@ ? JSON::PP::true : JSON::PP::false), warns => scalar($Biber::MASTER->{warnings}->@*) };
   }
 }
 binmode(STDOUT, ":raw");

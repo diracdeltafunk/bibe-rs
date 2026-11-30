@@ -17,7 +17,6 @@ use super::Ctx;
 use super::fetch::SecExt;
 use crate::log::Fatal;
 use crate::model::{Entry, Section, SectionState, Value};
-use crate::quirks::Quirk;
 use perl_compat::perl_truthy;
 use serde_json::{Map, Value as J};
 
@@ -84,40 +83,12 @@ fn warn_entry(ctx: &mut Ctx, st: &mut SectionState, key: &str, msg: String) {
     ctx.log.biber_warn(msg);
 }
 
-/// `$dmh->{datefields}` after one more `foreach my $df (…) { $df =~
-/// s/date$// }` (Entry.pm:175, 696, 1117; bbl.pm:457): the loop variable
-/// aliases the shared helper array, which is stripped in place once per
-/// loop (BB-028, quirk `datefield-helper-mutation`). Returns the stems the
-/// loop sees.
-pub fn datefield_stems(ctx: &mut Ctx) -> Vec<String> {
-    let strip = |d: &mut String| {
-        if d.ends_with("date") {
-            d.truncate(d.len() - 4);
-        }
-    };
-    if ctx.cfg.quirks.on(Quirk::DatefieldHelperMutation) {
-        let v = ctx
-            .run
-            .datefields
-            .get_or_insert_with(|| ctx.dm.helpers.datefields.clone());
-        v.iter_mut().for_each(strip);
-        v.clone()
-    } else {
-        let mut v = ctx.dm.helpers.datefields.clone();
-        v.iter_mut().for_each(strip);
-        v
-    }
-}
-
-/// `$dmh->{datefields}` as it currently is (not stripped again).
-pub fn datefields_now(ctx: &Ctx) -> Vec<String> {
-    match (
-        &ctx.run.datefields,
-        ctx.cfg.quirks.on(Quirk::DatefieldHelperMutation),
-    ) {
-        (Some(v), true) => v.clone(),
-        _ => ctx.dm.helpers.datefields.clone(),
-    }
+/// The stems of `$dmh->{datefields}` (`foreach my $df (…) { $df =~
+/// s/date$// }`, Entry.pm:175, 696, 1117; bbl.pm:457).
+pub fn datefield_stems(ctx: &Ctx) -> Vec<String> {
+    (ctx.dm.helpers.datefields.iter())
+        .map(|d| d.strip_suffix("date").unwrap_or(d).to_string())
+        .collect()
 }
 
 /// `$section->{state}` (a Perl hash, autovivified).
@@ -228,10 +199,10 @@ fn del_field(st: &mut SectionState, sh: &mut SharedLists, key: &str, f: &str) {
     }
 }
 
-/// `$dst->set_datafield($df, $src->get_field($sf))`: the value is copied
-/// by reference (lists and name lists are shared, BB-026/B21).
+/// `$dst->set_datafield($df, inherited_value($src->get_field($sf)))`: lists
+/// and name lists are copied, not shared with the source (BB-026 and 05-B21,
+/// fixed in biber 2.23).
 fn copy_field(
-    ctx: &Ctx,
     st: &mut SectionState,
     sh: &mut SharedLists,
     src: &str,
@@ -242,20 +213,17 @@ fn copy_field(
     let Some(e) = st.section.entries.get(src) else {
         return;
     };
-    let (val, from_data) = match e.datafields.get(sf) {
-        Some(Some(v)) => (Some(v.clone()), true),
-        _ => (e.derivedfields.get(sf).cloned().flatten(), false),
+    let val = match e.datafields.get(sf) {
+        Some(Some(v)) => Some(v.clone()),
+        _ => e.derivedfields.get(sf).cloned().flatten(),
     };
     let val = match val {
-        Some(Value::Names(id)) if !ctx.cfg.quirks.on(Quirk::SharedNamelists) => {
+        Some(Value::Names(id)) => {
             Some(Value::Names(shared::clone_names(&mut st.section.names, id)))
         }
         v => v,
     };
-    match &val {
-        Some(v) if from_data && shared::is_array(v) => sh.share(dst, df, src, sf),
-        _ => sh.unshare(dst, df),
-    }
+    sh.unshare(dst, df);
     if let Some(d) = st.section.entries.get_mut(dst) {
         d.set_datafield(df, val);
     }
@@ -313,19 +281,7 @@ pub fn process_citekey_aliases(_ctx: &mut Ctx, st: &mut SectionState) -> Result<
 /// every citekey.
 pub fn instantiate_dynamic(ctx: &mut Ctx, st: &mut SectionState) -> Result<(), Fatal> {
     let mut sh = SharedLists::load(st);
-    // `dynamic_set_keys` is Perl hash order; we use .bcf declaration order
-    // (DC-015).
-    let mut dkeys = st.section.dynamic_set_keys();
-    if let Some(bs) = ctx.doc.section(&st.section.number) {
-        let pos = |k: &String| {
-            bs.citekeys
-                .iter()
-                .position(|c| c == k)
-                .unwrap_or(usize::MAX)
-        };
-        dkeys.sort_by_key(pos);
-    }
-    for dset in dkeys {
+    for dset in st.section.dynamic_set_keys() {
         let members: Vec<String> = st
             .section
             .get_dynamic_set(&dset)
@@ -502,26 +458,16 @@ pub fn preprocess_sets(ctx: &mut Ctx, st: &mut SectionState) -> Result<(), Fatal
 /// targets and promote those referenced at least `mincrossrefs`/`minxrefs`
 /// times to citekeys.
 ///
-/// biber promotes in Perl hash order (`keys %crossrefkeys`, BB-061); we
-/// promote in first-reference order (DC-014).
+/// The targets are promoted in key order (`sort keys %crossrefkeys`).
 pub fn calculate_interentry(ctx: &mut Ctx, st: &mut SectionState) -> Result<(), Fatal> {
-    let incr = |st: &mut SectionState, name: &str, k: &str, order: &mut Vec<String>| {
+    let incr = |st: &mut SectionState, name: &str, k: &str| {
         let h = config_hash(st, name);
         let n = h
             .get(k)
             .and_then(J::as_str)
             .map_or(0, |s| perl_compat::truth::numify(s) as i64);
-        if !h.contains_key(k) {
-            order.push(k.to_string());
-        }
         h.insert(k.into(), J::from((n + 1).to_string()));
     };
-    // Keys counted before this phase (none in a normal run) come first.
-    let existing = |st: &mut SectionState, name: &str| -> Vec<String> {
-        config_hash(st, name).keys().cloned().collect()
-    };
-    let mut cr_order = existing(st, "crossrefkeys");
-    let mut xr_order = existing(st, "xrefkeys");
     for citekey in st.section.citekeys.clone() {
         let Some(key) = entry_key(&st.section, &citekey) else {
             continue;
@@ -532,21 +478,22 @@ pub fn calculate_interentry(ctx: &mut Ctx, st: &mut SectionState) -> Result<(), 
         if let Some(r) = cr
             && entry_key(&st.section, &r).is_some()
         {
-            incr(st, "crossrefkeys", &r, &mut cr_order);
+            incr(st, "crossrefkeys", &r);
         }
         if let Some(r) = xr {
-            incr(st, "xrefkeys", &r, &mut xr_order);
+            incr(st, "xrefkeys", &r);
         }
     }
-    for (name, order, min, flag) in [
+    for (name, min, flag) in [
         (
             "crossrefkeys",
-            cr_order,
             ctx.cfg.biber.mincrossrefs(),
             "crossrefsource",
         ),
-        ("xrefkeys", xr_order, ctx.cfg.biber.minxrefs(), "xrefsource"),
+        ("xrefkeys", ctx.cfg.biber.minxrefs(), "xrefsource"),
     ] {
+        let mut order: Vec<String> = config_hash(st, name).keys().cloned().collect();
+        order.sort_unstable();
         for k in order {
             let n = config_hash(st, name)
                 .get(&k)

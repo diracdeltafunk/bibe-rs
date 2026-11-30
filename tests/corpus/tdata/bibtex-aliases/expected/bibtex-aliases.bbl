@@ -93,7 +93,7 @@
       \field{year}{2003}
       \field{dateera}{ce}
     \endentry
-    \entry{alias6}{}{}{}
+    \entry{alias6}{misc}{}{}
       \name{author}{1}{}{%
         {{un=0,uniquepart=base,hash=7f495e2d431472b5554462993e475c81}{%
            family={Broom},
@@ -115,6 +115,7 @@
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{title}{Bristles}
+      \field{usere}{a string}
       \keyw{keyw1,keyw2}
     \endentry
     \entry{alias2}{thing}{}{}

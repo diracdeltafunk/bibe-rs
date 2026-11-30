@@ -36,12 +36,11 @@
            givenun=0}}%
       }
       \name{editor}{1}{}{%
-        {{un=0,uniquepart=base,hash=a1f5c22413396d599ec766725b226735}{%
+        {{hash=a1f5c22413396d599ec766725b226735}{%
            family={Monkley},
            familyi={M\bibinitperiod},
            given={Mark},
-           giveni={M\bibinitperiod},
-           givenun=0}}%
+           giveni={M\bibinitperiod}}}%
       }
       \list{publisher}{1}{%
         {Rancour}%
@@ -248,12 +247,11 @@
            givenun=0}}%
       }
       \name{editor}{1}{}{%
-        {{un=0,uniquepart=base,hash=c129df5593fdaa7475548811bfbb227d}{%
+        {{hash=c129df5593fdaa7475548811bfbb227d}{%
            family={Erbriss},
            familyi={E\bibinitperiod},
            given={Edgar},
-           giveni={E\bibinitperiod},
-           givenun=0}}%
+           giveni={E\bibinitperiod}}}%
       }
       \list{institution}{1}{%
         {Institution}%
@@ -296,12 +294,11 @@
            givenun=0}}%
       }
       \name{editor}{1}{}{%
-        {{un=0,uniquepart=base,hash=c129df5593fdaa7475548811bfbb227d}{%
+        {{hash=c129df5593fdaa7475548811bfbb227d}{%
            family={Erbriss},
            familyi={E\bibinitperiod},
            given={Edgar},
-           giveni={E\bibinitperiod},
-           givenun=0}}%
+           giveni={E\bibinitperiod}}}%
       }
       \list{publisher}{1}{%
         {Grimble}%
@@ -733,12 +730,11 @@
            givenun=0}}%
       }
       \name{bookauthor}{1}{}{%
-        {{un=0,uniquepart=base,hash=6268941b408d3263bddb208a54899ea9}{%
+        {{hash=6268941b408d3263bddb208a54899ea9}{%
            family={Various},
            familyi={V\bibinitperiod},
            given={Vince},
-           giveni={V\bibinitperiod},
-           givenun=0}}%
+           giveni={V\bibinitperiod}}}%
       }
       \name{editor}{1}{}{%
         {{hash=cfee758a1c82df2e26af1985e061bb0a}{%
@@ -1109,7 +1105,6 @@
       \strng{authorfullhashraw}{894a5fe6de820f5dcce84a65581667f4}
       \field{sortinit}{B}
       \field{sortinithash}{d7095fff47cda75ca2589920aae98399}
-      \true{singletitle}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{shorthand}{d2}
@@ -1437,7 +1432,6 @@
       \strng{authorfullhashraw}{894a5fe6de820f5dcce84a65581667f4}
       \field{sortinit}{B}
       \field{sortinithash}{d7095fff47cda75ca2589920aae98399}
-      \true{singletitle}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{shorthand}{d2}
@@ -1463,7 +1457,6 @@
       \strng{authorfullhashraw}{da80091c8cd89e5269bd55af1bd5d2fa}
       \field{sortinit}{C}
       \field{sortinithash}{4d103a86280481745c9c897c925753c0}
-      \true{singletitle}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{title}{Castles and Crime}
@@ -1499,7 +1492,6 @@
       \strng{bookauthorfullhashraw}{894a5fe6de820f5dcce84a65581667f4}
       \field{sortinit}{D}
       \field{sortinithash}{6f385f66841fb5e82009dc833c761848}
-      \true{singletitle}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{booktitle}{Beautiful Birthdays}
@@ -1612,7 +1604,6 @@
       \strng{bookauthorfullhashraw}{894a5fe6de820f5dcce84a65581667f4}
       \field{sortinit}{R}
       \field{sortinithash}{5e1c39a9d46ffb6bebd8f801023a9486}
-      \true{singletitle}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
       \field{booktitle}{Beautiful Birthdays}

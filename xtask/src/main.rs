@@ -18,7 +18,7 @@ cargo xtask <command> [options] [FILTER...]
 Commands:
   list                 List corpus cases (id, tags).
   golden               (Re)generate expected outputs by running an oracle twice.
-      --oracle o1|o3     Oracle to use (default o1: `biber` on PATH, or $BIBERS_O1).
+      --oracle o1|o3     Oracle to use (default o3: the source-built biber 2.23; o1: `biber` on PATH, or $BIBERS_O1).
       --check            Don't write; verify the oracle reproduces the stored expectations.
   corpus               Run an implementation over the corpus and compare with expectations.
       --impl bibers|o1|o3  Implementation to run (default bibers).
@@ -63,7 +63,7 @@ struct Opts {
 fn parse_opts(args: &[String]) -> Result<Opts> {
     let mut o = Opts {
         filters: vec![],
-        oracle: "o1".into(),
+        oracle: "o3".into(),
         implementation: "bibers".into(),
         check: false,
         release: false,

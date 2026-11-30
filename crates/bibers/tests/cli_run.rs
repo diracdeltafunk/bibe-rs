@@ -45,13 +45,19 @@ fn missing_bcf() {
     let d = tempfile::tempdir().unwrap();
     assert_eq!(run(d.path(), &["--noconf", "nope"]), 2);
     let blg = read(&d.path().join("nope.blg"));
-    assert!(blg.contains("> ERROR - Cannot find 'nope.bcf'!"), "{blg}");
+    assert!(
+        blg.contains(
+            "> ERROR - Cannot find control file 'nope.bcf'! - Did latex run successfully on your .tex file before you ran biber?"
+        ),
+        "{blg}"
+    );
+    assert!(blg.contains("> INFO - ERRORS: 1"), "{blg}");
     // The output was truncated/created before the .bcf was looked for.
     assert!(d.path().join("nope.bbl").exists());
 }
 
 #[test]
-fn no_data_sources_exits_zero_silently() {
+fn no_data_sources_warns_and_exits_zero() {
     let d = tempfile::tempdir().unwrap();
     std::fs::copy(
         corpus("bugs/bb-070-no-datasources/doc.bcf"),
@@ -65,7 +71,37 @@ fn no_data_sources_exits_zero_silently() {
     );
     let blg = read(&d.path().join("doc.blg"));
     assert!(blg.contains("INFO - Reading 'doc.bcf'"));
-    assert!(!blg.contains("WARN"));
+    assert!(blg.contains("WARN - No data sources defined!"), "{blg}");
+    assert!(blg.contains("INFO - WARNINGS: 1"), "{blg}");
+}
+
+#[test]
+fn dieonwarning_exits_one() {
+    let d = tempfile::tempdir().unwrap();
+    std::fs::copy(
+        corpus("bugs/bb-070-no-datasources/doc.bcf"),
+        d.path().join("doc.bcf"),
+    )
+    .unwrap();
+    assert_eq!(run(d.path(), &["--noconf", "--dieonwarning", "doc.bcf"]), 1);
+    let blg = read(&d.path().join("doc.blg"));
+    assert!(
+        blg.contains("ERROR - Exiting with failure status because of warnings (--dieonwarning)"),
+        "{blg}"
+    );
+    assert!(!blg.contains("ERRORS:"), "{blg}");
+}
+
+#[test]
+fn missing_configfile_is_an_error() {
+    let d = tempfile::tempdir().unwrap();
+    std::fs::copy(
+        corpus("bugs/bb-070-no-datasources/doc.bcf"),
+        d.path().join("doc.bcf"),
+    )
+    .unwrap();
+    assert_eq!(run(d.path(), &["--configfile=nope.conf", "doc.bcf"]), 2);
+    assert!(!d.path().join("doc.blg").exists());
 }
 
 #[test]
@@ -110,10 +146,11 @@ fn deferred_features_fail_cleanly() {
 }
 
 #[test]
-fn uniqueness_terminates_where_biber_loops_forever() {
+fn uniqueness_terminates_on_a_name_without_parts() {
     // BB-149: a name whose XDATA reference cannot be resolved leaves a name
-    // with no parts, and biber's uniquename/uniquelist loop never ends.
-    // bibers stops at its pass cap (DC-052) and says so.
+    // with no parts, and biber 2.22's uniquename/uniquelist loop never ended.
+    // biber 2.23 (whose uniquename schema always has a base level) and
+    // bibers converge normally; bibers' pass cap (DC-052) is not reached.
     let d = tempfile::tempdir().unwrap();
     let bcf = std::fs::read_to_string(corpus("regress/date-nonascii-no-tz/r.bcf")).unwrap();
     std::fs::write(d.path().join("t.bcf"), bcf.replace(">r.bib<", ">t.bib<")).unwrap();
@@ -124,10 +161,7 @@ fn uniqueness_terminates_where_biber_loops_forever() {
     .unwrap();
     assert_eq!(run(d.path(), &["--noconf", "t"]), 0);
     let blg = read(&d.path().join("t.blg"));
-    assert!(
-        blg.contains("WARN - uniquename/uniquelist processing did not converge"),
-        "{blg}"
-    );
+    assert!(!blg.contains("did not converge"), "{blg}");
     assert!(read(&d.path().join("t.bbl")).contains("\\entry{k}{misc}"));
 }
 
@@ -164,6 +198,31 @@ fn unreadable_data_source_is_an_error() {
         "{blg}"
     );
     assert!(!blg.contains("is empty, ignoring"));
+}
+
+/// A quirk retired because biber 2.23 fixed the bug is still accepted by
+/// `--fix-quirks`, with one WARN per name; an unknown name is an error.
+#[test]
+fn retired_quirk_names_warn() {
+    let d = case_dir("tdata/general");
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_bibers"))
+        .args([
+            "--noconf",
+            "-q",
+            "--fix-quirks=zero-is-empty,sort-column-type,zero-is-empty,sortkey-eval",
+            "general.bcf",
+        ])
+        .current_dir(d.path())
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(0));
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    assert_eq!(
+        stderr,
+        "bibers: WARN - quirk 'zero-is-empty' no longer exists (biber 2.23 fixed it); ignoring\n\
+         bibers: WARN - quirk 'sortkey-eval' no longer exists (biber 2.23 fixed it); ignoring\n"
+    );
+    assert_eq!(run(d.path(), &["--fix-quirks=zero-is-empty,bogus", "x"]), 2);
 }
 
 /// `-O -` into a pipe whose reader has gone is an ERROR (exit 2), not a

@@ -8,10 +8,7 @@ use md5::{Digest, Md5};
 use perl_compat::perl_truthy;
 use serde_json::Value as J;
 
-/// The derived date fields `clone` copies (Entry.pm:177-180): `yeardivision`
-/// is listed twice and `endyeardivision` is missing (BB-093, quirk
-/// `clone-endyeardivision`), so clones lose it. With the quirk fixed the
-/// second `yeardivision` is read as `endyeardivision`.
+/// The derived date fields `clone` copies (Entry.pm:177-180).
 const CLONE_DATE_META: [&str; 12] = [
     "dateunspecified",
     "datesplit",
@@ -22,7 +19,7 @@ const CLONE_DATE_META: [&str; 12] = [
     "dateuncertain",
     "enddateuncertain",
     "yeardivision",
-    "yeardivision",
+    "endyeardivision",
     "era",
     "endera",
 ];
@@ -169,8 +166,9 @@ pub fn relclone(ctx: &mut Ctx, st: &mut SectionState, sh: &mut SharedLists, key:
     set_own_datafield(st, sh, key, "related", Some(Value::List(clonekeys)));
 }
 
-/// `$entry->clone($newkey)` (Entry.pm:159), added to the section as
-/// `newkey` (`add_entry`). Data fields are copied by reference.
+/// `$entry->clone($newkey)` (Entry.pm:160), added to the section as
+/// `newkey` (`add_entry`). Lists and name lists are copied
+/// (`inherited_value`), not shared with the source.
 fn clone(ctx: &mut Ctx, st: &mut SectionState, sh: &mut SharedLists, src: &str, newkey: &str) {
     let stems = datefield_stems(ctx);
     // `each %{$self->{origfields}}` autovivifies the source's origfields.
@@ -196,19 +194,7 @@ fn clone(ctx: &mut Ctx, st: &mut SectionState, sh: &mut SharedLists, src: &str, 
         s.slots.get("xdatarefs").cloned().unwrap_or(J::Null),
     );
     for df in &stems {
-        for (i, dsf) in CLONE_DATE_META.into_iter().enumerate() {
-            // The duplicated `yeardivision` (index 9) is biber's typo for
-            // `endyeardivision`.
-            let dsf = if i == 9
-                && !ctx
-                    .cfg
-                    .quirks
-                    .on(crate::quirks::Quirk::CloneEndyeardivision)
-            {
-                "endyeardivision"
-            } else {
-                dsf
-            };
+        for dsf in CLONE_DATE_META {
             let f = format!("{df}{dsf}");
             if let Some(Some(v)) = s.derivedfields.get(&f)
                 && super::truthy(Some(v))
@@ -228,17 +214,13 @@ fn clone(ctx: &mut Ctx, st: &mut SectionState, sh: &mut SharedLists, src: &str, 
     let srckey = s.get_field("citekey").cloned();
     let srccite = s.citekey().to_string();
     new.derivedfields.insert("clonesourcekey", srckey);
-    let shared_fields: Vec<String> = new
-        .datafields
-        .iter()
-        .filter(|(_, v)| v.as_ref().is_some_and(shared::is_array))
-        .map(|(k, _)| k.to_string())
-        .collect();
+    for v in new.datafields.values_mut().flatten() {
+        if let Value::Names(id) = v {
+            *id = shared::clone_names(&mut st.section.names, *id);
+        }
+    }
     ctx.run.annotations.copy_annotations(&srccite, newkey);
     if let Some(old) = st.section.entries.insert(newkey.to_string(), new) {
         sh.unshare_entry(newkey, &old);
-    }
-    for f in shared_fields {
-        sh.share(newkey, &f, src, &f);
     }
 }

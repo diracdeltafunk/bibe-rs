@@ -1344,12 +1344,11 @@
            givenun=0}}%
       }
       \name{bookauthor}{1}{}{%
-        {{un=0,uniquepart=base,hash=c0258545d1edbd36dfe806dd10408aa9}{%
+        {{hash=c0258545d1edbd36dfe806dd10408aa9}{%
            family={Wells},
            familyi={W\bibinitperiod},
            given={H.\bibnamedelimi G.},
-           giveni={H\bibinitperiod\bibinitdelim G\bibinitperiod},
-           givenun=0}}%
+           giveni={H\bibinitperiod\bibinitdelim G\bibinitperiod}}}%
       }
       \name{editor}{2}{}{%
         {{hash=a3b9805baeba25e94b68f9ec9fef145c}{%
@@ -4131,12 +4130,11 @@
            givenun=0}}%
       }
       \name{bookauthor}{1}{}{%
-        {{un=0,uniquepart=base,hash=c0258545d1edbd36dfe806dd10408aa9}{%
+        {{hash=c0258545d1edbd36dfe806dd10408aa9}{%
            family={Wells},
            familyi={W\bibinitperiod},
            given={H.\bibnamedelimi G.},
-           giveni={H\bibinitperiod\bibinitdelim G\bibinitperiod},
-           givenun=0}}%
+           giveni={H\bibinitperiod\bibinitdelim G\bibinitperiod}}}%
       }
       \name{editor}{2}{}{%
         {{hash=a3b9805baeba25e94b68f9ec9fef145c}{%

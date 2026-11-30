@@ -496,7 +496,7 @@ impl BltxmlWriter {
         // date fields
         for df in dm.get_fields_of_datatype(&["date"]) {
             let d = df.strip_suffix("date").unwrap_or(&df).to_string();
-            write_date(w, be, &d, ctx.cfg.quirks.on(Quirk::ZeroIsEmpty));
+            write_date(w, be, &d);
         }
 
         // annotations
@@ -706,9 +706,7 @@ fn name_to_biblatexml(
 }
 
 /// One date field (Output/biblatexml.pm:375-526).
-/// `zero_is_empty`: biber's `if (my $sh = …)` drops a time whose hour is
-/// `0` (BB-186, quirk `zero-is-empty`).
-fn write_date(w: &mut XmlWriter, be: &Entry, d: &str, zero_is_empty: bool) {
+fn write_date(w: &mut XmlWriter, be: &Entry, d: &str) {
     let g = |f: &str| be.get_field(&format!("{d}{f}")).and_then(Value::as_str);
     let Some(mut sf) = g("year")
         .filter(|y| perl_compat::perl_truthy(y))
@@ -851,13 +849,7 @@ fn write_date(w: &mut XmlWriter, be: &Entry, d: &str, zero_is_empty: bool) {
     .flatten()
     .collect();
     let time = |h: &str, m: &str, s: &str| -> Option<String> {
-        let hv = gd(h).filter(|x| {
-            if zero_is_empty {
-                perl_compat::perl_truthy(x)
-            } else {
-                !x.is_empty()
-            }
-        })?;
+        let hv = gd(h).filter(|x| !x.is_empty())?;
         Some(format!(
             "T{}:{}:{}",
             sprintf_2d(hv),

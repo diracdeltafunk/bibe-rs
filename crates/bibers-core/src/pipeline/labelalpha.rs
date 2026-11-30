@@ -773,7 +773,6 @@ impl<'a> Gen<'a> {
         };
         let nr_end_n = nr_end.as_deref().map_or(0.0, numify);
 
-        let leak = self.quirk(Quirk::PerNameOptionLeak);
         let templates = match cfg.blx.get(None, "labelalphanametemplate", None, None) {
             Some(OptValue::LabelAlphaNameTemplates(m)) => Some(m),
             _ => None,
@@ -783,24 +782,13 @@ impl<'a> Gen<'a> {
         let mut main_partnames: Vec<Option<Vec<String>>> = Vec::new();
         for nid in &nl.names {
             let name = names_arena.name(*nid);
-            let mut n_lantname = lantname.clone();
-            if let Some(v) = name
-                .slots
-                .get("labelalphanametemplatename")
+            let n_lantname = (name.slots.get("labelalphanametemplatename"))
                 .and_then(J::as_str)
-            {
-                n_lantname = v.to_string();
-            }
-            let mut n_useprefix = useprefix.clone();
-            if let Some(v) = name.slots.get("useprefix").and_then(J::as_str) {
-                n_useprefix = Some(v.to_string());
-            }
-            if leak {
-                // BB-019: the overrides persist for the following names
-                lantname = n_lantname.clone();
-                useprefix = n_useprefix.clone();
-            }
-            let lnat = templates.and_then(|m| m.get(&n_lantname));
+                .unwrap_or(&lantname);
+            let n_useprefix = (name.slots.get("useprefix"))
+                .and_then(J::as_str)
+                .or(useprefix.as_deref());
+            let lnat = templates.and_then(|m| m.get(n_lantname));
             let mut preacc: Option<Vec<FieldInfo>> = None;
             let mut mainacc: Option<Vec<FieldInfo>> = None;
             let mut mpns: Option<Vec<String>> = None;
@@ -816,7 +804,7 @@ impl<'a> Gen<'a> {
                 }
                 if truthy(lnp.use_.as_deref()) {
                     // only useprefix is ever set in $opts
-                    let ok = npn == "prefix" && truthy(n_useprefix.as_deref());
+                    let ok = npn == "prefix" && truthy(n_useprefix);
                     if !ok {
                         continue;
                     }
@@ -1035,7 +1023,6 @@ impl<'a> Gen<'a> {
         sw: &str,
     ) -> String {
         let ck = self.cache_key(field, nameparts);
-        let zero_quirk = self.quirk(Quirk::LabelGlobalIndexZero);
         let root = self
             .slots
             .entry("labelcache_v".to_string())
@@ -1059,7 +1046,7 @@ impl<'a> Gen<'a> {
         let Some(J::Object(lcache)) = root.get_mut(&ck) else {
             return String::new();
         };
-        lookup_v(lcache, field_string, zero_quirk).unwrap_or_default()
+        lookup_v(lcache, field_string).unwrap_or_default()
     }
 
     /// Build the `v` cache for `field` over all section citekeys.
@@ -1312,17 +1299,14 @@ fn first_n_names<'a>(
 
 /// The `v` cache lookup:
 /// `${$lcache->{$s}{data}}[$lcache->{globalindices}{$s} || $lcache->{$s}{index}]`,
-/// with Perl's autovivification of `globalindices` and `$lcache->{$s}{data}`.
-///
-/// With `zero_quirk` (BB-096, `label-global-index-zero`) a global index of
-/// `0` is ignored (`||`); fixed, any defined global index is used.
-fn lookup_v(lcache: &mut Map<String, J>, s: &str, zero_quirk: bool) -> Option<String> {
+/// with Perl's autovivification of `globalindices` and `$lcache->{$s}{data}`
+/// (any defined global index is used, `0` included).
+fn lookup_v(lcache: &mut Map<String, J>, s: &str) -> Option<String> {
     let gi = lcache
         .entry("globalindices".to_string())
         .or_insert_with(|| J::Object(Map::new()))
         .get(s)
         .and_then(J::as_str)
-        .filter(|x| !zero_quirk || truthy(Some(x)))
         .map(str::to_string);
     let ent = lcache
         .entry(s.to_string())

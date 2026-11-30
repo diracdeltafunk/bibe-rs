@@ -81,6 +81,8 @@
       \field{urlyear}{2013}
       \field{year}{2001}
       \field{dateera}{ce}
+      \true{updatedatecirca}
+      \field{updatedateera}{ce}
       \true{urldatecirca}
       \field{urldateera}{ce}
       \true{nocite}
@@ -113,6 +115,8 @@
       \field{urlyear}{2015}
       \field{year}{2002}
       \field{dateera}{ce}
+      \true{updatedatecirca}
+      \field{updatedateera}{ce}
       \true{urldatecirca}
       \field{urldateera}{ce}
       \true{nocite}

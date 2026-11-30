@@ -19,7 +19,7 @@
 
 \refsection{0}
   \datalist[entry]{nyt/global//global/global/global}
-    \entry{b}{book}{}{}
+    \entry{a}{book}{}{}
       \name{author}{1}{}{%
         {{un=0,uniquepart=base,hash=f5ad93423c3c7f823659822ec5c53567}{%
            family={Smith},
@@ -40,35 +40,6 @@
       \field{sortinit}{S}
       \field{sortinithash}{b164b07b29984b41daf1e85279fbc5ab}
       \field{extradate}{1}
-      \field{extradatescope}{labelyear}
-      \field{labeldatesource}{}
-      \field{labelnamesource}{author}
-      \field{labeltitlesource}{title}
-      \field{title}{The Foo\\Bar}
-      \field{year}{2000}
-      \true{nocite}
-    \endentry
-    \entry{a}{book}{}{}
-      \name{author}{1}{}{%
-        {{un=0,uniquepart=base,hash=f5ad93423c3c7f823659822ec5c53567}{%
-           family={Smith},
-           familyi={S\bibinitperiod},
-           given={A},
-           giveni={A\bibinitperiod},
-           givenun=0}}%
-      }
-      \strng{namehash}{f5ad93423c3c7f823659822ec5c53567}
-      \strng{fullhash}{f5ad93423c3c7f823659822ec5c53567}
-      \strng{fullhashraw}{f5ad93423c3c7f823659822ec5c53567}
-      \strng{bibnamehash}{f5ad93423c3c7f823659822ec5c53567}
-      \strng{authorbibnamehash}{f5ad93423c3c7f823659822ec5c53567}
-      \strng{authornamehash}{f5ad93423c3c7f823659822ec5c53567}
-      \strng{authorfullhash}{f5ad93423c3c7f823659822ec5c53567}
-      \strng{authorfullhashraw}{f5ad93423c3c7f823659822ec5c53567}
-      \field{extraname}{2}
-      \field{sortinit}{S}
-      \field{sortinithash}{b164b07b29984b41daf1e85279fbc5ab}
-      \field{extradate}{2}
       \field{extradatescope}{labelyear}
       \field{labeldatesource}{}
       \field{labelnamesource}{author}
@@ -94,6 +65,35 @@
       \strng{authornamehash}{f5ad93423c3c7f823659822ec5c53567}
       \strng{authorfullhash}{f5ad93423c3c7f823659822ec5c53567}
       \strng{authorfullhashraw}{f5ad93423c3c7f823659822ec5c53567}
+      \field{extraname}{2}
+      \field{sortinit}{S}
+      \field{sortinithash}{b164b07b29984b41daf1e85279fbc5ab}
+      \field{extradate}{2}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Middle}
+      \field{year}{2000}
+      \true{nocite}
+    \endentry
+    \entry{b}{book}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=f5ad93423c3c7f823659822ec5c53567}{%
+           family={Smith},
+           familyi={S\bibinitperiod},
+           given={A},
+           giveni={A\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{f5ad93423c3c7f823659822ec5c53567}
+      \strng{fullhash}{f5ad93423c3c7f823659822ec5c53567}
+      \strng{fullhashraw}{f5ad93423c3c7f823659822ec5c53567}
+      \strng{bibnamehash}{f5ad93423c3c7f823659822ec5c53567}
+      \strng{authorbibnamehash}{f5ad93423c3c7f823659822ec5c53567}
+      \strng{authornamehash}{f5ad93423c3c7f823659822ec5c53567}
+      \strng{authorfullhash}{f5ad93423c3c7f823659822ec5c53567}
+      \strng{authorfullhashraw}{f5ad93423c3c7f823659822ec5c53567}
       \field{extraname}{3}
       \field{sortinit}{S}
       \field{sortinithash}{b164b07b29984b41daf1e85279fbc5ab}
@@ -102,7 +102,7 @@
       \field{labeldatesource}{}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
-      \field{title}{Middle}
+      \field{title}{The Foo\\Bar}
       \field{year}{2000}
       \true{nocite}
     \endentry

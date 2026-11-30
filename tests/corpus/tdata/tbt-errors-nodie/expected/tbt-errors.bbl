@@ -1,0 +1,273 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{custom/global//global/global/global}
+    \entry{undefmacro}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=a57750b4717501f1532e85ccbb0a5bf4}{%
+           family={Builder},
+           familyi={B\bibinitperiod},
+           given={Bob},
+           giveni={B\bibinitperiod}}}%
+      }
+      \strng{namehash}{a57750b4717501f1532e85ccbb0a5bf4}
+      \strng{fullhash}{a57750b4717501f1532e85ccbb0a5bf4}
+      \strng{fullhashraw}{a57750b4717501f1532e85ccbb0a5bf4}
+      \strng{bibnamehash}{a57750b4717501f1532e85ccbb0a5bf4}
+      \strng{authorbibnamehash}{a57750b4717501f1532e85ccbb0a5bf4}
+      \strng{authornamehash}{a57750b4717501f1532e85ccbb0a5bf4}
+      \strng{authorfullhash}{a57750b4717501f1532e85ccbb0a5bf4}
+      \strng{authorfullhashraw}{a57750b4717501f1532e85ccbb0a5bf4}
+      \field{labelalpha}{Bui02}
+      \field{sortinit}{B}
+      \field{sortinithash}{d7095fff47cda75ca2589920aae98399}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{year}{2002}
+    \endentry
+    \entry{good}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=529766b237c9a5038557d4ac57e2e641}{%
+           family={Café},
+           familyi={C\bibinitperiod},
+           given={Ana},
+           giveni={A\bibinitperiod}}}%
+      }
+      \strng{namehash}{529766b237c9a5038557d4ac57e2e641}
+      \strng{fullhash}{529766b237c9a5038557d4ac57e2e641}
+      \strng{fullhashraw}{529766b237c9a5038557d4ac57e2e641}
+      \strng{bibnamehash}{529766b237c9a5038557d4ac57e2e641}
+      \strng{authorbibnamehash}{529766b237c9a5038557d4ac57e2e641}
+      \strng{authornamehash}{529766b237c9a5038557d4ac57e2e641}
+      \strng{authorfullhash}{529766b237c9a5038557d4ac57e2e641}
+      \strng{authorfullhashraw}{529766b237c9a5038557d4ac57e2e641}
+      \field{labelalpha}{Caf01}
+      \field{sortinit}{C}
+      \field{sortinithash}{4d103a86280481745c9c897c925753c0}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{A Über multi-line title}
+      \field{year}{2001}
+    \endentry
+    \entry{missingeq}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=c1b21c3d1f9e476aa29ec8ab98b7be87}{%
+           family={Carlson},
+           familyi={C\bibinitperiod},
+           given={Carl},
+           giveni={C\bibinitperiod}}}%
+      }
+      \strng{namehash}{c1b21c3d1f9e476aa29ec8ab98b7be87}
+      \strng{fullhash}{c1b21c3d1f9e476aa29ec8ab98b7be87}
+      \strng{fullhashraw}{c1b21c3d1f9e476aa29ec8ab98b7be87}
+      \strng{bibnamehash}{c1b21c3d1f9e476aa29ec8ab98b7be87}
+      \strng{authorbibnamehash}{c1b21c3d1f9e476aa29ec8ab98b7be87}
+      \strng{authornamehash}{c1b21c3d1f9e476aa29ec8ab98b7be87}
+      \strng{authorfullhash}{c1b21c3d1f9e476aa29ec8ab98b7be87}
+      \strng{authorfullhashraw}{c1b21c3d1f9e476aa29ec8ab98b7be87}
+      \field{labelalpha}{Car04}
+      \field{sortinit}{C}
+      \field{sortinithash}{4d103a86280481745c9c897c925753c0}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{year}{2004}
+    \endentry
+    \entry{unclosed}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=e8812208dfa946dcf0f63a9d2b7b92fd}{%
+           family={Dee},
+           familyi={D\bibinitperiod},
+           given={Dora},
+           giveni={D\bibinitperiod}}}%
+      }
+      \strng{namehash}{e8812208dfa946dcf0f63a9d2b7b92fd}
+      \strng{fullhash}{e8812208dfa946dcf0f63a9d2b7b92fd}
+      \strng{fullhashraw}{e8812208dfa946dcf0f63a9d2b7b92fd}
+      \strng{bibnamehash}{e8812208dfa946dcf0f63a9d2b7b92fd}
+      \strng{authorbibnamehash}{e8812208dfa946dcf0f63a9d2b7b92fd}
+      \strng{authornamehash}{e8812208dfa946dcf0f63a9d2b7b92fd}
+      \strng{authorfullhash}{e8812208dfa946dcf0f63a9d2b7b92fd}
+      \strng{authorfullhashraw}{e8812208dfa946dcf0f63a9d2b7b92fd}
+      \field{labelalpha}{Dee}
+      \field{sortinit}{D}
+      \field{sortinithash}{6f385f66841fb5e82009dc833c761848}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Never closed}
+    \endentry
+    \entry{afterunclosed}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=40834adbfd9735822e3581831c660158}{%
+           family={Evans},
+           familyi={E\bibinitperiod},
+           given={Eve},
+           giveni={E\bibinitperiod}}}%
+      }
+      \strng{namehash}{40834adbfd9735822e3581831c660158}
+      \strng{fullhash}{40834adbfd9735822e3581831c660158}
+      \strng{fullhashraw}{40834adbfd9735822e3581831c660158}
+      \strng{bibnamehash}{40834adbfd9735822e3581831c660158}
+      \strng{authorbibnamehash}{40834adbfd9735822e3581831c660158}
+      \strng{authornamehash}{40834adbfd9735822e3581831c660158}
+      \strng{authorfullhash}{40834adbfd9735822e3581831c660158}
+      \strng{authorfullhashraw}{40834adbfd9735822e3581831c660158}
+      \field{labelalpha}{Eva05}
+      \field{sortinit}{E}
+      \field{sortinithash}{8da8a182d344d5b9047633dfc0cc9131}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Still found}
+      \field{year}{2005}
+    \endentry
+  \enddatalist
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{undefmacro}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=a57750b4717501f1532e85ccbb0a5bf4}{%
+           family={Builder},
+           familyi={B\bibinitperiod},
+           given={Bob},
+           giveni={B\bibinitperiod}}}%
+      }
+      \strng{namehash}{a57750b4717501f1532e85ccbb0a5bf4}
+      \strng{fullhash}{a57750b4717501f1532e85ccbb0a5bf4}
+      \strng{fullhashraw}{a57750b4717501f1532e85ccbb0a5bf4}
+      \strng{bibnamehash}{a57750b4717501f1532e85ccbb0a5bf4}
+      \strng{authorbibnamehash}{a57750b4717501f1532e85ccbb0a5bf4}
+      \strng{authornamehash}{a57750b4717501f1532e85ccbb0a5bf4}
+      \strng{authorfullhash}{a57750b4717501f1532e85ccbb0a5bf4}
+      \strng{authorfullhashraw}{a57750b4717501f1532e85ccbb0a5bf4}
+      \field{labelalpha}{Bui02}
+      \field{sortinit}{B}
+      \field{sortinithash}{d7095fff47cda75ca2589920aae98399}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{year}{2002}
+    \endentry
+    \entry{good}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=529766b237c9a5038557d4ac57e2e641}{%
+           family={Café},
+           familyi={C\bibinitperiod},
+           given={Ana},
+           giveni={A\bibinitperiod}}}%
+      }
+      \strng{namehash}{529766b237c9a5038557d4ac57e2e641}
+      \strng{fullhash}{529766b237c9a5038557d4ac57e2e641}
+      \strng{fullhashraw}{529766b237c9a5038557d4ac57e2e641}
+      \strng{bibnamehash}{529766b237c9a5038557d4ac57e2e641}
+      \strng{authorbibnamehash}{529766b237c9a5038557d4ac57e2e641}
+      \strng{authornamehash}{529766b237c9a5038557d4ac57e2e641}
+      \strng{authorfullhash}{529766b237c9a5038557d4ac57e2e641}
+      \strng{authorfullhashraw}{529766b237c9a5038557d4ac57e2e641}
+      \field{labelalpha}{Caf01}
+      \field{sortinit}{C}
+      \field{sortinithash}{4d103a86280481745c9c897c925753c0}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{A Über multi-line title}
+      \field{year}{2001}
+    \endentry
+    \entry{missingeq}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=c1b21c3d1f9e476aa29ec8ab98b7be87}{%
+           family={Carlson},
+           familyi={C\bibinitperiod},
+           given={Carl},
+           giveni={C\bibinitperiod}}}%
+      }
+      \strng{namehash}{c1b21c3d1f9e476aa29ec8ab98b7be87}
+      \strng{fullhash}{c1b21c3d1f9e476aa29ec8ab98b7be87}
+      \strng{fullhashraw}{c1b21c3d1f9e476aa29ec8ab98b7be87}
+      \strng{bibnamehash}{c1b21c3d1f9e476aa29ec8ab98b7be87}
+      \strng{authorbibnamehash}{c1b21c3d1f9e476aa29ec8ab98b7be87}
+      \strng{authornamehash}{c1b21c3d1f9e476aa29ec8ab98b7be87}
+      \strng{authorfullhash}{c1b21c3d1f9e476aa29ec8ab98b7be87}
+      \strng{authorfullhashraw}{c1b21c3d1f9e476aa29ec8ab98b7be87}
+      \field{labelalpha}{Car04}
+      \field{sortinit}{C}
+      \field{sortinithash}{4d103a86280481745c9c897c925753c0}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{year}{2004}
+    \endentry
+    \entry{unclosed}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=e8812208dfa946dcf0f63a9d2b7b92fd}{%
+           family={Dee},
+           familyi={D\bibinitperiod},
+           given={Dora},
+           giveni={D\bibinitperiod}}}%
+      }
+      \strng{namehash}{e8812208dfa946dcf0f63a9d2b7b92fd}
+      \strng{fullhash}{e8812208dfa946dcf0f63a9d2b7b92fd}
+      \strng{fullhashraw}{e8812208dfa946dcf0f63a9d2b7b92fd}
+      \strng{bibnamehash}{e8812208dfa946dcf0f63a9d2b7b92fd}
+      \strng{authorbibnamehash}{e8812208dfa946dcf0f63a9d2b7b92fd}
+      \strng{authornamehash}{e8812208dfa946dcf0f63a9d2b7b92fd}
+      \strng{authorfullhash}{e8812208dfa946dcf0f63a9d2b7b92fd}
+      \strng{authorfullhashraw}{e8812208dfa946dcf0f63a9d2b7b92fd}
+      \field{labelalpha}{Dee}
+      \field{sortinit}{D}
+      \field{sortinithash}{6f385f66841fb5e82009dc833c761848}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Never closed}
+    \endentry
+    \entry{afterunclosed}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=40834adbfd9735822e3581831c660158}{%
+           family={Evans},
+           familyi={E\bibinitperiod},
+           given={Eve},
+           giveni={E\bibinitperiod}}}%
+      }
+      \strng{namehash}{40834adbfd9735822e3581831c660158}
+      \strng{fullhash}{40834adbfd9735822e3581831c660158}
+      \strng{fullhashraw}{40834adbfd9735822e3581831c660158}
+      \strng{bibnamehash}{40834adbfd9735822e3581831c660158}
+      \strng{authorbibnamehash}{40834adbfd9735822e3581831c660158}
+      \strng{authornamehash}{40834adbfd9735822e3581831c660158}
+      \strng{authorfullhash}{40834adbfd9735822e3581831c660158}
+      \strng{authorfullhashraw}{40834adbfd9735822e3581831c660158}
+      \field{labelalpha}{Eva05}
+      \field{sortinit}{E}
+      \field{sortinithash}{8da8a182d344d5b9047633dfc0cc9131}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Still found}
+      \field{year}{2005}
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+

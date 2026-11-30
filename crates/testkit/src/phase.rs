@@ -58,8 +58,9 @@ pub fn o3_available() -> bool {
 }
 
 fn inputs_fingerprint(case: &Case, corpus_root: &Path) -> Result<String> {
-    // Cheap content fingerprint: sizes + FNV-1a of the bytes of every input,
-    // the args, and the dumper module itself.
+    // Cheap content fingerprint: FNV-1a of the bytes of every input, the
+    // args, the dumper, and the oracle itself (its biber revision and module
+    // versions), so rebuilding O3 on a new biber invalidates the cache.
     let mut h: u64 = 0xcbf29ce484222325;
     let mut feed = |b: &[u8]| {
         for x in b {
@@ -72,9 +73,18 @@ fn inputs_fingerprint(case: &Case, corpus_root: &Path) -> Result<String> {
         feed(&std::fs::read(&f)?);
     }
     feed(case.spec.args.join("\0").as_bytes());
-    feed(&std::fs::read(
-        repo_root().join("tools/oracle/probes/pipeline/BiberPhaseDump.pm"),
-    )?);
+    for (k, v) in &case.spec.env {
+        feed(k.as_bytes());
+        feed(v.as_bytes());
+    }
+    for f in [
+        "tools/oracle/probes/pipeline/BiberPhaseDump.pm",
+        "tools/oracle/probes/pipeline/run.sh",
+        "tools/oracle/versions.lock",
+        "vendor/perl-build/biber-src/.oracle-rev",
+    ] {
+        feed(&std::fs::read(repo_root().join(f))?);
+    }
     Ok(format!("{h:016x}"))
 }
 

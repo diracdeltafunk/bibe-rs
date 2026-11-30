@@ -11,6 +11,10 @@ use common::phase::{cases_with_prefix, check_phase};
 const SKIP: &[(&str, &str)] = &[
     ("ported/tool-", "tool mode skips these phases"),
     (
+        "bugs/bb-196-conf-single-translit",
+        "tool mode skips these phases",
+    ),
+    (
         "ported/bibtex-output-",
         "bibtex output (tool option set) skips these phases",
     ),

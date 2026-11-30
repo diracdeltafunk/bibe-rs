@@ -27,16 +27,16 @@
         {xhellox}%
       }
       \list{publisher}{1}{%
-        {(?^u:(a)(b)?)}%
+        {ab}%
       }
-      \field{sortinit}{u}
-      \field{sortinithash}{6901a00e45705986ee5e7ca9fd39adca}
+      \field{sortinit}{B}
+      \field{sortinithash}{d7095fff47cda75ca2589920aae98399}
       \field{labeldatesource}{nodate}
       \field{labeltitlesource}{title}
       \field{edition}{dbl}
       \field{howpublished}{smile}
       \field{note}{x<12>y}
-      \field{title}{(?^u:(\p{Lu})(\w+)\s+(?<rest>.*))}
+      \field{title}{Big Title here}
       \field{type}{$1 Foo t}
       \true{nocite}
     \endentry
