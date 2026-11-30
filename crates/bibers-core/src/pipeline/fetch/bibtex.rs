@@ -2455,7 +2455,6 @@ fn datetime(
                 }
                 if let Some(yd) = ep.yeardivision {
                     be.set_field(format!("{dtype}endyeardivision"), s1(yd));
-                    be.set_field(format!("{dtype}endseaason"), s1(yd));
                 }
                 if !ep.missing("time") {
                     be.set_datafield(
