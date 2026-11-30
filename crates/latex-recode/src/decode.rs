@@ -1,4 +1,5 @@
-//! `latex_decode`: a pass-by-pass reimplementation of `Recode.pm:201-347`.
+//! `latex_decode`: a pass-by-pass reimplementation of `Recode.pm:205-355`
+//! (biber 2.23).
 //!
 //! Each `s///g` of the Perl code is one function below, written as a scanner
 //! that finds exactly the matches Perl's leftmost/backtracking regex engine
@@ -8,7 +9,6 @@
 
 use memchr::{memchr, memchr2, memrchr};
 
-use crate::RecodeOptions;
 use crate::tables::{DecodeTables, KeyMap, Ty};
 use crate::unicode::{grapheme_end, is_digit, is_letter, is_mark, is_space, is_word};
 
@@ -142,51 +142,6 @@ fn hbox(src: &str, out: &mut String) -> bool {
     rw.finish()
 }
 
-const IV_MAX: u128 = i64::MAX as u128;
-
-/// Perl `chr()` of an integer code point, as stored in a Rust string.
-///
-/// Perl dies for values above `IV_MAX` (the `/ee` eval then yields undef,
-/// i.e. the empty string). Smaller values that are not Unicode scalar values
-/// (surrogates, > U+10FFFF) are representable in Perl but not in Rust; they
-/// become U+FFFD (a documented deviation).
-fn push_chr(o: &mut String, v: u128) {
-    if v <= IV_MAX {
-        o.push(
-            u32::try_from(v)
-                .ok()
-                .and_then(char::from_u32)
-                .unwrap_or('\u{FFFD}'),
-        );
-    }
-}
-
-/// Parse `digits` (ASCII) in `radix`, saturating above `IV_MAX`.
-fn parse_radix(digits: &[u8], radix: u32) -> Option<u128> {
-    let mut v: u128 = 0;
-    for &d in digits {
-        let x = (d as char).to_digit(radix)?;
-        v = (v * radix as u128 + x as u128).min(IV_MAX + 1);
-    }
-    Some(v)
-}
-
-/// The value Perl's `eval "chr(0$digits)"` / `eval "chr($digits)"` yields.
-/// `digits` is a non-empty `\d+` match (possibly non-ASCII digits).
-fn eval_chr(digits: &str, force_octal: bool) -> Option<u128> {
-    if !digits.is_ascii() {
-        // Non-ASCII digits are a syntax error in Perl source.
-        return None;
-    }
-    let d = digits.as_bytes();
-    if force_octal || (d[0] == b'0' && d.len() > 1) {
-        // "Illegal octal digit" is fatal.
-        parse_radix(d, 8)
-    } else {
-        parse_radix(d, 10)
-    }
-}
-
 /// End of the maximal run of Perl `\d` starting at `i`.
 fn skip_digits(s: &str, mut i: usize) -> usize {
     while let Some(c) = char_at(s, i) {
@@ -199,48 +154,52 @@ fn skip_digits(s: &str, mut i: usize) -> usize {
     i
 }
 
-/// `s/\\char"(\p{ASCII_Hex_Digit}+)/"chr(0x$1)"/gee`
-/// `s/\\char'(\d+)/"chr(0$1)"/gee`
-/// `s/\\char(\d+)/"chr($1)"/gee`
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum CharForm {
-    Hex,
-    Octal,
-    Decimal,
+/// `_tex_char`: the character a TeX `\char` number stands for, or `None`
+/// to leave the macro alone (not a Unicode character, a control character,
+/// or a brace or backslash, which would change the structure of the data).
+fn tex_char(digits: &[u8], radix: u32) -> Option<char> {
+    // s/^0+(?=.)//
+    let lead = digits.iter().take_while(|&&d| d == b'0').count();
+    let digits = &digits[lead.min(digits.len() - 1)..];
+    if digits.len() > 7 {
+        return None;
+    }
+    let n = u32::from_str_radix(std::str::from_utf8(digits).ok()?, radix).ok()?;
+    if n < 0x20 || n == 0x7F {
+        return None;
+    }
+    // (surrogates and values above U+10FFFF are not characters)
+    let c = char::from_u32(n)?;
+    (!matches!(c, '{' | '}' | '\\')).then_some(c)
 }
 
-fn char_macro(src: &str, out: &mut String, form: CharForm) -> bool {
+/// `s/(\\char(?:"([0-9A-Fa-f]+)|'([0-7]+)|([0-9]+)))/_tex_char($1, $2, $3, $4)/ge`
+fn char_macro(src: &str, out: &mut String) -> bool {
     let b = src.as_bytes();
-    let prefix: &[u8] = match form {
-        CharForm::Hex => b"char\"",
-        CharForm::Octal => b"char'",
-        CharForm::Decimal => b"char",
-    };
     let mut rw = Rw::new(src, out);
     let mut pos = 0;
     while let Some(k) = memchr(b'\\', &b[pos..]) {
         let i = pos + k;
         pos = i + 1;
-        if !b[i + 1..].starts_with(prefix) {
+        if !b[i + 1..].starts_with(b"char") {
             continue;
         }
-        let j = i + 1 + prefix.len();
-        let end = match form {
-            CharForm::Hex => j + b[j..].iter().take_while(|c| c.is_ascii_hexdigit()).count(),
-            CharForm::Octal | CharForm::Decimal => skip_digits(src, j),
+        let j = i + 5;
+        let run = |from: usize, ok: fn(&u8) -> bool| {
+            from + b[from..].iter().take_while(|c| ok(c)).count()
         };
-        if end == j {
+        let (start, end, radix) = match b.get(j) {
+            Some(b'"') => (j + 1, run(j + 1, u8::is_ascii_hexdigit), 16),
+            Some(b'\'') => (j + 1, run(j + 1, |c| matches!(c, b'0'..=b'7')), 8),
+            _ => (j, run(j, u8::is_ascii_digit), 10),
+        };
+        if end == start {
             continue;
-        }
-        let val = match form {
-            CharForm::Hex => parse_radix(&b[j..end], 16),
-            _ => eval_chr(&src[j..end], form == CharForm::Octal),
-        };
-        let o = rw.replace(i, end);
-        if let Some(v) = val {
-            push_chr(o, v);
         }
         pos = end;
+        if let Some(c) = tex_char(&b[start..end], radix) {
+            rw.replace(i, end).push(c);
+        }
     }
     rw.finish()
 }
@@ -324,13 +283,13 @@ fn punct_brace(src: &str, out: &mut String) -> bool {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Trail {
-    /// `(?: \{\}|\s+|\b)` (punctuation, symbols, greek; BB-029b)
-    SpaceBraces,
+    /// `(?:\{\}|\s+|(?<![a-zA-Z])|(?![a-zA-Z]))` (punctuation, symbols, greek)
+    Symbol,
     /// `(?:\{\}|\s+|\b)` (letters)
-    Braces,
+    Letter,
 }
 
-/// `s/\\($re)(?: \{\}|\s+|\b)/$map->{$1}/ge` and the letters variant.
+/// `s/\\($re)(?:\{\}|\s+|\b)/$map->{$1}/ge` and the symbols variant.
 ///
 /// `$re` is the keys sorted by descending length; the engine tries each key
 /// that is a prefix of the text in that order until the trailing group
@@ -355,17 +314,20 @@ fn macros(
         }
         km.trie.prefixes(b, i + 1, cands);
         for &(e, v) in cands.iter().rev() {
-            let braces: &[u8] = match trail {
-                Trail::SpaceBraces => b" {}",
-                Trail::Braces => b"{}",
-            };
-            let end = if b[e..].starts_with(braces) {
-                e + braces.len()
+            let end = if b[e..].starts_with(b"{}") {
+                e + 2
             } else {
                 let ws = skip_space(src, e);
+                let empty = match trail {
+                    Trail::Letter => word_boundary(src, e),
+                    Trail::Symbol => {
+                        !char_before(src, e).is_some_and(|c| c.is_ascii_alphabetic())
+                            || !char_at(src, e).is_some_and(|c| c.is_ascii_alphabetic())
+                    }
+                };
                 if ws > e {
                     ws
-                } else if word_boundary(src, e) {
+                } else if empty {
                     e
                 } else {
                     continue;
@@ -425,7 +387,9 @@ fn prefixed(
     rw.finish()
 }
 
-/// `s/\\ding\{([2-9AF][0-9A-F])\}/$map->{$1}/ge` (unknown codes vanish).
+/// `s/\\ding\{(\d+)\}/$map->{sprintf('%X', $1)} // "\\ding{$1}"/ge`: `\ding`
+/// takes a decimal character code, the map is keyed by hex codes; unknown
+/// codes stay.
 fn dings(src: &str, out: &mut String, km: &KeyMap) -> bool {
     let b = src.as_bytes();
     let mut rw = Rw::new(src, out);
@@ -433,34 +397,51 @@ fn dings(src: &str, out: &mut String, km: &KeyMap) -> bool {
     while let Some(k) = memchr(b'\\', &b[pos..]) {
         let i = pos + k;
         pos = i + 1;
-        let r = &b[i + 1..];
-        if r.len() >= 8
-            && r.starts_with(b"ding{")
-            && matches!(r[5], b'2'..=b'9' | b'A' | b'F')
-            && matches!(r[6], b'0'..=b'9' | b'A'..=b'F')
-            && r[7] == b'}'
-        {
-            let o = rw.replace(i, i + 9);
-            if let Some(v) = km.trie.get(&r[5..7]) {
-                o.push_str(&km.values[v as usize]);
-            }
-            pos = i + 9;
+        if !b[i + 1..].starts_with(b"ding{") {
+            continue;
+        }
+        let j = i + 6;
+        let e = skip_digits(src, j);
+        if e == j || b.get(e) != Some(&b'}') {
+            continue;
+        }
+        pos = e + 1;
+        // (Perl numifies the leading ASCII digits: "80٣" is 80, "٣" is 0)
+        let ascii = src[j..e].bytes().take_while(u8::is_ascii_digit).count();
+        let code = src[j..j + ascii]
+            .parse::<u64>()
+            .map_or_else(|_| "0".to_string(), |n| format!("{n:X}"));
+        if let Some(v) = km.trie.get(code.as_bytes()) {
+            rw.replace(i, e + 1).push_str(&km.values[v as usize]);
         }
     }
     rw.finish()
 }
 
-/// Is `src[..p]` ending in `\` + one of the diacritic keys?
-/// (Emulated look-behind `(?<!\\$re)` of the first diacritics substitution.)
+/// Is `src[..p]` ending in `\` + one of the diacritic keys + optional
+/// whitespace? (Emulated look-behind `(?<!\\$re\s*)` of the first
+/// diacritics substitution.)
 #[inline]
-fn ends_with_diacritic_macro(b: &[u8], p: usize, km: &KeyMap) -> bool {
-    km.key_lens
-        .iter()
-        .any(|&l| p > l && b[p - l - 1] == b'\\' && km.trie.get(&b[p - l..p]).is_some())
+fn ends_with_diacritic_macro(src: &str, p: usize, km: &KeyMap) -> bool {
+    let b = src.as_bytes();
+    let mut q = p;
+    loop {
+        if km
+            .key_lens
+            .iter()
+            .any(|&l| q > l && b[q - l - 1] == b'\\' && km.trie.get(&b[q - l..q]).is_some())
+        {
+            return true;
+        }
+        match char_before(src, q) {
+            Some(c) if is_space(c) || c.is_ascii_whitespace() => q -= c.len_utf8(),
+            _ => return false,
+        }
+    }
 }
 
-/// D1: `s/(?<!\\$re)\{(\X)\}/\x{f}$1\x{e}/g` (written with a variable-length
-/// look-behind emulation in `Recode.pm:260`).
+/// D1: `s/(?<!\\$re\s*)\{(\X)\}/\x{f}$1\x{e}/g` (written with a
+/// variable-length look-behind emulation in `Recode.pm:265`).
 fn protect_single(src: &str, out: &mut String, km: &KeyMap) -> bool {
     let b = src.as_bytes();
     let mut rw = Rw::new(src, out);
@@ -472,7 +453,7 @@ fn protect_single(src: &str, out: &mut String, km: &KeyMap) -> bool {
             break;
         }
         let ce = grapheme_end(src, p + 1);
-        if b.get(ce) != Some(&b'}') || ends_with_diacritic_macro(b, p, km) {
+        if b.get(ce) != Some(&b'}') || ends_with_diacritic_macro(src, p, km) {
             continue;
         }
         let o = rw.replace(p, ce + 1);
@@ -480,6 +461,46 @@ fn protect_single(src: &str, out: &mut String, km: &KeyMap) -> bool {
         o.push_str(&src[p + 1..ce]);
         o.push('\x0e');
         pos = ce + 1;
+    }
+    rw.finish()
+}
+
+/// The end of `\pL\pM*` at `i`, if a letter is there.
+fn letter_marks(src: &str, i: usize) -> Option<usize> {
+    let c = char_at(src, i).filter(|&c| is_letter(c))?;
+    Some(skip_marks(src, i + c.len_utf8()))
+}
+
+/// `s/\\t\s*\{(\pL\pM*)(\pL\pM*)\}/$1\x{361}$2/g`: the tie accent spans two
+/// letters.
+fn tie(src: &str, out: &mut String) -> bool {
+    let b = src.as_bytes();
+    let mut rw = Rw::new(src, out);
+    let mut pos = 0;
+    while let Some(k) = memchr(b'\\', &b[pos..]) {
+        let i = pos + k;
+        pos = i + 1;
+        if b.get(i + 1) != Some(&b't') {
+            continue;
+        }
+        let j = skip_space(src, i + 2);
+        if b.get(j) != Some(&b'{') {
+            continue;
+        }
+        let Some(m1) = letter_marks(src, j + 1) else {
+            continue;
+        };
+        let Some(m2) = letter_marks(src, m1) else {
+            continue;
+        };
+        if b.get(m2) != Some(&b'}') {
+            continue;
+        }
+        let o = rw.replace(i, m2 + 1);
+        o.push_str(&src[j + 1..m1]);
+        o.push('\u{361}');
+        o.push_str(&src[m1..m2]);
+        pos = m2 + 1;
     }
     rw.finish()
 }
@@ -566,19 +587,19 @@ fn letter_braced(src: &str, out: &mut String) -> bool {
     rw.finish()
 }
 
-/// D4 (`Recode.pm:277-292`):
+/// D4 (`Recode.pm:285-300`):
 ///
 /// ```text
-/// s/\\($re)(\s*)((?(?{$1 !~ m:[A-Za-z]$:})\pL|(?(?{$2})\pL|[^A-Za-z]))\pM*)/$3 . $map->{$1}/gxe
+/// s/\\($re)(\s*)((?(?{$1 !~ m:[A-Za-z]$:})\pL|(?(?{$2})\pL|[^A-Za-z\s]))\pM*)/$3 . $map->{$1}/gxe
 /// ```
 ///
 /// For each key (longest first) the engine backtracks `\s*` from maximal to
 /// empty, re-evaluating the code conditions:
 /// - key not ending in `[A-Za-z]`: `\pL` must follow; whitespace is never
 ///   `\pL`, so only the maximal whitespace run can succeed;
-/// - key ending in a letter, whitespace present: `\pL` after the maximal run,
-///   else (with `$2` now empty) `[^A-Za-z]` matches the first whitespace char;
-/// - key ending in a letter, no whitespace: `[^A-Za-z]` (any char).
+/// - key ending in a letter, whitespace present: `\pL` after the maximal run
+///   (with `$2` empty, `[^A-Za-z\s]` cannot match the whitespace);
+/// - key ending in a letter, no whitespace: `[^A-Za-z\s]`.
 fn accent_bare(src: &str, out: &mut String, km: &KeyMap, cands: &mut Vec<(usize, u32)>) -> bool {
     let b = src.as_bytes();
     let mut rw = Rw::new(src, out);
@@ -590,19 +611,14 @@ fn accent_bare(src: &str, out: &mut String, km: &KeyMap, cands: &mut Vec<(usize,
         let mut found = None;
         for &(e, v) in cands.iter().rev() {
             let ws = skip_space(src, e);
-            let x = if !km.ends_ascii_letter[v as usize] {
+            let x = if !km.ends_ascii_letter[v as usize] || ws > e {
                 match char_at(src, ws) {
                     Some(c) if is_letter(c) => ws,
                     _ => continue,
                 }
-            } else if ws > e {
-                match char_at(src, ws) {
-                    Some(c) if is_letter(c) => ws,
-                    _ => e,
-                }
             } else {
                 match char_at(src, e) {
-                    Some(c) if !c.is_ascii_alphabetic() => e,
+                    Some(c) if !c.is_ascii_alphabetic() && !is_space(c) => e,
                     _ => continue,
                 }
             };
@@ -734,7 +750,7 @@ pub(crate) fn needs_work(s: &str) -> bool {
 }
 
 /// `latex_decode` without the final normalisation.
-pub(crate) fn decode_raw(t: &DecodeTables, opts: &RecodeOptions, input: &str) -> String {
+pub(crate) fn decode_raw(t: &DecodeTables, input: &str) -> String {
     if !needs_work(input) {
         return input.to_owned();
     }
@@ -753,17 +769,16 @@ pub(crate) fn decode_raw(t: &DecodeTables, opts: &RecodeOptions, input: &str) ->
 
     if has_bs(&a) {
         run!(hbox);
-        run!(|s, o| char_macro(s, o, CharForm::Hex));
-        run!(|s, o| char_macro(s, o, CharForm::Octal));
-        run!(|s, o| char_macro(s, o, CharForm::Decimal));
+    }
+    // The virtual 'null' set turns decoding off
+    if t.null {
+        return a;
+    }
+    if has_bs(&a) {
+        run!(char_macro);
         run!(control_space);
         run!(punct_brace);
     }
-    let space_braces = if opts.fix_space_braces {
-        Trail::Braces
-    } else {
-        Trail::SpaceBraces
-    };
     for ty in [
         Ty::Greek,
         Ty::Dings,
@@ -779,6 +794,7 @@ pub(crate) fn decode_raw(t: &DecodeTables, opts: &RecodeOptions, input: &str) ->
         if ty == Ty::Diacritics {
             run!(|s, o| protect_single(s, o, km));
             if has_bs(&a) {
+                run!(tie);
                 run!(|s, o| accent_braced(s, o, km, &mut cands));
             }
             run!(letter_braced);
@@ -799,8 +815,8 @@ pub(crate) fn decode_raw(t: &DecodeTables, opts: &RecodeOptions, input: &str) ->
                 run!(|s, o| prefixed(s, o, km, b"textsuperscript{\\", b"}", &mut cands))
             }
             Ty::Dings => run!(|s, o| dings(s, o, km)),
-            Ty::Letters => run!(|s, o| macros(s, o, km, Trail::Braces, &mut cands)),
-            _ => run!(|s, o| macros(s, o, km, space_braces, &mut cands)),
+            Ty::Letters => run!(|s, o| macros(s, o, km, Trail::Letter, &mut cands)),
+            _ => run!(|s, o| macros(s, o, km, Trail::Symbol, &mut cands)),
         }
     }
     run!(eliminate_braces);

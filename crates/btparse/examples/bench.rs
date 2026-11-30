@@ -39,7 +39,11 @@ fn main() {
     let mut names = 0usize;
     let mut bytes = 0usize;
     for l in &lists {
-        for n in btparse::split_list(l, "and").items {
+        for n in btparse::split_list(l, "and", "name")
+            .items
+            .into_iter()
+            .flatten()
+        {
             let r = btparse::split_name(n);
             for p in [
                 btparse::NamePart::First,

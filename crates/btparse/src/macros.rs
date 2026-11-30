@@ -4,10 +4,11 @@ use std::collections::HashMap;
 
 /// btparse's macro table: process-global in libbtparse, accumulating across
 /// files and refsections unless explicitly cleared. Names are compared
-/// ASCII-case-insensitively (stored lower-cased).
+/// case-insensitively (stored lower-cased, spec §4.3). A macro can be defined
+/// with no text (`@string{m = m}` with `m` undefined, spec §4.4).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MacroTable {
-    map: HashMap<String, String>,
+    map: HashMap<String, Option<String>>,
 }
 
 /// The month macros biber installs before reading data (`%MONTHS`).
@@ -43,7 +44,7 @@ pub const TEXT_BIBTEX_MONTHS: [(&str, &str); 12] = [
 ];
 
 pub(crate) fn fold(name: &str) -> String {
-    name.to_ascii_lowercase()
+    crate::bib::lower(name)
 }
 
 impl MacroTable {
@@ -56,7 +57,7 @@ impl MacroTable {
     pub fn text_bibtex_initial() -> Self {
         let mut t = Self::new();
         for (k, v) in TEXT_BIBTEX_MONTHS {
-            t.map.insert(k.to_string(), v.to_string());
+            t.map.insert(k.to_string(), Some(v.to_string()));
         }
         t
     }
@@ -73,7 +74,7 @@ impl MacroTable {
     /// (Biber.pm `fetch_data`). Silent.
     pub fn install_biber_months(&mut self) {
         for (k, v) in BIBER_MONTHS {
-            self.map.insert(k.to_string(), v.to_string());
+            self.map.insert(k.to_string(), Some(v.to_string()));
         }
     }
 
@@ -81,7 +82,14 @@ impl MacroTable {
     /// was overridden (btparse then warns `overriding existing definition of
     /// macro "<name>"`, which biber ignores).
     pub fn define(&mut self, name: &str, text: &str) -> bool {
-        self.map.insert(fold(name), text.to_string()).is_some()
+        self.define_opt(name, Some(text))
+    }
+
+    /// [`define`](Self::define) with possibly no text.
+    pub fn define_opt(&mut self, name: &str, text: Option<&str>) -> bool {
+        self.map
+            .insert(fold(name), text.map(str::to_string))
+            .is_some()
     }
 
     /// `delete_macro`.
@@ -94,17 +102,24 @@ impl MacroTable {
         self.map.clear();
     }
 
-    /// `macro_text`: the expansion, if defined.
+    /// `macro_text`: the expansion, if defined with a text.
     pub fn get(&self, name: &str) -> Option<&str> {
-        if name.bytes().any(|b| b.is_ascii_uppercase()) {
-            self.map.get(&fold(name)).map(String::as_str)
+        self.lookup(name).flatten()
+    }
+
+    /// The definition: `None` if undefined, `Some(None)` if defined
+    /// without text.
+    pub fn lookup(&self, name: &str) -> Option<Option<&str>> {
+        let v = if name.bytes().any(|b| b.is_ascii_uppercase() || b >= 0x80) {
+            self.map.get(&fold(name))
         } else {
-            self.map.get(name).map(String::as_str)
-        }
+            self.map.get(name)
+        };
+        v.map(Option::as_deref)
     }
 
     pub fn contains(&self, name: &str) -> bool {
-        self.get(name).is_some()
+        self.lookup(name).is_some()
     }
 
     pub fn len(&self) -> usize {
@@ -116,7 +131,7 @@ impl MacroTable {
     }
 
     /// All definitions (unordered).
-    pub fn iter(&self) -> impl Iterator<Item = (&str, &str)> {
-        self.map.iter().map(|(k, v)| (k.as_str(), v.as_str()))
+    pub fn iter(&self) -> impl Iterator<Item = (&str, Option<&str>)> {
+        self.map.iter().map(|(k, v)| (k.as_str(), v.as_deref()))
     }
 }

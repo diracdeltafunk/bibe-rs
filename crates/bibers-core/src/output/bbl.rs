@@ -1700,19 +1700,12 @@ pub(crate) fn find_output_encoding(ctx: &mut Ctx) -> Result<Encoding, Fatal> {
     }
 }
 
-/// The bytes to write for the rendered `.bbl` text: encoded as a Perl
-/// `:encoding(<output_encoding>)` layer would (unmappable characters as
-/// `\x{XXXX}`; for `UTF-8`, i.e. `utf-8-strict`, noncharacters too).
-pub fn encode_output(ctx: &mut Ctx, text: &str) -> Result<Vec<u8>, Fatal> {
-    match utf8_output(ctx, &[text])? {
-        Ok(()) => Ok(text.as_bytes().to_vec()),
-        Err(enc) => Ok(enc.encode_layer(text)),
-    }
-}
-
-/// [`encode_output`] of a text in pieces: the bytes to write, in pieces.
-/// UTF-8 output reuses the pieces instead of copying; other encodings encode the whole text
-/// (the line-by-line state of `needs_lines` encodings spans the pieces).
+/// The bytes to write for an output text in pieces, each piece one string
+/// written with `out()` to a handle from `open_output` (Utils.pm, biber
+/// 2.23). UTF-8 output goes through a PerlIO `:encoding` layer
+/// (noncharacters become `\x{XXXX}` in `utf-8-strict`) and reuses the
+/// pieces unless that changes them; other encodings encode each piece on its
+/// own ([`Encoding::encode_strings`]).
 pub fn encode_output_text(ctx: &mut Ctx, text: Text) -> Result<Vec<Vec<u8>>, Fatal> {
     let pieces: Vec<&str> = text.pieces().iter().map(String::as_str).collect();
     Ok(match utf8_output(ctx, &pieces)? {
@@ -1721,7 +1714,12 @@ pub fn encode_output_text(ctx: &mut Ctx, text: Text) -> Result<Vec<Vec<u8>>, Fat
             .into_iter()
             .map(String::into_bytes)
             .collect(),
-        Err(e) => vec![e.encode_layer(&text.into_string())],
+        Err(e) if e.is_utf8() => vec![e.encode_layer(&text.into_string())],
+        Err(e) => {
+            let (open, mut out) = e.encode_strings(&pieces);
+            out.insert(0, open);
+            out
+        }
     })
 }
 
@@ -1804,6 +1802,47 @@ fn nfc_owned(s: String) -> String {
     let mut out = String::with_capacity(s.len());
     push_nfc(&mut out, &s);
     out
+}
+
+/// `_recode_entry` (bbl.pm, biber 2.23): recode an entry's text to LaTeX
+/// macros line by line, leaving the lines of entry keys (`\entry{…}`,
+/// `\inset{…}`, `\set{…}`) and of verbatim data (the lines after a
+/// `\verb{…}`/`\lverb{…}` line up to its `\endverb`/`\endlverb`) alone if
+/// `enc` can encode them.
+fn recode_entry(r: &latex_recode::Recoder, enc: Encoding, s: &str) -> String {
+    let after_space = |line: &str| line.trim_start_matches(is_perl_space).to_string();
+    let starts = |line: &str, pats: &[&str]| {
+        let t = after_space(line);
+        pats.iter().any(|p| t.starts_with(p))
+    };
+    let mut inverb = false;
+    let mut acc = String::with_capacity(s.len());
+    for line in s.split_inclusive('\n') {
+        let mut keep = false;
+        if inverb {
+            // m/^\s*\\endl?verb\b/
+            let t = after_space(line);
+            if let Some(rest) = t.strip_prefix("\\endverb").or(t.strip_prefix("\\endlverb"))
+                && !rest
+                    .chars()
+                    .next()
+                    .is_some_and(perl_compat::unicode::is_perl_word)
+            {
+                inverb = false;
+            }
+            keep = true;
+        } else if starts(line, &["\\verb{", "\\lverb{"]) {
+            inverb = true;
+        } else if starts(line, &["\\entry{", "\\inset{", "\\set{"]) {
+            keep = true;
+        }
+        if keep && !enc.has_unencodable_char(&nfc(line)) {
+            acc.push_str(line);
+        } else {
+            acc.push_str(&r.encode(line));
+        }
+    }
+    acc
 }
 
 /// Render the whole `.bbl` (header, `\preamble`, one `\refsection` per
@@ -1988,8 +2027,16 @@ pub fn render_text(ctx: &mut Ctx, processed: &mut Processed) -> Result<Option<Te
     }
     put(headtext);
 
-    // Sections with output entries, in string order of their numbers.
-    let mut order: Vec<SectionOut> = sections.into_iter().filter(|s| s.has_entries).collect();
+    // Sections with output entries, missing keys or aliases (a section with
+    // no found entries still needs its block for those, biber 2.23), in
+    // string order of their numbers.
+    let mut order: Vec<SectionOut> = (sections.into_iter())
+        .filter(|s| {
+            s.has_entries
+                || !s.st.section.undef_citekeys.is_empty()
+                || !s.st.section.citekey_alias.is_empty()
+        })
+        .collect();
     order.sort_by(|a, b| a.st.section.number.cmp(&b.st.section.number));
     for so in order {
         let st = so.st;
@@ -2004,11 +2051,11 @@ pub fn render_text(ctx: &mut Ctx, processed: &mut Processed) -> Result<Option<Te
             for (k, mut es) in keys.iter().zip(texts) {
                 if let Some(r) = &recoder {
                     if safechars {
-                        es = r.encode(&es);
+                        es = recode_entry(r, enc.unwrap_or(Encoding::UTF8), &es);
                     } else if let Some(e) = enc
                         && e.has_unencodable_char(&nfc(&es))
                     {
-                        es = r.encode(&es);
+                        es = recode_entry(r, e, &es);
                         ctx.log.biber_warn(format!(
                             "The entry '{k}' has characters which cannot be encoded in '{outenc}'. Recoding problematic characters into macros."
                         ));

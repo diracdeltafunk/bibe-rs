@@ -1,30 +1,29 @@
-//! Diagnostics in btparse's exact textual form (spec §8).
+//! Diagnostics in Text::BibTeX 1.00's exact textual form (spec §8).
 
 use std::fmt;
 
-/// How btparse classifies a message. The rendered prefix depends on it.
+/// How btparse classifies a message. The rendered class name depends on it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum DiagKind {
-    /// `<file>, line <n>, warning: <msg>`
+    /// `... warning: <msg>`
     Warning,
-    /// `<file>, line <n>, error: <msg>`
+    /// `... error: <msg>`
     Error,
-    /// `<file>, line <n>, syntax error: <msg>`
+    /// `... syntax error: <msg>`
     SyntaxError,
-    /// `invalid token near line <n> (text was '<text>')` (no file name).
-    /// `message` holds the token text.
-    InvalidToken,
-    /// A location-less message printed verbatim, e.g. `warning: unmatched '{' (ignoring)`
-    /// from name splitting, or `substring 2, warning: empty substring` from `split_list`.
-    Bare,
 }
 
-/// One diagnostic line as libbtparse would print it on stderr.
+/// One diagnostic as a `Text::BibTeX::Error` object: its class, where it was
+/// found and its message. [`Diag::render`] gives its `as_string`.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Diag {
     pub kind: DiagKind,
-    /// 1-based line number (meaningless for [`DiagKind::Bare`]).
+    /// 1-based line number; 0 if unknown (not shown).
     pub line: u32,
+    /// For problems with one item of a list or a name (`split_list`,
+    /// `Text::BibTeX::Name`): the item's description and 1-based number,
+    /// shown as `name 2, ...`.
+    pub item: Option<(&'static str, u32)>,
     pub message: String,
 }
 
@@ -33,40 +32,54 @@ impl Diag {
         Diag {
             kind,
             line,
+            item: None,
             message: message.into(),
         }
     }
 
-    /// `true` for the kinds biber turns into errors (its stderr filter matches `error:`).
+    /// Set the line and the item a name/list diagnostic is about (biber
+    /// passes the field's line and the name's number).
+    pub fn locate(mut self, line: u32, item: Option<(&'static str, u32)>) -> Self {
+        self.line = line;
+        if item.is_some() {
+            self.item = item;
+        }
+        self
+    }
+
+    /// `true` for the severity biber reports as an error (`severity eq 'error'`).
     pub fn is_error(&self) -> bool {
-        match self.kind {
-            DiagKind::Error | DiagKind::SyntaxError => true,
-            DiagKind::Bare => self.message.contains("error:"),
-            _ => false,
-        }
+        matches!(self.kind, DiagKind::Error | DiagKind::SyntaxError)
     }
 
-    /// `true` if biber would report this line as a warning (`warning:` and not `error:`).
+    /// `true` for the severity biber reports as a warning.
     pub fn is_warning(&self) -> bool {
-        !self.is_error() && self.render("").contains("warning:")
+        self.kind == DiagKind::Warning
     }
 
-    /// Render exactly as btparse prints it, naming the input `file`.
+    /// `as_string`: `FILE, line N, DESC N, CLASS: MSG`, leaving out the
+    /// parts that are unknown (an empty `file`, line 0, no item).
     pub fn render(&self, file: &str) -> String {
-        match self.kind {
-            DiagKind::Warning => format!("{file}, line {}, warning: {}", self.line, self.message),
-            DiagKind::Error => format!("{file}, line {}, error: {}", self.line, self.message),
-            DiagKind::SyntaxError => {
-                format!("{file}, line {}, syntax error: {}", self.line, self.message)
-            }
-            DiagKind::InvalidToken => {
-                format!(
-                    "invalid token near line {} (text was '{}')",
-                    self.line, self.message
-                )
-            }
-            DiagKind::Bare => self.message.clone(),
+        let class = match self.kind {
+            DiagKind::Warning => "warning",
+            DiagKind::Error => "error",
+            DiagKind::SyntaxError => "syntax error",
+        };
+        let mut s = String::with_capacity(file.len() + self.message.len() + 32);
+        if !file.is_empty() {
+            s.push_str(file);
+            s.push_str(", ");
         }
+        if self.line > 0 {
+            s.push_str(&format!("line {}, ", self.line));
+        }
+        if let Some((desc, n)) = self.item {
+            s.push_str(&format!("{desc} {n}, "));
+        }
+        s.push_str(class);
+        s.push_str(": ");
+        s.push_str(&self.message);
+        s
     }
 }
 

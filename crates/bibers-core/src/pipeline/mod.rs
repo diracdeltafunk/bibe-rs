@@ -81,7 +81,7 @@ pub struct RunState {
     /// a phase run on its own (the phase tests) leaves the whole state for
     /// biber's dump.
     pub free_dead_state: bool,
-    /// The `fastsort` warning was given (`$self->{fastsort_warned}`, once per run).
+    /// `$self->{fastsort_warned}`: the `--fastsort` warning is given once.
     pub fastsort_warned: bool,
 }
 

@@ -449,9 +449,6 @@ def write_case(name, tfile, files, args, desc, preps, cfg, extra_tags=()):
     toml.append('args = [%s]' % ', '.join(toml_str(a) for a in args))
     toml.append('outputs = [%s]' % toml_str(stem + '.bbl'))
     toml.append('tags = [%s]' % ', '.join(toml_str(t) for t in ['suite:ported', 't:' + tfile] + list(extra_tags)))
-    if cfg.new_args.get('configfile') == 'biber-test.conf' and any('nocite' in x for x in desc):
-        toml.insert(0, '# NONDETERMINISTIC: biber-test.conf creates entries keyed with $MAPUNIQ (random, BB-113);\n'
-                       '# the loopkey:<x>:<random> keys differ between runs. Needs a harness normaliser.')
     with open(os.path.join(d, 'case.toml'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(toml) + '\n')
 

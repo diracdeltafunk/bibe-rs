@@ -116,11 +116,9 @@ fn edge_cases_are_in_vectors() {
     // Sanity: decoding/encoding edge cases never panics in any set.
     for set in ["base", "full", "null"] {
         let r = Recoder::builtin(set, set, RecodeOptions::BIBER);
-        let f = Recoder::builtin(set, set, RecodeOptions::FIXED);
         for s in EDGE_DECODE.iter().chain(EDGE_ENCODE) {
             r.decode(s);
             r.encode(s);
-            f.decode(s);
         }
     }
 }

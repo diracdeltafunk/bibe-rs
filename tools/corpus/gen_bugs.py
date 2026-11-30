@@ -155,8 +155,8 @@ CASES: list[Case] = [
          {"test.bib": "@book{knuth, author={Donald E. Knuth}, title={The TeXbook}, year={1984}}\n",
           "c_noinit.conf": '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n'
                            '<noinit><option value="ZZNOINIT"/></noinit>\n</config>\n'},
-         tex=doc(), args=["--configfile=c_noinit.conf", "doc.bcf"], allow=["DC-005"],
-         tags=["feature:configfile", "perl-die", "o3-differs"]),
+         tex=doc(), args=["--configfile=c_noinit.conf", "doc.bcf"],
+         tags=["feature:configfile"]),
     Case("bb-005-conf-nolabel-crash", "BB-005",
          "biber.conf <nolabel> in the documented form crashes ('Not a HASH reference')",
          "scratch/config/c_nolabel.conf (docs/research/02 B1)",
@@ -164,7 +164,7 @@ CASES: list[Case] = [
           "c_nolabel.conf": '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n'
                             '<nolabel><option value="ZZNOLABEL"/></nolabel>\n</config>\n'},
          tex=doc("style=alphabetic"), args=["--configfile=c_nolabel.conf", "doc.bcf"],
-         allow=["DC-005"], tags=["feature:configfile", "perl-die", "o3-differs"]),
+         tags=["feature:configfile"]),
     Case("bb-006-conf-sortinclusion-crash", "BB-006",
          "a single <sortinclusion> in biber.conf crashes ('Not an ARRAY reference')",
          "scratch/config/c_sortincl.conf (docs/research/02 B2)",
@@ -172,16 +172,15 @@ CASES: list[Case] = [
           "c_sortincl.conf": '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n'
                              '<sortinclusion type="book"><inclusion>title</inclusion></sortinclusion>\n'
                              '</config>\n'},
-         tex=doc(), args=["--configfile=c_sortincl.conf", "doc.bcf"], allow=["DC-005"],
-         tags=["feature:configfile", "perl-die", "o3-differs"]),
+         tex=doc(), args=["--configfile=c_sortincl.conf", "doc.bcf"],
+         tags=["feature:configfile"]),
     Case("bb-007-section-without-datasource", "BB-007",
          "citations in a section without data sources while another section has some -> crash",
          "scratch/config/t4 (docs/research/02 B11)",
          {"refs.bib": "@book{knuth, author={Donald E. Knuth}, title={The TeXbook}, year={1984}}\n"
                       "@article{lamport, author={Leslie Lamport}, title={LaTeX}, journaltitle={J}, date={1994}}\n"},
          tex=doc("", "\\cite{knuth}\n\\begin{refsection}[refs.bib]\n\\cite{lamport}\n"
-                     "\\printbibliography\n\\end{refsection}", resources=()),
-         allow=["DC-006"]),
+                     "\\printbibliography\n\\end{refsection}", resources=())),
     Case("bb-010-collate-ignorechar-crash", "BB-010",
          "-c ignoreChar=... dies: options are applied with change(), not new()",
          "docs/research/04 B8",
@@ -553,7 +552,7 @@ CASES: list[Case] = [
          "warning order varies between runs with -V (the harness compares messages as a sorted multiset)",
          "scratch/config/t3 + dm.bib (docs/research/02 §6)",
          {"dm.bib": DM_BIB}, tex=doc("style=alphabetic", resources=("dm.bib",)),
-         args=["--noconf", "--validate-datamodel", "doc.bcf"], allow=["DC-016"]),
+         args=["--noconf", "--validate-datamodel", "doc.bcf"]),
     # ------------------------------------------------------ CLI, config, logs
     Case("bb-066-missing-configfile-ignored", "BB-066",
          "--configfile pointing to a non-existent file is silently ignored",
@@ -592,6 +591,38 @@ CASES: list[Case] = [
          tex=doc("", "\\cite{knuth}\n\\printbibliography\n\\newrefcontext[sorting=ynt]",
                  resources=("refs.bib",)),
          args=["--noconf", "--fastsort", "doc.bcf"]),
+    Case("bb-196-conf-single-namepart", "BB-196",
+         "a biber.conf uniquenametemplate with a single <namepart> crashed biber 2.22 ('Not an ARRAY reference')",
+         "docs/upstream/48-config-single-elements.md",
+         {"test.bib": "@book{a1, author={John Smith}, title={A}, year={2001}}\n"
+                      "@book{a2, author={Jane Smith}, title={B}, year={2002}}\n",
+          "unt.conf": '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n'
+                      '  <uniquenametemplate name="global">\n'
+                      '    <namepart order="1" base="1">family</namepart>\n'
+                      '  </uniquenametemplate>\n</config>\n'},
+         tex=doc("style=authoryear,uniquename=true"), args=["--configfile=unt.conf", "doc.bcf"],
+         tags=["feature:configfile"]),
+    Case("bb-196-conf-single-translit", "BB-196",
+         "a single biber.conf <transliteration>/<translit> crashed biber 2.22 ('Not an ARRAY reference'); "
+         "tool mode, sorted by the transliterated title",
+         "docs/upstream/48-config-single-elements.md",
+         {"t.bib": "@book{a, title={Щука}}\n@book{b, title={Юла}}\n",
+          "tr.conf": '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n'
+                     '  <transliteration entrytype="*">\n'
+                     '    <translit target="title" from="russian" to="ala-lc"/>\n'
+                     '  </transliteration>\n'
+                     '  <sortingtemplate name="tool">\n'
+                     '    <sort order="1">\n      <sortitem order="1">title</sortitem>\n    </sort>\n'
+                     '  </sortingtemplate>\n</config>\n'},
+         tex=None, args=["--configfile=tr.conf", "--tool", "t.bib"], outputs=["t_bibertool.bib"],
+         log="t.bib.blg", tags=["feature:configfile", "feature:tool"]),
+    Case("bb-210-nodieonerror-bltxml-output", "BB-210",
+         "--nodieonerror with a non-tool --output-format=biblatexml: biber carries on without an "
+         "output file and dies writing it",
+         "biber 2.23 bin/biber:386-388",
+         {"test.bib": "@book{knuth, author={Donald E. Knuth}, title={The TeXbook}, year={1984}}\n"},
+         tex=doc(), args=["--noconf", "--nodieonerror", "--output-format=biblatexml", "doc.bcf"],
+         outputs=[], log="doc.blg", allow=["DC-080"], tags=["perl-die", "o3-differs"]),
     Case("bb-075-debug-btparse-not-fatal", "BB-075",
          "with --debug, btparse syntax errors are neither counted nor fatal",
          "scratch/input/runs/dbg (docs/research/01 B15)",
@@ -642,8 +673,8 @@ NO_CASE = {
     "BB-112": "the fatal error names a random cycle and the number of preceding warnings varies; "
               "neither `unordered-lines` nor message sorting makes it stable (repro: biber --noconf "
               "xdata.bcf in a copy of t/tdata, or tdata's xdata.bcf); tdata/xdata-noloop covers the rest",
-    "BB-113": "$MAPUNIQ is time-based, so the .bbl differs on every run (repro: biblatex example "
-              "95-customlists.tex); nothing to compare against",
+    "BB-113": "fixed in biber 2.23 ($MAPUNIQ comes from a counter); covered by "
+              "biblatex-examples/95-customlists and bb-034-mapuniq-outside-foreach",
 }
 
 

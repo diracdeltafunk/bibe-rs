@@ -29,7 +29,7 @@
            givenun=0}}%
       }
       \list{lista}{1}{%
-        {$MAPLOOP}%
+        {}%
       }
       \strng{namehash}{9479e9e6fe4011cfddba3ef81278302d}
       \strng{fullhash}{9479e9e6fe4011cfddba3ef81278302d}
@@ -60,7 +60,7 @@
     \endentry
     \entry{m3}{misc}{}{}
       \list{lista}{1}{%
-        {$MAPLOOP}%
+        {}%
       }
       \field{sortinit}{D}
       \field{sortinithash}{6f385f66841fb5e82009dc833c761848}
@@ -77,7 +77,7 @@
     \endentry
     \entry{m4}{misc}{}{}
       \list{lista}{1}{%
-        {$MAPLOOP}%
+        {}%
       }
       \field{sortinit}{R}
       \field{sortinithash}{5e1c39a9d46ffb6bebd8f801023a9486}

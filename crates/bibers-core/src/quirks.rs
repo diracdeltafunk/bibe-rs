@@ -4,7 +4,7 @@
 //! Quirks whose bug biber has since fixed are retired: they are listed in
 //! [`RETIRED`] and `--fix-quirks` ignores them with a warning.
 
-/// `--fix-quirks` names of quirks retired in bibers 0.2.23 because biber 2.23
+/// `--fix-quirks` names of quirks retired in bibers 2.23.0 because biber 2.23
 /// fixed the bug (docs/compat.md §2).
 pub const RETIRED: &[&str] = &[
     "blx-defaults-override-conf",
@@ -41,6 +41,8 @@ pub const RETIRED: &[&str] = &[
     "tool-drops-preambles",
     "unicode-output-nul-check",
     "shared-namelists",
+    // retired by the input area (biber 2.23 reads data files whole)
+    "utf16-chunk-surrogate",
 ];
 
 /// A reproduced biber bug.
@@ -108,11 +110,6 @@ pub enum Quirk {
     /// valid documents when an interleave operand is itself an interleave
     /// (the generated biblatexml schema; `--validate-bltxml`).
     Libxml2Interleave,
-    /// BB-168 (`utf16-chunk-surrogate`): a UTF-16 data
-    /// source is read through PerlIO in 1024-byte chunks, and Encode::Unicode
-    /// croaks "UTF-16:Partial character" when a surrogate pair straddles a
-    /// chunk boundary, so the file cannot be read.
-    Utf16ChunkSurrogate,
 }
 
 impl Quirk {
@@ -133,7 +130,6 @@ impl Quirk {
         Quirk::BltxmlCitedAliases,
         Quirk::BltxmlSmapNewEntryNs,
         Quirk::Libxml2Interleave,
-        Quirk::Utf16ChunkSurrogate,
     ];
 
     /// The `--fix-quirks` switch name.
@@ -154,7 +150,6 @@ impl Quirk {
             Quirk::BltxmlCitedAliases => "bltxml-cited-aliases",
             Quirk::BltxmlSmapNewEntryNs => "bltxml-smap-new-entry-ns",
             Quirk::Libxml2Interleave => "libxml2-interleave",
-            Quirk::Utf16ChunkSurrogate => "utf16-chunk-surrogate",
         }
     }
 
@@ -234,7 +229,7 @@ mod tests {
 
     #[test]
     fn retired_names_are_not_live() {
-        assert_eq!(RETIRED.len(), 34);
+        assert_eq!(RETIRED.len(), 35);
         for r in RETIRED {
             assert!(Quirk::from_name(r).is_none(), "{r}");
         }

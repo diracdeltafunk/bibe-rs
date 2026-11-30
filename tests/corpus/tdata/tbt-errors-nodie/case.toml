@@ -1,0 +1,5 @@
+description = "Text::BibTeX 1.00 errors and warnings, --nodieonerror (as in t/tbt-errors.t)"
+source = "vendor/biber/t/tdata/tbt-errors.bcf"
+args = ["--noconf", "--nodieonerror", "tbt-errors.bcf"]
+outputs = ["tbt-errors.bbl"]
+tags = ["suite:tdata", "feature:btparse"]

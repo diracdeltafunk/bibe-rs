@@ -152,6 +152,11 @@ TOOLDATA = r"""@string{pub = "Publisher Name"}
 }
 """
 
+# BB-230: a non-ASCII @preamble next to an entry with the same text.
+PREAMBLE_BIB = r"""@preamble{"\newcommand{\caf}{café}"}
+@book{a, title={Café}, url={http://x.org/café}}
+"""
+
 TOOLDATA2 = r"""@comment{Second file comment}
 @string{loc = {Paris}}
 @misc{second1,
@@ -301,15 +306,23 @@ def main():
               files=two, data=("second.bib", "tooldata.bib"))
     tool_case("multi-tool-data", ["--output-resolve"], "tool.bib and a synthetic file together",
               files={"tool.bib": TB, "tooldata.bib": TOOLDATA}, data=("tool.bib", "tooldata.bib"))
+    # biber bugs (docs/biber-bugs.md) seen in tool output.
+    pre = {"pre.bib": PREAMBLE_BIB}
+    tool_case("bb-230-preamble-safechars", ["--output-safechars"],
+              "BB-230: --output-safechars recodes the entry but not the @preamble",
+              files=pre, data=("pre.bib",), tags=("bug:BB-230",))
+    tool_case("bb-230-preamble-cp1251", ["--output-encoding=cp1251"],
+              "BB-230: an @preamble the output encoding can't represent is written with \\x{XXXX}",
+              files=pre, data=("pre.bib",), tags=("bug:BB-230",))
     # Documented deliberate differences (expected-bibers/, `cargo xtask bless`).
     case("dc-007-fieldcase-upper", ["--tool", "--output-fieldcase=Upper", "tooldata.bib"],
          ["tooldata_bibertool.bib"], {"tooldata.bib": TOOLDATA},
-         "--output-fieldcase=Upper: biber crashes (BB-008), bibers accepts it (DC-007)",
-         log="tooldata.bib.blg", allow=("DC-007",))
+         "--output-fieldcase=Upper: biber 2.22 crashed (BB-008); accepted case-insensitively since 2.23",
+         log="tooldata.bib.blg")
     case("dc-011-no-extension", ["--tool", "refs"], ["refs_bibertool.bib", "refs"],
          {"refs": TOOLDATA},
-         "tool mode on a data file without extension: biber overwrites it (BB-013), bibers writes refs_bibertool.bib (DC-011)",
-         log="refs.blg", allow=("DC-011",))
+         "tool mode on a data file without extension: biber 2.22 overwrote it (BB-013); refs_bibertool.bib since 2.23",
+         log="refs.blg")
     case("dc-055-tool-config", ["--tool-config"], ["@stdout"], {},
          "--tool-config: biber prints the path of biber-tool.conf, bibers its built-in copy (DC-055)",
          allow=("DC-055",))

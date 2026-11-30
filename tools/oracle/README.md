@@ -6,7 +6,7 @@ CPAN dependencies are pinned to the versions bundled in the TeX Live 2026 biber 
 PAR binary (`biber` on PATH, sha256 `8a50df30…ca88c`), except Text::BibTeX, which is
 1.00 because biber 2.23 requires it. It is used for:
 
-* the corpus goldens (`cargo xtask golden`, default oracle since bibers 0.2.23: no
+* the corpus goldens (`cargo xtask golden`, default oracle since bibers 2.23.0: no
   biber 2.23 binary exists for O1 yet);
 
 * function-level differential testing (call `Biber::*` subs directly);

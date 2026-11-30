@@ -535,6 +535,7 @@ pub fn fetch_data(ctx: &mut Ctx, st: &mut SectionState) -> Result<(), Fatal> {
     for d in datasources(st).unwrap_or_default() {
         if d.type_.as_deref() != Some("file") {
             dss.push(d.clone());
+            continue;
         }
         for g in glob_data_file(ctx, d.name.as_deref().unwrap_or(""), d.glob.as_deref()) {
             dss.push(Datasource {
@@ -544,26 +545,24 @@ pub fn fetch_data(ctx: &mut Ctx, st: &mut SectionState) -> Result<(), Fatal> {
             });
         }
     }
-    if st.section.slots.contains_key("datasources") {
-        let arr = dss
-            .iter()
-            .map(|d| {
-                let mut o = Map::new();
-                let v = |x: &Option<String>| x.clone().map_or(J::Null, J::from);
-                o.insert("type".into(), v(&d.type_));
-                o.insert("name".into(), v(&d.name));
-                o.insert("datatype".into(), v(&d.datatype));
-                o.insert("encoding".into(), v(&d.encoding));
-                J::Object(o)
-            })
-            .collect();
-        st.section.slots.insert("datasources", J::Array(arr));
-    }
+    // `set_datasources` (always, `[]` without data sources).
+    let arr = dss
+        .iter()
+        .map(|d| {
+            let mut o = Map::new();
+            let v = |x: &Option<String>| x.clone().map_or(J::Null, J::from);
+            o.insert("type".into(), v(&d.type_));
+            o.insert("name".into(), v(&d.name));
+            o.insert("datatype".into(), v(&d.datatype));
+            o.insert("encoding".into(), v(&d.encoding));
+            J::Object(o)
+        })
+        .collect();
+    st.section.slots.insert("datasources", J::Array(arr));
 
+    // Every data source is read, even once all cited keys are found (biber
+    // 2.23; 2.22 stopped there and lost later `@preamble`s, BB-040).
     for ds in &dss {
-        if remaining.is_empty() && !st.section.allkeys {
-            break;
-        }
         if ds.datatype.as_deref() == Some("biblatexml") {
             biblatexml_schema(ctx, ds.name.as_deref().unwrap_or(""))?;
         }

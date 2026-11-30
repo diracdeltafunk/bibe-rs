@@ -94,6 +94,32 @@ impl Kind {
     }
 }
 
+impl Kind {
+    /// `decode($octets, FB_CROAK)` of a whole buffer: `Err(n)` when the
+    /// decoder stops at byte `n` (JIS: the first 8-bit byte; an
+    /// unrecognised escape sequence: approximated by its start).
+    pub fn decode_whole(self, bytes: &[u8]) -> Result<String, usize> {
+        if matches!(self, Kind::Jis7Bit | Kind::Iso2022Jp | Kind::Iso2022Jp1)
+            && let Some(i) = bytes.iter().position(|b| *b >= 0x80)
+        {
+            return Err(i);
+        }
+        let mut out = String::new();
+        let mut at = 0;
+        for line in bytes.split_inclusive(|b| *b == b'\n') {
+            match self.decode_line(line) {
+                Ok(s) => out.push_str(&s),
+                Err(_) => {
+                    let esc = line.iter().position(|b| *b == 0x1b).unwrap_or(0);
+                    return Err(at + esc);
+                }
+            }
+            at += line.len();
+        }
+        Ok(out)
+    }
+}
+
 fn hang_error(k: Kind, b: u8) -> String {
     let name = match k {
         Kind::Jis7Bit => "7bit-jis",

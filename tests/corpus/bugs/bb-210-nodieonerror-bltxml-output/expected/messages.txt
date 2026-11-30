@@ -1,0 +1,1 @@
+ERROR - output_format option 'biblatexml' only makes sense in tool mode (--tool)

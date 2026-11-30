@@ -344,15 +344,54 @@ fn split_on(s: &str, sep: impl Fn(char) -> bool) -> Vec<String> {
     out
 }
 
+/// `s/(\{(?:[^{}]++|(?1))*\})/{}/g`: every balanced brace group replaced
+/// by `{}` (what is left are the characters outside braces, and unbalanced
+/// braces).
+pub fn outside_braces(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'{' {
+            // the matching close brace, if any
+            let mut depth = 0usize;
+            let mut j = i;
+            let mut end = None;
+            while j < b.len() {
+                match b[j] {
+                    b'{' => depth += 1,
+                    b'}' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            end = Some(j);
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+                j += 1;
+            }
+            if let Some(e) = end {
+                out.push_str("{}");
+                i = e + 1;
+                continue;
+            }
+        }
+        let c = s[i..].chars().next().expect("char");
+        out.push(c);
+        i += c.len_utf8();
+    }
+    out
+}
+
 /// Result of parsing one name.
 pub struct ParsedName {
     pub name: Name,
     /// Name-part lengths to record (`set_np_length`).
     pub lengths: Vec<(String, usize)>,
-    /// btparse messages (rendered as libbtparse prints them).
-    pub btlines: Vec<String>,
-    /// btparse would have crashed on this name.
-    pub crash: bool,
+    /// Text::BibTeX's diagnostics, without location (the caller adds the
+    /// field's line and the name's number).
+    pub diags: Vec<btparse::Diag>,
     /// biber warnings (no entry attached).
     pub warnings: Vec<String>,
 }
@@ -370,10 +409,10 @@ fn rawstring(name: &Name) -> String {
         .collect()
 }
 
-/// `parsename` (bibtex.pm:1784).
+/// `parsename` (bibtex.pm:1846).
 pub fn parsename(cfg: &NameCfg, namestr: &str) -> ParsedName {
-    // s/\A\s*|\s*\z//xms (no /g: only the leading whitespace goes)
-    let mut s = namestr.trim_start_matches(is_perl_space).to_string();
+    // s/\A\s*|\s*\z//gxms
+    let mut s = namestr.trim_matches(is_perl_space).to_string();
     // s/\s+|\\\s/ /g
     {
         let mut o = String::with_capacity(s.len());
@@ -422,8 +461,6 @@ pub fn parsename(cfg: &NameCfg, namestr: &str) -> ParsedName {
     }
     let nfcs = nfc_string(s);
     let sp = btparse::split_name(&nfcs);
-    let btlines: Vec<String> = sp.diags.iter().map(|d| d.render("")).collect();
-    let crash = sp.anomaly == Some(btparse::NameAnomaly::Crash);
     use btparse::NamePart as P;
     let parts = [
         ("prefix", nfd_string(sp.parts.format(P::Von))),
@@ -468,8 +505,7 @@ pub fn parsename(cfg: &NameCfg, namestr: &str) -> ParsedName {
     ParsedName {
         name,
         lengths,
-        btlines,
-        crash,
+        diags: sp.diags,
         warnings: Vec::new(),
     }
 }
@@ -493,24 +529,55 @@ fn replace_ws_runs(s: &str, r: &str) -> String {
 }
 
 /// `m/^\s*(.+?)\s*\Q$xnamesep\E\s*(.+?)\s*$/x` on one extended-name part:
-/// split at the first separator, trimming spaces around it.
+/// the part name and value, split at the first separator (biber 2.23).
 fn xname_kv(s: &str, sep: &str) -> Option<(String, String)> {
-    let pat = format!(
-        r"^\s*(.+?)\s*{}\s*(.+?)\s*$",
-        perl_compat::regex::quotemeta(sep)
-    );
-    let re = PerlRegex::cached(&pat, false).ok()?;
-    let m = re.matches(s).ok()?.into_iter().next()?;
-    let group = |i: usize| {
-        m.get(i)
-            .copied()
-            .flatten()
-            .map(|(a, b)| s[a..b].to_string())
+    if sep.is_empty() {
+        return None;
+    }
+    let c: Vec<char> = s.chars().collect();
+    let sepc: Vec<char> = sep.chars().collect();
+    let n = c.len();
+    let ws = |i: usize| is_perl_space(c[i]);
+    // maximal run of `\s` from i
+    let run = |mut i: usize| {
+        while i < n && ws(i) {
+            i += 1;
+        }
+        i
     };
-    Some((group(1)?, group(2)?))
+    let at_sep = |i: usize| i + sepc.len() <= n && c[i..i + sepc.len()] == sepc[..];
+    let lead_max = run(0);
+    for lead in (0..=lead_max).rev() {
+        // (.+?): the name, at least one character, no newline
+        let mut e = lead + 1;
+        while e <= n && c[e - 1] != '\n' {
+            let after = run(e);
+            for w in (e..=after).rev() {
+                if !at_sep(w) {
+                    continue;
+                }
+                let vs_max = run(w + sepc.len());
+                for vs in (w + sepc.len()..=vs_max).rev() {
+                    // (.+?)\s*$: the value, at least one character, no
+                    // newline, then only whitespace
+                    let mut ve = vs + 1;
+                    while ve <= n && c[ve - 1] != '\n' {
+                        if run(ve) == n {
+                            let name: String = c[lead..e].iter().collect();
+                            let value: String = c[vs..ve].iter().collect();
+                            return Some((name, value));
+                        }
+                        ve += 1;
+                    }
+                }
+            }
+            e += 1;
+        }
+    }
+    None
 }
 
-/// `parsename_x` (bibtex.pm:1879).
+/// `parsename_x` (bibtex.pm:1946).
 pub fn parsename_x(cfg: &NameCfg, namestr: &str, fieldname: &str, key: &str) -> ParsedName {
     use std::collections::BTreeMap;
     let mut namec: BTreeMap<String, String> = BTreeMap::new();
@@ -570,11 +637,11 @@ pub fn parsename_x(cfg: &NameCfg, namestr: &str, fieldname: &str, key: &str) -> 
                     .map(Some)
                     .collect(),
             };
-            // The parts which had outer braces get them back in the .bbl
-            name.strip.insert(np.to_string(), Some(s));
             part.string = Some(stripped.into());
             // undef initials (a stray `}`) are kept as empty strings
             part.initial = Some(ini.into_iter().map(Option::unwrap_or_default).collect());
+            // which parts had outer braces (restored in the output)
+            name.strip.insert(np.clone(), Some(s));
         }
         if let Some(st) = part
             .string
@@ -601,8 +668,7 @@ pub fn parsename_x(cfg: &NameCfg, namestr: &str, fieldname: &str, key: &str) -> 
     ParsedName {
         name,
         lengths,
-        btlines: Vec::new(),
-        crash: false,
+        diags: Vec::new(),
         warnings,
     }
 }
@@ -637,19 +703,13 @@ mod tests {
         // A parse error: Text::CSV's fields() returns one undef.
         assert_eq!(split_xsv(r#"given={{"}}"#), vec![None]);
         assert_eq!(split_initial_parts("A~{B C} D"), vec!["A", "{B C}", "D"]);
-        assert_eq!(
-            xname_kv(" family = Doe ", "="),
-            Some(("family".to_string(), "Doe".to_string()))
-        );
-        assert_eq!(
-            xname_kv("given=a=b", "="),
-            Some(("given".to_string(), "a=b".to_string()))
-        );
-        assert_eq!(xname_kv("given=", "="), None);
-        assert_eq!(
-            xname_kv("given= ", "="),
-            Some(("given".to_string(), " ".to_string()))
-        );
+        let kv = |s| xname_kv(s, "=");
+        assert_eq!(kv("family = Doe"), Some(("family".into(), "Doe".into())));
+        assert_eq!(kv(" given=a=b "), Some(("given".into(), "a=b".into())));
+        assert_eq!(kv("=x"), None);
+        assert_eq!(kv("family="), None);
         assert_eq!(strip_noinit("\\foo {bar}x", &[]), "barx");
+        assert_eq!(outside_braces("{Doe, Inc.}, J, {a{b}c}"), "{}, J, {}");
+        assert_eq!(outside_braces("{a {b}, c"), "{a {}, c");
     }
 }

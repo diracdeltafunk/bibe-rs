@@ -293,9 +293,8 @@ impl DateParser {
             let mut last = 0;
             for (a, b) in digit_runs(&s) {
                 out.push_str(&s[last..a]);
-                if let Some(r) = stoa.get(&s[a..b]) {
-                    out.push_str(r);
-                }
+                // ASCII digit runs aren't in the map and are kept as they are
+                out.push_str(stoa.get(&s[a..b]).map_or(&s[a..b], String::as_str));
                 last = b;
             }
             out.push_str(&s[last..]);
@@ -341,7 +340,7 @@ impl DateParser {
             && let Some(div) = rest.strip_prefix('-')
             && div.len() == 2
             && let Some((n, "")) = two(div)
-            && ((20..=39).contains(&n) || n == 40 || n == 41)
+            && (21..=41).contains(&n)
         {
             self.yeardivision = yeardivision(div);
             let yl = s.len() - 3;
@@ -591,20 +590,14 @@ pub fn parse_date_range(
         return None;
     }
     let (mut sd, mut sep, mut ed, mut unspec) = (sd, sep, ed, None);
-    if sd.as_deref().is_some_and(|s| s.contains('X')) {
-        match parse_date_unspecified(sd.as_deref().unwrap_or("")) {
-            Some((a, _, c, u)) => {
-                sd = Some(a);
-                sep = true;
-                ed = Some(c);
-                unspec = Some(u);
-            }
-            None => {
-                sd = None;
-                sep = false;
-                ed = None;
-            }
-        }
+    // (unsupported X patterns are left to fail as invalid dates)
+    if sd.as_deref().is_some_and(|s| s.contains('X'))
+        && let Some((a, _, c, u)) = parse_date_unspecified(sd.as_deref().unwrap_or(""))
+    {
+        sd = Some(a);
+        sep = true;
+        ed = Some(c);
+        unspec = Some(u);
     }
     let start_unknown = sep && !truthy(&sd);
     let end_unknown = sep && !truthy(&ed);

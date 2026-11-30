@@ -66,7 +66,7 @@ pub fn config_file(env: &Env) -> Option<String> {
     env.kpsewhich(name)
 }
 
-/// The `ForceArray` list `_config_file_set` uses (Config.pm:363-403).
+/// The `ForceArray` list `_config_file_set` uses (Config.pm:378-423).
 pub fn conf_force_array(n: &str) -> bool {
     matches!(
         n,
@@ -100,6 +100,8 @@ pub fn conf_force_array(n: &str) -> bool {
             | "orfilter"
             | "sortexclusion"
             | "exclusion"
+            | "sortinclusion"
+            | "inclusion"
             | "sortingtemplate"
             | "constant"
             | "sort"
@@ -108,16 +110,51 @@ pub fn conf_force_array(n: &str) -> bool {
             | "sortitem"
             | "uniquenametemplate"
             | "namehashtemplate"
+            | "namepart"
+            | "transliteration"
+            | "translit"
             | "presort"
             | "optionscope"
             | "sortingnamekeytemplate"
     )
 }
 
-/// An error reading a config file (biber dies with a Perl error here,
-/// before logging is set up).
+/// An error reading a config file, before logging is set up.
 #[derive(Debug, Clone)]
-pub struct ConfError(pub String);
+pub struct ConfError {
+    /// The message.
+    pub message: String,
+    /// biber reports this error itself (with this message); otherwise biber
+    /// dies with a Perl error and bibers words the error its own way.
+    pub biber: bool,
+}
+
+impl ConfError {
+    /// An error biber dies of with a Perl error.
+    pub fn new(message: String) -> Self {
+        ConfError {
+            message,
+            biber: false,
+        }
+    }
+
+    /// A `--configfile` that doesn't exist (Config.pm:124-130).
+    pub fn missing(path: &str) -> Self {
+        ConfError {
+            message: format!("Cannot find config file '{path}'"),
+            biber: true,
+        }
+    }
+
+    /// The line printed on STDERR.
+    pub fn stderr_line(&self) -> String {
+        if self.biber {
+            format!("ERROR - {}", self.message)
+        } else {
+            format!("bibers: ERROR - {}", self.message)
+        }
+    }
+}
 
 /// biber's default tool-mode config file (`data/biber-tool.conf` of biber
 /// 2.22), built in: bibers has no data directory (see `--tool-config`).
@@ -126,9 +163,9 @@ pub const BIBER_TOOL_CONF: &str = include_str!("../../data/biber-tool.conf");
 /// Read and parse a config file into its `XMLin` tree.
 pub fn read_conf(env: &Env, path: &str) -> Result<XHash, ConfError> {
     let bytes = std::fs::read(env.resolve(path))
-        .map_err(|e| ConfError(format!("Failed to read biber config file '{path}'\n {e}")))?;
+        .map_err(|e| ConfError::new(format!("Failed to read biber config file '{path}'\n {e}")))?;
     let text = String::from_utf8(bytes).map_err(|_| {
-        ConfError(format!(
+        ConfError::new(format!(
             "Failed to read biber config file '{path}'\n file is not valid UTF-8"
         ))
     })?;
@@ -154,7 +191,7 @@ pub fn parse_conf(text: &str, path: &str) -> Result<XHash, ConfError> {
     match xmlin(&buf, conf_force_array) {
         Ok(XVal::Hash(h)) => Ok(h),
         Ok(_) => Ok(XHash::default()),
-        Err(e) => Err(ConfError(format!(
+        Err(e) => Err(ConfError::new(format!(
             "Failed to read biber config file '{path}'\n {e}"
         ))),
     }
@@ -297,11 +334,11 @@ pub fn apply_conf(cfg: &mut Config, conf: &XHash) -> ConfNotes {
                 }
             }
             "nosort" | "noinit" | "nolabel" => {
-                // DC-005 (BB-005): biber crashes on the documented
-                // `<noinit><option value=".."/></noinit>` form because
-                // `noinit`/`nolabel` are force-arrayed; we parse it.
+                // `<noinit><option value=".."/></noinit>`; `noinit` and
+                // `nolabel` are force-arrayed and only the first element is
+                // read (Config.pm:576-584).
                 let mut pats = Vec::new();
-                for h in XHashList::of(v) {
+                for h in XHashList::of(v).into_iter().take(1) {
                     for o in h.list("option").hashes() {
                         pats.push(PatternOpt {
                             name: o.str("name").map(str::to_string),
@@ -355,8 +392,6 @@ pub fn apply_conf(cfg: &mut Config, conf: &XHash) -> ConfNotes {
                 cfg.blx.set_global(k, OptValue::Xml(v.clone()));
             }
             "sortexclusion" | "sortinclusion" => {
-                // DC-005 (BB-006): biber crashes on a single <sortinclusion>
-                // (missing from ForceArray); we accept it.
                 let inner = if lk == "sortexclusion" {
                     "exclusion"
                 } else {
@@ -418,6 +453,7 @@ pub fn apply_conf(cfg: &mut Config, conf: &XHash) -> ConfNotes {
             }
             "datamodel" => {
                 cfg.blx.add_datamodel(v.clone());
+                cfg.configfile_datamodels.push(v.clone());
             }
             _ => {
                 // A simple option: an element with content.

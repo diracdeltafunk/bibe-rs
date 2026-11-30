@@ -1,0 +1,1 @@
+ERROR - Unknown encoding 'bogus' for option 'input_encoding'

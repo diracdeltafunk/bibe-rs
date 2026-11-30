@@ -78,9 +78,6 @@ pub fn unsupported(opts: &BTreeMap<String, Val>) -> Option<String> {
         "bblxml" => Some(
             "output format 'bblxml' is not supported (deprecated upstream; docs/compat.md DC-020)",
         ),
-        "bibjson" => Some(
-            "output format 'bibjson' is not supported (unimplemented upstream; docs/compat.md DC-022)",
-        ),
         _ => None,
     };
     if let Some(m) = msg {
@@ -97,25 +94,18 @@ pub fn unsupported(opts: &BTreeMap<String, Val>) -> Option<String> {
     None
 }
 
-/// The tool-mode output name for data source `dsn`: biber's
-/// `s/\.[^.]+$/<suffix>/r` (bin/biber:352-358) when the file name has an
-/// extension. DC-011 (BB-013): without one, biber's substitution either
-/// fails, so the output overwrites the input, or matches a `.` in a
-/// directory name; bibers appends the suffix to the name instead.
-pub fn tool_output_name(dsn: &str, suffix: &str) -> String {
-    let base = basename(dsn);
-    match base.rfind('.') {
-        Some(p) if p + 1 < base.len() => {
-            let cut = dsn.len() - (base.len() - p);
-            format!("{}{suffix}", &dsn[..cut])
-        }
-        _ => format!("{dsn}{suffix}"),
-    }
+/// `$name =~ s/(?:\.[^.\/\\]*)?\z/$suffix/r` (bin/biber:367-378): replace
+/// the last extension of the file name, if any, with `suffix`.
+pub fn replace_extension(name: &str, suffix: &str) -> String {
+    let stem = match name.rfind(['.', '/', '\\']) {
+        Some(p) if name[p..].starts_with('.') => &name[..p],
+        _ => name,
+    };
+    format!("{stem}{suffix}")
 }
 
-/// Output file name derivation (bin/biber:353-392), with BB-068 (bibtex
-/// output names), BB-013 (tool output names) and BB-069 (`-O -` with
-/// `--output-directory`) fixed.
+/// Output file name derivation (bin/biber:358-397). `Err` is the error for
+/// a data output format outside tool mode.
 pub fn output_file(cfg: &config::Config) -> Result<String, String> {
     let b = &cfg.biber;
     let truthy = |v: Option<&str>| v.is_some_and(|v| !v.is_empty() && v != "0");
@@ -124,18 +114,16 @@ pub fn output_file(cfg: &config::Config) -> Result<String, String> {
     } else if b.tool() {
         let dsn = b.get_str("dsn").unwrap_or("");
         let suffix = match b.output_format() {
-            "bibtex" => "_bibertool.bib",
             "biblatexml" => "_bibertool.bltxml",
-            _ => "_bibertool.json",
+            _ => "_bibertool.bib",
         };
-        tool_output_name(dsn, suffix)
+        replace_extension(dsn, suffix)
     } else {
         let bcf = b.get_str("bcf").unwrap_or("");
         let stem = bcf.strip_suffix("bcf").unwrap_or(bcf);
         match b.output_format() {
             "dot" => format!("{stem}dot"),
-            // BB-068: biber uses s/\..+$/_biber.bib/ on the whole path.
-            "bibtex" => format!("{}_biber.bib", bcf.strip_suffix(".bcf").unwrap_or(bcf)),
+            "bibtex" => replace_extension(bcf, "_biber.bib"),
             "bbl" => format!("{stem}bbl"),
             "bblxml" => format!("{stem}bblxml"),
             of => {
@@ -290,7 +278,7 @@ pub fn setup(args: &[String], env: &Env) -> SetupResult {
     let init = match config::initopts(&mut cli_opts, &argv, env, quirks, None) {
         Ok(i) => i,
         Err(e) => {
-            eprint_flush(&format!("bibers: ERROR - {}\n", e.0));
+            eprint_flush(&format!("{}\n", e.stderr_line()));
             return Exit(2);
         }
     };
@@ -317,6 +305,7 @@ pub fn setup(args: &[String], env: &Env) -> SetupResult {
         }
     };
     log.set_nodieonerror(b.nodieonerror());
+    log.set_dieonwarning(b.dieonwarning());
     init.log_startup(&mut log, &banner());
     // Biber.pm:95-102: validate the config file that was read (DC-033).
     if init.config.biber.is_true("validate_config")
@@ -337,15 +326,32 @@ pub fn setup(args: &[String], env: &Env) -> SetupResult {
     if bibers_core::recodedata::load(&mut cfg, &mut log, env).is_err() {
         return Exit(log.display_end());
     }
+    // bin/biber:340-347: output_fieldcase is checked only now, as the config
+    // file can set it too, and normalised to lower case.
+    let fieldcase = cfg.biber.get_str("output_fieldcase").unwrap_or("");
+    let fc = fieldcase.strip_suffix('\n').unwrap_or(fieldcase);
+    if !["upper", "lower", "title"]
+        .iter()
+        .any(|v| v.eq_ignore_ascii_case(fc))
+    {
+        log.flush();
+        eprint_flush(
+            "Biber: Invalid argument for 'output_fieldcase' option - must be one of 'upper', 'lower' or 'title'!\n",
+        );
+        return Exit(2);
+    }
+    let fieldcase = fieldcase.to_lowercase();
+    cfg.biber.set("output_fieldcase", fieldcase);
     let now = local_now().strftime("%a %b %e, %Y, %H:%M:%S");
     log.logfile_info(bibers_core::loc!(), &format!("=== {now}"));
 
     let outfile = match output_file(&cfg) {
         Ok(o) => o,
         Err(msg) => {
-            // biber prints this on STDOUT (BB-074).
-            print_flush(&format!("{msg}\n"));
-            return Exit(2);
+            // biber_error; with --nodieonerror biber carries on without an
+            // output file and dies writing it (BB-210), bibers stops (DC-080).
+            let _ = biber_error!(log, "{msg}");
+            return Exit(log.display_end());
         }
     };
     let Some(format) = OutputFormat::from_name(cfg.biber.output_format()) else {
@@ -381,6 +387,10 @@ pub fn setup(args: &[String], env: &Env) -> SetupResult {
     }
 
     let mut doc = if tool {
+        // Biber.pm:291: tool_mode_setup starts with normalise_utf8.
+        if cfg.normalise_utf8(|e| biber_error!(log, "{e}")).is_err() {
+            return Exit(log.display_end());
+        }
         // Fake the necessary .bcf parts (bin/biber:400-403).
         tool::tool_mode_setup(&mut cfg, &argv)
     } else {
@@ -396,11 +406,9 @@ pub fn setup(args: &[String], env: &Env) -> SetupResult {
         );
         match parsed {
             Err(_) => return Exit(log.display_end()),
-            // BB-070: biber exits 0 here without printing its warning.
-            Ok(Parsed::NoDataSources) => {
-                log.flush();
-                return Exit(0);
-            }
+            // Biber.pm:909-913: display_end (which exits on errors or with
+            // --dieonwarning), then exit 0.
+            Ok(Parsed::NoDataSources) => return Exit(log.display_end()),
             Ok(Parsed::Document(d)) => d,
         }
     };

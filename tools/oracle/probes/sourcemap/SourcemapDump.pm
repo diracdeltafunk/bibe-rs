@@ -15,9 +15,9 @@ package SourcemapDump;
 # `new` is sorted by citekey (biber creates them in hash order).
 #
 # The map engine runs with debug logging enabled (only inside the engine, so
-# biber otherwise runs normally) to capture its debug messages, and
-# suniqid as used by maploopreplace is replaced by bibers' deterministic
-# $MAPUNIQ generator (DC-018): base62(10^16 + n), n = 1, 2, ... per run.
+# biber otherwise runs normally) to capture its debug messages. biber's
+# $MAPUNIQ counter is lexical; it is read back from the last value,
+# $MAPUNIQVAL ("mapuniq<n>").
 
 use strict;
 use warnings;
@@ -28,20 +28,14 @@ use Unicode::Normalize qw(NFD);
 my $out = $ENV{BIBERS_SMAP_OUT};
 my $json = JSON::PP->new->canonical(1)->utf8(1);
 our $IN_MAP = 0;
-my $COUNTER = 0;
 my @debug;
 my $cur;       # record of the current create_entry call
 my $created;   # _create_entry calls seen in the current create_entry
 my $warn_start;
 
-sub mapuniq_id {
-  use integer;
-  my $n = shift;
-  my @c = ('0'..'9', 'a'..'z', 'A'..'Z');
-  my $v = 10000000000000000 + $n;
-  my $s = '';
-  while ($v > 0) { $s = $c[$v % 62] . $s; $v = $v / 62; }
-  return $s;
+sub mapuniq_counter {
+  my $v = $Biber::Utils::MAPUNIQVAL // '';
+  return $v =~ m/\Amapuniq(\d+)\z/ ? $1 + 0 : 0;
 }
 
 sub str {
@@ -89,8 +83,6 @@ sub install {
   no strict 'refs';
   no warnings 'redefine';
 
-  *{"Biber::Utils::suniqid"} = sub { return mapuniq_id(++$COUNTER) };
-
   my $isdebug = \&Log::Log4perl::Logger::is_debug;
   *Log::Log4perl::Logger::is_debug = sub { return 1 if $IN_MAP; goto &$isdebug };
   my $dbg = \&Log::Log4perl::Logger::debug;
@@ -121,7 +113,7 @@ sub install {
         nocite => keys_of($section->{nocite_citekeys}),
         citekeys => [ @{$section->{citekeys} // []} ],
         rkeys => [ @$rkeys ],
-        uniq_counter => $COUNTER,
+        uniq_counter => mapuniq_counter(),
         mapuniqval => $Biber::Utils::MAPUNIQVAL,
       },
     };
@@ -142,9 +134,12 @@ sub install {
     $after->{citekeys} = [ @{$section->{citekeys} // []} ];
     $after->{nocite} = keys_of($section->{nocite_citekeys});
     $after->{rkeys} = [ @$rkeys ];
-    $after->{skip} = @$created ? 0 : 1;
-    $after->{entry} = @$created ? $created->[0]{entry} : undef;
-    $after->{new} = [ sort { $a->{citekey} cmp $b->{citekey} } @$created[1 .. $#$created] ];
+    # The entry itself is created first, unless an entry_null step dropped
+    # it (the entries created by earlier steps are still created).
+    my $made = (@$created and $created->[0]{citekey} eq $key) ? 1 : 0;
+    $after->{skip} = $made ? 0 : 1;
+    $after->{entry} = $made ? $created->[0]{entry} : undef;
+    $after->{new} = [ sort { $a->{citekey} cmp $b->{citekey} } @$created[$made .. $#$created] ];
     $cur = undef;
     open my $fh, '>>:raw', $out or die "SourcemapDump: $out: $!";
     print $fh $json->encode($rec), "\n";

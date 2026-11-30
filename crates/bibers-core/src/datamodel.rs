@@ -202,14 +202,8 @@ impl RawDm {
                 None => self.constants.push(uc),
             }
         }
-        // User constraints are appended to the first default constraints
-        // block only (losing their own entrytype scoping).
-        if let Some(first) = udm.constraints.into_iter().next() {
-            if self.constraints.is_empty() {
-                self.constraints.push(RawConstraints::default());
-            }
-            self.constraints[0].constraints.extend(first.constraints);
-        }
+        // Each user constraints block keeps its own entry types.
+        self.constraints.extend(udm.constraints);
         for uef in udm.entryfields {
             match &uef.entrytypes {
                 Some(ets) => {
@@ -1159,7 +1153,8 @@ pub trait ValidateEntry {
 /// Checks that depend on other crates (ISBN/ISSN/ISMN validity, Perl's
 /// `looks_like_number(num(…))`, the `imatch` regex engine).
 pub trait DatatypeChecks {
-    /// The `isbn` data constraint (`Business::ISBN->new` succeeds).
+    /// The `isbn` data constraint (`Business::ISBN->new` succeeds and the
+    /// ISBN is valid).
     fn isbn_ok(&self, v: &str) -> bool;
     /// The `issn` data constraint.
     fn issn_ok(&self, v: &str) -> bool;

@@ -49,6 +49,7 @@ biblatex-examples/93-nameparts
 biblatex-examples/94-labelprefix
 biblatex-examples/96-dates
 biblatex-examples/97-annotations
+bugs/bb-007-section-without-datasource
 bugs/bb-015-bbl-comma-cleanup
 bugs/bb-016-rangelen-zero-digit
 bugs/bb-017-sortkey-eval
@@ -99,6 +100,7 @@ bugs/bb-075-debug-btparse-not-fatal
 bugs/bb-078-month-not-integer-warning
 bugs/bb-080-isbn-checksum
 bugs/others-pop-shared-list
+io/enc-out-iso-2022-kr
 ported/annotations-1
 ported/basic-misc-1
 ported/basic-misc-2
