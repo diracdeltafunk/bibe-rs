@@ -20,7 +20,9 @@ use crate::model::SectionState;
 use crate::perlish::{fc, lc, nfc};
 use crate::pipeline::Ctx;
 use crate::pipeline::fetch::{FetchOpts, SecExt};
-use crate::pipeline::sourcemap::{appendstrict_check, maploopreplace, select_maps};
+use crate::pipeline::sourcemap::{
+    appendstrict_check, maploopreplace, select_maps, warn_failed_replace,
+};
 use crate::quirks::Quirk;
 use crate::xmldom::xpath::XPath;
 use crate::xmldom::{Dom, Kind, NodeId};
@@ -125,8 +127,10 @@ impl Engine<'_, '_> {
         perl_truthy(v)
     }
 
+    /// The loop value is `''` outside a foreach (biblatexml.pm:345), so
+    /// `$MAPLOOP` is replaced by nothing there.
     fn mlr(&mut self, step: &MapStep, attr: &str, ml: &str) -> Option<String> {
-        maploopreplace(&mut self.ctx.cfg.sourcemap_run, step.get(attr), ml)
+        maploopreplace(&mut self.ctx.cfg.sourcemap_run, step.get(attr), Some(ml))
     }
 
     fn fail(&mut self, step: &MapStep, prefix: &str, msg: &str) -> StepResult {
@@ -511,17 +515,14 @@ impl Engine<'_, '_> {
                             ));
                         }
                     };
-                    if let Some(code) = &rep.code_warning {
-                        // DC-023
-                        self.ctx.log.biber_warn(format!(
-                            "{tp}Replacement '{r}' contains Perl code ({code}), which is not executed: using the regular expression as the replacement"
-                        ));
+                    if let Some(f) = &rep.failed {
+                        warn_failed_replace(self.ctx.log, &r, f);
                     }
                     // misplaced parenthesis: `_changenode` gets no error
                     // reference, so its error paths die
                     let _ = self.changenode(level, etarget, &xfs, &rep.value, true)?;
                 } else {
-                    let m = expand_imatches(&m, imatches, CaptureDigits::Single);
+                    let m = expand_imatches(&m, imatches, CaptureDigits::Single, true);
                     // BB-new: `imatch` is called without the case-insensitive
                     // flag
                     let res = match imatch(&lfv, &m, negmatch, ci && fixed_ci) {
@@ -640,7 +641,7 @@ impl Engine<'_, '_> {
                     (appendstrict_check(step, &orig, &lf), &tp)
                 } else {
                     let fv = self.mlr(step, "map_field_value", ml).unwrap_or_default();
-                    let fv = expand_imatches(&fv, imatches, CaptureDigits::Single);
+                    let fv = expand_imatches(&fv, imatches, CaptureDigits::Single, false);
                     debug!(
                         self.ctx.log,
                         "{tp}Setting field xpath '{xn}' to '{orig}{fv}'"

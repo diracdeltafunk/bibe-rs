@@ -332,16 +332,26 @@ impl PerlRegex {
 pub struct Replaced {
     /// The new value.
     pub value: String,
-    /// Set when the replacement contained perl code that bibers does not
-    /// execute (DC-023); the caller should warn.
-    pub code_warning: Option<String>,
+    /// Set when the replacement string can't be evaluated: every match was
+    /// left unchanged, and biber warns once for each of them.
+    pub failed: Option<ReplaceFailure>,
+}
+
+/// Why [`ireplace`] left the matches unchanged.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReplaceFailure {
+    /// A syntax error, or perl code that bibers does not execute (DC-023).
+    pub reason: InterpError,
+    /// The text of each match (`$&`), in order.
+    pub matches: Vec<String>,
 }
 
 /// `Biber::Utils::ireplace($value, $val_match, $val_replace, $ci)`.
 ///
 /// An empty pattern returns the value unchanged. If the replacement string
 /// fails to evaluate (syntax error, or code — see [`InterpError`]), every
-/// match is replaced by the stringified regex, as biber does.
+/// match is left unchanged and [`Replaced::failed`] says why (biber 2.23
+/// warns for each match).
 pub fn ireplace(
     value: &str,
     pattern: &str,
@@ -351,37 +361,47 @@ pub fn ireplace(
     if pattern.is_empty() {
         return Ok(Replaced {
             value: value.to_string(),
-            code_warning: None,
+            failed: None,
         });
     }
     let re = PerlRegex::cached(pattern, ci)?;
-    let tpl = Template::parse(replace);
-    let code_warning = match &tpl {
-        Err(InterpError::Code(m)) => Some(m.clone()),
-        _ => None,
-    };
-    let fallback = re.stringify();
-    let value = re.replace_all_with(value, |g| match &tpl {
-        Ok(t) => t.eval(&MatchCtx {
-            subject: value,
-            groups: g,
-        }),
-        Err(_) => fallback.clone(),
-    })?;
-    Ok(Replaced {
-        value,
-        code_warning,
-    })
+    match Template::parse(replace) {
+        Ok(t) => {
+            let value = re.replace_all_with(value, |g| {
+                t.eval(&MatchCtx {
+                    subject: value,
+                    groups: g,
+                })
+            })?;
+            Ok(Replaced {
+                value,
+                failed: None,
+            })
+        }
+        Err(reason) => {
+            let matches = re
+                .matches(value)?
+                .iter()
+                .map(|g| g[0].map_or(String::new(), |(a, b)| value[a..b].to_string()))
+                .collect();
+            Ok(Replaced {
+                value: value.to_string(),
+                failed: Some(ReplaceFailure { reason, matches }),
+            })
+        }
+    }
 }
 
 /// `Biber::Utils::imatch($value, $val_match, $negmatch, $ci)` in list
 /// context (`@imatches = imatch(…)`).
 ///
 /// * A perl-false pattern (`""` or `"0"`) returns `(0)`: one element `"0"`,
-///   which biber treats as a successful match with `$1 = "0"`.
-/// * `negmatch`: `()` if the pattern matches, else `(1)` (so `$1` is `"1"`
-///   afterwards, BB-032).
-/// * Otherwise the list of `m//g` (see [`PerlRegex::match_all`]).
+///   which biber treats as a successful match with `$0 = "0"`.
+/// * `negmatch`: `()` if the pattern matches, else `("")` (an empty "whole
+///   match").
+/// * Otherwise `()` without a match, else the whole first match followed
+///   by its groups up to the last one that took part (`undef` for earlier
+///   ones that didn't), so that `$0` is the match and `$N` group `N`.
 pub fn imatch(
     value: &str,
     pattern: &str,
@@ -392,14 +412,20 @@ pub fn imatch(
         return Ok(vec![Some("0".to_string())]);
     }
     let re = PerlRegex::cached(pattern, ci)?;
-    if negmatch {
-        return Ok(if re.is_match(value)? {
-            vec![]
-        } else {
-            vec![Some("1".to_string())]
-        });
-    }
-    re.match_all(value)
+    let mut locs = re.re.capture_locations();
+    let first = PerlRegex::find_at(&re.re, &mut locs, value, 0)?;
+    Ok(match (negmatch, first) {
+        (true, None) => vec![Some(String::new())],
+        (true, Some(_)) | (false, None) => Vec::new(),
+        (false, Some(g)) => {
+            // `1 .. $#-`: up to the last group that took part.
+            let last = g.iter().rposition(Option::is_some).unwrap_or(0);
+            g[..=last]
+                .iter()
+                .map(|x| x.map(|(a, b)| value[a..b].to_string()))
+                .collect()
+        }
+    })
 }
 
 /// `split(/\s*,\s*/, $s)`: biber's default `xsvsep`, hand-coded (no regex
@@ -443,16 +469,17 @@ pub enum CaptureDigits {
     Multi,
 }
 
-/// biber's `s/(?<!\\)\$(\d+)/$imatches[$1-1]/ge` (BB-032): replace every `$N`
-/// not preceded by a backslash with element `N-1` of the previous
-/// `imatch` result, unescaped. `$0` is element -1, i.e. the *last* capture;
-/// out-of-range or `undef` elements give `""`. `\d` is perl's Unicode digit
-/// class; non-ASCII digits numify to 0 (so they also select the last
-/// element).
+/// biber's `s/(?<!\\)\$(\d+)/$imatches[$1] \/\/ ''/ge`: replace every `$N`
+/// not preceded by a backslash with element `N` of the previous `imatch`
+/// result (`$0` is the whole match); out-of-range or `undef` elements give
+/// `""`. With `quote`, each inserted value is `quotemeta`d (for later match
+/// patterns). `\d` is perl's Unicode digit class; non-ASCII digits numify to
+/// 0 (so they select the whole match).
 pub fn expand_imatches(
     template: &str,
     imatches: &[Option<String>],
     digits: CaptureDigits,
+    quote: bool,
 ) -> String {
     let mut out = String::with_capacity(template.len());
     let chars: Vec<char> = template.chars().collect();
@@ -471,17 +498,16 @@ pub fn expand_imatches(
                     .count(),
             };
             let num: String = chars[i + 1..i + 1 + k].iter().collect();
-            let n = crate::truth::PerlNum::parse(&num).minus(crate::truth::PerlNum::Int(1));
-            let idx = match n {
-                crate::truth::PerlNum::Int(x) => x,
-                _ => i64::MAX,
+            let idx = match crate::truth::PerlNum::parse(&num) {
+                crate::truth::PerlNum::Int(x) => usize::try_from(x).ok(),
+                _ => None,
             };
-            let len = imatches.len() as i64;
-            let real = if idx < 0 { len + idx } else { idx };
-            if (0..len).contains(&real)
-                && let Some(v) = &imatches[real as usize]
-            {
-                out.push_str(v);
+            if let Some(Some(v)) = idx.and_then(|n| imatches.get(n)) {
+                if quote {
+                    out.push_str(&interp::quotemeta(v));
+                } else {
+                    out.push_str(v);
+                }
             }
             i += 1 + k;
             continue;
@@ -506,7 +532,7 @@ mod tests {
     fn replace() {
         assert_eq!(rep("abc", "(b)", "[$1]"), "a[b]c");
         assert_eq!(rep("abc", "(b)", "$&-$`-$'"), "ab-a-cc");
-        assert_eq!(rep("abc", "(b)", "a\"b"), "a(?^u:(b))c");
+        assert_eq!(rep("abc", "(b)", "a\"b"), "abc");
         assert_eq!(rep("abc", "(b)", "a@b.c"), "aa.cc");
         assert_eq!(rep("aaa", "a*", "X"), "XX");
         assert_eq!(rep("abc", "x*", "-"), "-a-b-c-");
@@ -517,22 +543,30 @@ mod tests {
         assert_eq!(rep("aBc", "(B)", "@-"), "a11c");
         assert_eq!(rep("aUc", "\\Uc", "X"), "aX");
         assert_eq!(ireplace("abc", "B", "X", true).unwrap().value, "aXc");
-        let r = ireplace("abc", "(b)", "@{[ uc $1 ]}", false).unwrap();
-        assert_eq!(r.value, "a(?^u:(b))c");
-        assert!(r.code_warning.is_some());
+        let r = ireplace("abcb", "(b)", "@{[ uc $1 ]}", false).unwrap();
+        assert_eq!(r.value, "abcb");
+        let f = r.failed.unwrap();
+        assert!(matches!(f.reason, InterpError::Code(_)));
+        assert_eq!(f.matches, ["b", "b"]);
     }
 
     #[test]
     fn matching_and_split() {
         assert_eq!(
             imatch("a1b2", "(\\d)", false, false).unwrap(),
-            [Some("1".into()), Some("2".into())]
+            [Some("1".into()), Some("1".into())]
         );
         assert_eq!(
             imatch("ab", "(a)|(b)", false, false).unwrap(),
-            [Some("a".into()), None, None, Some("b".into())]
+            [Some("a".into()), Some("a".into())]
         );
-        assert_eq!(imatch("x", "y", true, false).unwrap(), [Some("1".into())]);
+        assert_eq!(
+            imatch("ba", "(a)|(b)", false, false).unwrap(),
+            [Some("b".into()), None, Some("b".into())]
+        );
+        assert!(imatch("x", "y", false, false).unwrap().is_empty());
+        assert_eq!(imatch("x", "y", true, false).unwrap(), [Some("".into())]);
+        assert!(imatch("x", "x", true, false).unwrap().is_empty());
         assert_eq!(imatch("x", "0", false, false).unwrap(), [Some("0".into())]);
         let re = PerlRegex::new(r"\s*,\s*", false).unwrap();
         let v: Vec<_> = re.split(" a , b,,c,,").unwrap();
@@ -586,11 +620,19 @@ mod tests {
 
     #[test]
     fn imatches_expansion() {
-        let m = vec![Some("a".to_string()), None, Some("c".to_string())];
+        let m = vec![Some("a.".to_string()), None, Some("c".to_string())];
         assert_eq!(
-            expand_imatches("$1-$2-$3-$0-\\$1-$4", &m, CaptureDigits::Multi),
-            "a--c-c-\\$1-"
+            expand_imatches("$1-$2-$0-\\$1-$4", &m, CaptureDigits::Multi, false),
+            "-c-a.-\\$1-"
         );
-        assert_eq!(expand_imatches("$13", &m, CaptureDigits::Single), "a3");
+        assert_eq!(
+            expand_imatches("$02", &m, CaptureDigits::Single, false),
+            "a.2"
+        );
+        assert_eq!(expand_imatches("$02", &m, CaptureDigits::Multi, false), "c");
+        assert_eq!(
+            expand_imatches("$0", &m, CaptureDigits::Multi, true),
+            "a\\."
+        );
     }
 }

@@ -82,11 +82,17 @@ fn regex_vectors() {
             t["ci"].as_bool().unwrap(),
         );
         set_subject(val);
-        let got = ireplace(val, p, r, ci).map(|x| normalise_pid(&x.value, r));
+        // biber warns once for each match it leaves unchanged.
+        let got = ireplace(val, p, r, ci).map(|x| {
+            (
+                normalise_pid(&x.value, r),
+                x.failed.map_or(0, |f| f.matches.len() as u64),
+            )
+        });
         let want = if t["err"].as_bool().unwrap() {
             None
         } else {
-            s_opt(&t["out"])
+            s_opt(&t["out"]).map(|o| (o, t["warns"].as_u64().unwrap()))
         };
         let ok = match (&got, &want) {
             (Ok(g), Some(w)) => g == w,
