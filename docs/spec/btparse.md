@@ -464,8 +464,11 @@ verbatim (braces, `~` kept). Empty part → empty string.
 
 ### 7.2 Short tokens
 
-A token is short if its length < 3, where length counts code points, not
-braces; a group `{\...}` at brace depth 0 counts as one character (special
+A token is short if its length < 3, where length counts the code points of
+the token's NFD form (biber passes NFD text) **except combining marks** (any
+`\p{M}`, spacing marks too), not braces (names-nfd:1..10: `Éb` = 2, `Ébc` = 3,
+`Q̈̈` = 1, `किक` = 2, `李` = 1, but a Hangul syllable counts its jamo: `김` = 3,
+`가나` = 4; found by the 2.23 fuzz run); a group `{\...}` at brace depth 0 counts as one character (special
 character); other braced text counts its characters (`{\'E}b` = 2, `{\ss}xy` =
 3, `{{\'E}}` = 3, `{x\'E}` = 4, `\'Eb` = 4, `{}{}{}` = 0, `李李李` = 3)
 (names2:22..60, names3:6..22).

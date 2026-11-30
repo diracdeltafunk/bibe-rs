@@ -3,6 +3,7 @@
 
 use crate::diag::{Diag, DiagKind};
 use crate::lower_table::LOWER_RANGES;
+use unicode_normalization::char::{decompose_canonical, is_combining_mark};
 
 /// The four parts of a BibTeX name. Each part is a list of tokens borrowed
 /// from the input string.
@@ -267,9 +268,18 @@ pub fn token_length(tok: &str) -> usize {
             }
             b'}' => depth = depth.saturating_sub(1),
             c => {
-                // count code points: skip UTF-8 continuation bytes
-                if c & 0xC0 != 0x80 {
-                    len += 1;
+                // Text::BibTeX sees NFD text and does not count combining
+                // marks (any `\p{M}`, spacing ones too): `Éb` = 2, `Q̈̈` = 1,
+                // `किक` = 2, but a Hangul syllable is its 2–3 jamo (`김` = 3)
+                // (spec §7.2, names-nfd vectors).
+                if c & 0xC0 != 0x80
+                    && let Some(ch) = tok[i..].chars().next()
+                {
+                    decompose_canonical(ch, |d| {
+                        if !is_combining_mark(d) {
+                            len += 1;
+                        }
+                    });
                 }
             }
         }
