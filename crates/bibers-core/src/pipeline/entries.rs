@@ -1480,17 +1480,16 @@ pub fn process_entries_post(
         };
         let (log, run) = (&mut *ctx.log, &mut ctx.run.labelalpha);
         for (key, ph) in window.iter().zip(hashes) {
-            let Some(mut ph) = ph else { continue };
+            let Some(ph) = ph else { continue };
             let key = key.as_str();
             process_fullhash(log, st, list, key, ph.fullhash)?;
             labelalpha::process_labelalpha_in(h.cfg, h.dm, run, st, list, key)?;
             labelalpha::process_extraalpha_in(h.cfg, st, list, key)?;
             process_extradate(&h, st, list, key, &ph.namehash_u);
             process_extraname(&h, st, list, key, &ph.namehash_u);
-            process_extratitle(&h, st, list, key, &ph.namehash_u, &ph.labeltitle);
-            process_extratitleyear(&h, st, list, key, &ph.labeltitle);
-            let (stf, uwf) = (ph.singletitle_fh.take(), ph.uniquework_fh.take());
-            process_workuniqueness(&h, log, st, list, key, stf, uwf, &ph.labeltitle)?;
+            process_extratitle(&h, st, list, key, &ph.namehash_u, &ph.work.labeltitle);
+            process_extratitleyear(&h, st, list, key, &ph.work.labeltitle);
+            process_workuniqueness(&h, log, st, list, key, ph.work)?;
             process_namehash(log, st, list, key, ph.namehash)?;
             process_pername_hashes(log, st, list, ph.pername)?;
             process_uniqueprimaryauthor(&h, log, st, list, key, ph.upa_namedis)?;
@@ -1534,16 +1533,23 @@ type NamehashU = Vec<(NameListId, String, Vec<NameId>)>;
 /// they are computed for all entries in parallel before the serial loop,
 /// which applies them in citekey order. Each part that can log carries its
 /// messages ([`Logged`]).
-struct PostHashes {
-    /// `process_fullhash`'s entry fields.
-    fullhash: Logged<Vec<(String, J)>>,
-    /// The labelname's full hash for singletitle / uniquework
-    /// (`process_workuniqueness`), when the option is on.
+/// The parts of the work identifiers that are computed ahead of time.
+struct WorkIds {
+    /// The labelname's full hash for singletitle / uniquework, when the
+    /// option is on.
     singletitle_fh: Option<Logged<String>>,
     uniquework_fh: Option<Logged<String>>,
     /// `_labeltitle_string`: the labeltitle, or the full hash of a name list
     /// used as labeltitle.
     labeltitle: String,
+}
+
+struct PostHashes {
+    /// `process_fullhash`'s entry fields.
+    fullhash: Logged<Vec<(String, J)>>,
+    /// The work identifiers of `process_workuniqueness` and the extratitle
+    /// fields.
+    work: WorkIds,
     /// `process_namehash`'s entry fields, and the name lists whose data it
     /// read.
     namehash: Logged<NameHashes>,
@@ -1670,9 +1676,11 @@ impl PostHashes {
         });
         PostHashes {
             fullhash,
-            singletitle_fh,
-            uniquework_fh,
-            labeltitle,
+            work: WorkIds {
+                singletitle_fh,
+                uniquework_fh,
+                labeltitle,
+            },
             namehash,
             pername,
             namehash_u,
@@ -1881,10 +1889,9 @@ fn process_workuniqueness(
     st: &mut SectionState,
     list: usize,
     key: &str,
-    singletitle_fh: Option<Logged<String>>,
-    uniquework_fh: Option<Logged<String>>,
-    title: &str,
+    work: WorkIds,
 ) -> Result<(), Fatal> {
+    let title = work.labeltitle.as_str();
     let sec = &st.section;
     let dl = &mut st.datalists[list];
     let be = sec.bibentry(key).expect("entry");
@@ -1922,7 +1929,7 @@ fn process_workuniqueness(
 
     if lni.is_some() && opt_true(h.opt("singletitle", Some(et), Some(key))) {
         // (`getfullhash` of the labelname, or "")
-        let id = singletitle_fh.expect("computed").take(log)?;
+        let id = work.singletitle_fh.expect("computed").take(log)?;
         if !(ignored("singletitle", lni) && lti.is_some() && ignored("singletitle", lti)) {
             ls::incr(dl, &["seenname", &id]);
         }
@@ -1941,7 +1948,7 @@ fn process_workuniqueness(
         ls::set_entryfield(dl, key, "seenbaretitle", J::from(title));
     }
     if lni.is_some() && lti.is_some() && opt_true(h.opt("uniquework", Some(et), Some(key))) {
-        let fh = uniquework_fh.expect("computed").take(log)?;
+        let fh = work.uniquework_fh.expect("computed").take(log)?;
         let id = format!("{fh}{title}");
         if !(ignored("uniquework", lni) && ignored("uniquework", lti)) {
             ls::incr(dl, &["seenwork", &id]);
