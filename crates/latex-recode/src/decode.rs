@@ -611,12 +611,7 @@ fn accent_bare(src: &str, out: &mut String, km: &KeyMap, cands: &mut Vec<(usize,
         let mut found = None;
         for &(e, v) in cands.iter().rev() {
             let ws = skip_space(src, e);
-            let x = if !km.ends_ascii_letter[v as usize] {
-                match char_at(src, ws) {
-                    Some(c) if is_letter(c) => ws,
-                    _ => continue,
-                }
-            } else if ws > e {
+            let x = if !km.ends_ascii_letter[v as usize] || ws > e {
                 match char_at(src, ws) {
                     Some(c) if is_letter(c) => ws,
                     _ => continue,

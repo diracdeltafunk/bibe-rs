@@ -92,6 +92,11 @@ EXTRA = {
         args=["--noconf", "--output-safechars", "--output-safecharsset=full", "encoding6.bcf"],
         description="UTF-8 .bib -> UTF-8 .bbl, --output-safecharsset=full (t/encoding.t)",
         tags=["feature:encoding"]),
+    # t/tbt-errors.t sets nodieonerror (the data has syntax errors).
+    "tbt-errors-nodie": dict(
+        bcf="tbt-errors.bcf", args=["--noconf", "--nodieonerror", "tbt-errors.bcf"],
+        description="Text::BibTeX 1.00 errors and warnings, --nodieonerror (as in t/tbt-errors.t)",
+        tags=["feature:btparse"]),
     # t/configfile.t: general.bcf with the test biber.conf and --mincrossrefs=7.
     "general-configfile": dict(
         bcf="general.bcf",

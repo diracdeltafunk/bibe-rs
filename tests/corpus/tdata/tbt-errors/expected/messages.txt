@@ -1,0 +1,5 @@
+ERROR - BibTeX subsystem: tbt-errors.bib, line 24, syntax error: found "{No equals sign}", expected "="
+WARN - BibTeX subsystem: tbt-errors.bib, line 12, warning: undefined macro "nosuchmacro"
+WARN - Datalist 'shorthands/global//global/global/global' uses the sorting template 'shorthands', which is not defined - using the global sorting template instead
+WARN - Name ", M.F." in key 'nofamily' has no family part: skipping entry 'nofamily'
+WARN - Name in key 'emptyname' is empty (probably consecutive 'and'): skipping entry 'emptyname'

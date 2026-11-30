@@ -21,8 +21,8 @@ Biber dies with a Perl error and usually leaves an empty `.bbl`. bibers produces
 | Id | biber behaviour | bibers behaviour | Bug | Status |
 |---|---|---|---|---|
 | DC-001 | `uniquelist` crashes when a labelname family name is literally `final` | Processes normally (name keys can't collide with internal bookkeeping) | BB-001 | implemented (uniqueness) |
-| DC-002 | Several macros in one `@string{a="x", b="y"}` → fatal syntax error | All macros defined, as in BibTeX (verified: identical to biber on the same macros split into separate `@string`s) | BB-002 | implemented (btparse compat) |
-| DC-003 | `\char"7B`/`\char123` in a field → fatal syntax error, and the next entry is swallowed | A field whose LaTeX decoding would leave unbalanced braces is kept undecoded (`\char"7B` reaches the `.bbl`, where LaTeX typesets it); parsing continues normally | BB-003 | implemented (fetch) |
+| DC-002 | Several macros in one `@string{a="x", b="y"}` → fatal syntax error | All macros defined, as in BibTeX | BB-002 | resolved in biber 2.23 (bibers 2.23.0 follows biber) |
+| DC-003 | A field whose LaTeX decoding leaves unbalanced braces breaks the second parse of the `.bib` (fatal syntax error, the next entry is swallowed). biber 2.23 no longer decodes `\char"7B`/`\char123` (BB-003 fixed) and the built-in recode data decodes no brace, so this needs a `--recodedata` file that maps a macro to `{` or `}` | Such a field is kept undecoded (the macro reaches the `.bbl`, where LaTeX typesets it); parsing continues normally | BB-003 | implemented (fetch) |
 | DC-004 | A regex metacharacter in `presort` (e.g. `a(b`) → fatal | `presort` is treated as a literal string | BB-004 | implemented (sort) |
 | DC-005 | biber.conf `<noinit>`/`<nolabel>` in the documented form → crash; `<sortinclusion>` alone → crash | Parsed as documented | BB-005, BB-006 | implemented (config) |
 | DC-006 | A section with citations but no data sources (while other sections have some) → crash | Warns that keys were not found, as for any missing key | BB-007 | implemented (fetch) |
@@ -31,14 +31,14 @@ Biber dies with a Perl error and usually leaves an empty `.bbl`. bibers produces
 | DC-009 | Packaged binary dies for ja/ko/zh sort locales | Supported | BB-011 | implemented (ucollate; identical to the source-built biber) |
 | DC-024 | `-c level=5` (out-of-range collation level) crashes with out-of-memory, leaving an empty `.bbl` | ERROR naming the invalid option value, exit 2 | BB-120 | implemented (ucollate) |
 | DC-038 | An invalid user regex in a sourcemap makes Perl die ("Unmatched ( in regex", …) | ERROR naming the map step and the regex, exit 2 | — | implemented (sourcemap) |
-| DC-029 | btparse-level crashes and process exits on malformed input (BB-123, 125, 126, 127, 128): SEGV, abort, exit, mangled error text | An ERROR naming the user's file and line (with the literal offending text), then biber's normal error handling. *Whether parsing continues with the next entry is decided in M2.* | BB-123, 125–128 | implemented (fetch: ERROR naming file and line) |
-| DC-035 | `--isbn10` on a 979-prefix ISBN crashes | ISBN left in its ISBN-13 form, with a WARN | BB-130 | implemented (fetch) |
+| DC-029 | btparse-level crashes and process exits on malformed input (BB-123, 125, 126, 127, 128): SEGV, abort, exit, mangled error text | Text::BibTeX 1.00's diagnostics | BB-123, 125–128 | resolved in biber 2.23 (bibers 2.23.0 follows biber): Text::BibTeX 1.00 has no crashes |
+| DC-035 | `--isbn10` on a 979-prefix ISBN crashes | ISBN left in its ISBN-13 form, with a WARN | BB-130 | resolved in biber 2.23 (bibers 2.23.0 follows biber) |
 | DC-065 | biblatexml input and output crash on: unparseable dates, fields without a biblatexml handler, malformed XML, a namespace not bound to `bltx`, invalid map XPaths or node names, several map steps (`per_type`, `map_notfield`, `map_matches`, `map_null`, `map_entry_null`, `map_entry_clone`), cited keys containing `'`, unresolved range XDATA references in output, a data file that exists but can't be read | Intended behaviour (warning, field ignored, step performed, reference written), or an ERROR naming the file, exit 2 | BB-176…181, 185 | implemented (bltxml) |
 | DC-069 | Writing the output to stdout (`-O -`) into a closed pipe: biber dies of SIGPIPE ("Caught a SIGPIPE", exit 25) | ERROR `Cannot write output file '-': Broken pipe`, exit 2; any other write failure on stdout is reported the same way | — | implemented |
 | DC-071 | A user regex option (`xsvsep`, `noinit`, `nolabel`, `nolabelwidthcount`, `nonamestring`, `nosort`) that perl can't compile makes biber die | Every such option is compiled before processing; one that can't be (invalid, or a Perl-only construct PCRE2 can't run, DC-036) is an ERROR naming the option and pattern, exit 2 | — | implemented |
 | DC-058 | An unknown `--output-encoding` crashes ("Unknown encoding", empty output, exit 25) | ERROR, exit 2 | BB-165 | implemented (io) |
 | DC-059 | A missing or unparsable `--recodedata` file dies without naming it | ERROR naming the file, exit 2 | BB-167 | implemented (io) |
-| DC-060 | ISO-2022 input with 8-bit bytes or an unknown escape sequence makes biber hang forever | ERROR naming the file | BB-166 | implemented (io) |
+| DC-060 | ISO-2022 input with 8-bit bytes or an unknown escape sequence makes biber hang forever | ERROR naming the file | BB-166 | resolved in biber 2.23 (bibers 2.23.0 follows biber): data files are decoded whole (`invalid data at byte N`; see DC-046) |
 
 ### 1b. Data loss
 
@@ -72,7 +72,7 @@ Biber's output varies between identical runs because of Perl hash ordering. bibe
 
 | Id | biber behaviour | bibers behaviour | Bug | Status |
 |---|---|---|---|---|
-| DC-019 | `\char` with a surrogate (U+D800–DFFF) or a value above U+10FFFF yields that raw code point (invalid as UTF-8 text) | U+FFFD. Rust strings can't hold these, and biber's output in these cases isn't valid UTF-8 anyway. | — | implemented (latex-recode) |
+| DC-019 | `\char` with a surrogate (U+D800–DFFF) or a value above U+10FFFF yields that raw code point (invalid as UTF-8 text) | U+FFFD | — | resolved in biber 2.23 (bibers 2.23.0 follows biber): such a `\char` is left alone |
 | DC-061 | Lax `utf8` input keeps surrogates and values above U+10FFFF as Perl-internal characters | Decoded to U+FFFD (as DC-019) | — | implemented (io) |
 | DC-062 | Remote fetching (LWP) sends `TE`/`Connection: TE` headers and may receive compressed transfers; FTP reads `~/.netrc` | No `TE` headers (only the server can see this); FTP ignores `~/.netrc` | — | implemented (io) |
 | DC-063 | HTTPS trusts biber's bundled Mozilla::CA; with `--ssl-nointernalca`, IO::Socket::SSL's system defaults | `webpki-roots` (Mozilla's list, possibly a slightly different version); with `--ssl-nointernalca`, `SSL_CERT_FILE`, `SSL_CERT_DIR`, then `/etc/ssl/cert.pem` (an approximation of IO::Socket::SSL's defaults) | — | implemented (io) |
@@ -141,10 +141,10 @@ The `.blg` keeps biber's line format (`[ms] location> LEVEL - message`) and mess
 |---|---|---|---|
 | DC-040 | `This is Biber 2.22` banner; `--version` prints `biber version: 2.22` | `This is bibers <version> (biber 2.22 compatible)`; `--version` prints `bibers version: <version> (biber 2.22 compatible)`. *Check latexmk/arara don't parse these.* | implemented |
 | DC-041 | Location tag `Biber.pm:4487>` (Perl file:line) | A Rust module/location tag. The format is kept and the contents are not meaningful across implementations. | implemented |
-| DC-042 | btparse diagnostics and the "Invalid or undefined BibTeX entry key in file '…'" warning name a temp file (`<md5>_<pid>.utf8`) and use pass-2 line numbers | Name the user's `.bib` file and its real line numbers | BB-076 | implemented (fetch) |
+| DC-042 | btparse diagnostics and the "Invalid or undefined BibTeX entry key in file '…'" warning name a temp file (`<md5>_<pid>.utf8`) and use pass-2 line numbers | Name the user's `.bib` file and its real line numbers | BB-076 | resolved in biber 2.23 (bibers 2.23.0 follows biber) |
 | DC-043 | `INFO` lines specific to biber internals (PAR cache, Perl modules, …) | Omitted or replaced | implemented (not printed) |
-| DC-044 | `--debug`/`--trace` output (Perl data dumps) | Different content. Also, `--debug` does **not** stop btparse errors being fatal (BB-075). | implemented |
-| DC-046 | Error text for undecodable bytes in a data file (Perl's `Encode` message, e.g. `utf8 "\xA6" does not map to Unicode`) | A similar message naming the file, encoding and byte; not byte-identical | implemented (fetch) |
+| DC-044 | `--debug`/`--trace` output (Perl data dumps) | Different content. | implemented |
+| DC-046 | Error text for undecodable bytes in a data file: Perl's `Encode` message with perl's location, e.g. `utf8 "\xA6" does not map to Unicode at …/Utils.pm line 189.` | The same message without ` at FILE line N.`; for ISO-2022 input stopped by an unknown escape sequence, `invalid data at byte N` names the start of the escape sequence, not necessarily the byte Encode stopped at | implemented (fetch) |
 | DC-067 | Messages for the biblatexml crashes of DC-065 | bibers' own WARN/ERROR texts (biber dies with a Perl or libxml2 error). Also: a `literal` annotation attribute is kept as a flag, so values other than 0/1 are written back as `1` | implemented |
 | DC-064 | Network errors: LWP/IO::Socket::SSL message texts | The OS's text for low-level errors (identical on macOS for refused connections and DNS failures); TLS errors other than "certificate verify failed" and "hostname verification failed" are worded differently. Read-error texts also lack Perl's ` at FILE line N.` (extends DC-046) | implemented |
 | DC-055 | `--tool-config` prints the path of the installed biber-tool.conf | Prints the built-in biber-tool.conf itself, exit 0 (bibers has no data directory) | implemented |

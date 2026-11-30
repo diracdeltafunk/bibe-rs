@@ -203,21 +203,24 @@ struct Extract<'a> {
 
 /// Noncharacters (U+FDD0..U+FDEF, U+xFFFE, U+xFFFF) → `\x{FDD0}` (what
 /// PerlIO's :encoding(UTF-8) layer writes for them, `FB_PERLQQ`).
-fn replace_noncharacters(s: String) -> String {
+fn replace_noncharacters(s: Cow<'_, str>) -> Cow<'_, str> {
+    let is_nonchar = |c: char| {
+        let v = c as u32;
+        (v & 0xFFFE) == 0xFFFE || (0xFDD0..=0xFDEF).contains(&v)
+    };
     // Their UTF-8 forms start with 0xEF (BMP) or 0xF0..0xF4 (other planes).
-    if !s.bytes().any(|b| b >= 0xEF) {
+    if !s.bytes().any(|b| b >= 0xEF) || !s.chars().any(is_nonchar) {
         return s;
     }
     let mut o = String::with_capacity(s.len() + 8);
     for c in s.chars() {
-        let v = c as u32;
-        if (v & 0xFFFE) == 0xFFFE || (0xFDD0..=0xFDEF).contains(&v) {
-            o.push_str(&format!("\\x{{{v:04X}}}"));
+        if is_nonchar(c) {
+            o.push_str(&format!("\\x{{{:04X}}}", c as u32));
         } else {
             o.push(c);
         }
     }
-    o
+    Cow::Owned(o)
 }
 
 /// `\R` → `\n`.
@@ -300,7 +303,12 @@ pub fn extract_entries(
             .biber_warn(format!("Data source '{filename}' is empty, ignoring"));
         return Ok(rkeys);
     }
-    let utf16_chunks = ctx.cfg.quirks.on(crate::quirks::Quirk::Utf16ChunkSurrogate);
+    // ascii input is read as UTF-8 (biber 2.23)
+    let cenc = if encoding == "ascii" {
+        "UTF-8"
+    } else {
+        encoding
+    };
     let text = match std::fs::read(&path)
         .map_err(|e| {
             format!(
@@ -308,7 +316,7 @@ pub fn extract_entries(
                 crate::perlish::errno_text(&e)
             )
         })
-        .and_then(|bytes| encoding::decode(&bytes, encoding, utf16_chunks))
+        .and_then(|bytes| encoding::decode(&bytes, cenc))
     {
         Ok(t) => Some(t),
         Err(e) => {
@@ -542,6 +550,9 @@ fn cache_data(
     let nfd_text = perl_compat::unicode::nfd(text);
     let buf = nfd_text.strip_prefix('\u{feff}').unwrap_or(&nfd_text);
     let buf = normalise_newlines(buf);
+    // (biber writes this buffer to its temp file through PerlIO's
+    // :encoding(UTF-8) layer: noncharacters become `\x{FDD0}`, BB-200)
+    let buf = replace_noncharacters(buf);
 
     // Pass 1 (parse_decode)
     info!(ctx.log, "LaTeX decoding ...");
@@ -597,7 +608,10 @@ fn cache_data(
         Some(last) => last.push_str(&end),
         None => pieces.push(end),
     }
-    let pieces: Vec<String> = par::map(&pieces, |p| replace_noncharacters(p.clone()));
+    let pieces: Vec<String> = pieces
+        .into_iter()
+        .map(|p| replace_noncharacters(Cow::Owned(p)).into_owned())
+        .collect();
     let kinds: Vec<btparse::Metatype> = p1.entries.iter().map(|e| e.metatype).collect();
     // Pass 1's entries and the input text are done with: free them before
     // pass 2 builds the cache (a large file is three copies otherwise).

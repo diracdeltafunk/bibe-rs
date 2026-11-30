@@ -1,0 +1,8 @@
+ERROR - BibTeX subsystem: tbt-errors.bib, line 24, syntax error: found "{No equals sign}", expected "="
+ERROR - BibTeX subsystem: tbt-errors.bib, line 32, syntax error: found "@BOOK", expected end of entry ("}" or ")") (skipping to next "@")
+WARN - BibTeX subsystem: tbt-errors.bib, line 12, warning: undefined macro "nosuchmacro"
+WARN - BibTeX subsystem: tbt-errors.bib, line 17, name 2, warning: empty name
+WARN - BibTeX subsystem: tbt-errors.bib, line 39, name 2, warning: name has no last name
+WARN - Datalist 'shorthands/global//global/global/global' uses the sorting template 'shorthands', which is not defined - using the global sorting template instead
+WARN - Name ", M.F." in key 'nofamily' has no family part: skipping entry 'nofamily'
+WARN - Name in key 'emptyname' is empty (probably consecutive 'and'): skipping entry 'emptyname'

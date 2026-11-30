@@ -222,6 +222,27 @@ impl Encoding {
         c == '\0' || !self.encode_nul_fallback(s).contains(&0)
     }
 
+    /// `decode($enc, $bytes, FB_CROAK)` of a whole buffer, as biber 2.23's
+    /// `slurp_switchr` reads data files: an error for any invalid or
+    /// incomplete sequence, and `invalid data at byte N` when the decoder
+    /// stops early (leaving bytes in `$bytes`). Errors are Encode's croak
+    /// messages (without perl's ` at FILE line N.`).
+    pub fn decode_croak(&self, bytes: &[u8]) -> Result<String, String> {
+        let stopped = |n: usize| format!("invalid data at byte {n}");
+        match self.0 {
+            Inner::Utf8 { strict } => utf8_decode(bytes, strict, false),
+            Inner::Xs(x) => {
+                let (o, used) = xs::encode_method(x, Dir::Decode, bytes, Check::CROAK)?;
+                if used < bytes.len() {
+                    return Err(stopped(used));
+                }
+                Ok(String::from_utf8(o).expect("Encode output is UTF-8"))
+            }
+            Inner::Uni(u) => Ok(u.decode_croak(bytes, &mut unicode::State::default())?.0),
+            Inner::Iso(k) => k.decode_whole(bytes).map_err(stopped),
+        }
+    }
+
     /// Read `bytes` through a `:raw:encoding(<self>)` layer with
     /// `STOP_AT_PARTIAL|FB_CROAK` (`File::Slurper::read_text`). The error is
     /// Encode's croak message (without perl's ` at FILE line N.`).
@@ -235,7 +256,7 @@ impl Encoding {
     /// error).
     pub fn decode_layer_chunked(&self, bytes: &[u8], chunked: bool) -> Result<String, String> {
         match self.0 {
-            Inner::Utf8 { strict } => utf8_decode(bytes, strict),
+            Inner::Utf8 { strict } => utf8_decode(bytes, strict, true),
             Inner::Xs(x) => {
                 // A partial character at the very end is silently dropped
                 // (PerlIOEncode_fill hits EOF with it still pending).
@@ -283,7 +304,9 @@ impl Encoding {
 /// strict UTF-8 rejects surrogates, noncharacters and code points above
 /// U+10FFFF. Lax `utf8` accepts those, but Rust strings cannot hold
 /// surrogates or values above U+10FFFF: they become U+FFFD (as DC-019).
-fn utf8_decode(bytes: &[u8], strict: bool) -> Result<String, String> {
+/// UTF-8 decoding with CHECK `FB_CROAK`; `drop_partial`: a partial
+/// character at the end is dropped (`STOP_AT_PARTIAL`, PerlIO layers).
+fn utf8_decode(bytes: &[u8], strict: bool, drop_partial: bool) -> Result<String, String> {
     let name = if strict { "UTF-8" } else { "utf8" };
     let err = |s: &[u8]| {
         let esc: String = s.iter().map(|b| format!("\\x{b:02X}")).collect();
@@ -325,7 +348,10 @@ fn utf8_decode(bytes: &[u8], strict: bool) -> Result<String, String> {
             .take_while(|c| (0x80..=0xBF).contains(*c))
             .count();
         if cont < need - 1 {
-            if i + 1 + cont == bytes.len() && valid_partial(&bytes[i..], need, strict) {
+            if drop_partial
+                && i + 1 + cont == bytes.len()
+                && valid_partial(&bytes[i..], need, strict)
+            {
                 break; // partial character at EOF: dropped
             }
             return Err(err(&bytes[i..i + 1 + cont]));

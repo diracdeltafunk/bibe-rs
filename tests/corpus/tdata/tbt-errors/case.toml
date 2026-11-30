@@ -1,0 +1,5 @@
+description = "biber t/tdata/tbt-errors.bcf (used by t/tbt-errors.t)"
+source = "vendor/biber/t/tdata/tbt-errors.bcf"
+args = ["--noconf", "tbt-errors.bcf"]
+outputs = ["tbt-errors.bbl"]
+tags = ["suite:tdata"]
