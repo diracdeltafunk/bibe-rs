@@ -49,10 +49,13 @@ pub const RETIRED: &[&str] = &[
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Quirk {
     /// BB-021 (`entry-scoped-options-ignored`): `getblxoption(undef, …)`
-    /// cannot see per-entry options.
+    /// cannot see per-entry options. biber 2.23 still reads `labelalpha`,
+    /// `labeldateparts`, `labeltitle` and `labeltitleyear` this way (it fixed
+    /// the work-uniqueness options, which bibers always reads per section).
     EntryScopedOptionsIgnored,
-    /// BB-042 (`sort-column-type`): a sort column's type comes from its first
-    /// item only, and `labelyear`/`labelmonth`/`labelday` columns are strings.
+    /// BB-042 (`sort-column-type`): `labelyear`/`labelmonth`/`labelday`
+    /// columns are strings (still so in biber 2.23). A column's type comes
+    /// from its first item either way.
     SortColumnType,
     /// BB-094 (`labelcache-field-key`): the labelalpha `v`/`l` width caches
     /// are keyed by field name only, per section, so a second data list or

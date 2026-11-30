@@ -7,25 +7,6 @@ use regex::Regex;
 use std::path::Path;
 use std::sync::LazyLock;
 
-/// Normalise `.bbl` text: sort the comma-separated per-name/per-namelist
-/// option lists, which biber emits in random hash order (BB-060, DC-013):
-///
-/// - `\name{author}{2}{<opts>}{%`
-/// - `{{<opts>}{%` (one name inside a `\name` block)
-pub fn bbl(text: &str) -> String {
-    static NAMELIST: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(\\name\{[^}]*\}\{\d+\}\{)([^}]*)(\}\{%)").unwrap());
-    static NAME: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(?m)^(\s*\{\{)([^}]*)(\}\{%)$").unwrap());
-    let sort_opts = |caps: &regex::Captures| {
-        let mut opts: Vec<&str> = caps[2].split(',').collect();
-        opts.sort_unstable();
-        format!("{}{}{}", &caps[1], opts.join(","), &caps[3])
-    };
-    let text = NAMELIST.replace_all(text, sort_opts);
-    NAME.replace_all(&text, sort_opts).into_owned()
-}
-
 /// Extract the WARN and ERROR messages from a `.blg`, normalised and sorted
 /// (their order is nondeterministic in biber, BB-065).
 ///
@@ -78,15 +59,6 @@ pub fn sorted_lines(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn sorts_name_options() {
-        let a = "      \\name{author}{1}{useprefix=true,giveninits=false}{%\n\
-                 \x20       {{un=0,uniquepart=base,hash=abc}{%\n";
-        let b = "      \\name{author}{1}{giveninits=false,useprefix=true}{%\n\
-                 \x20       {{hash=abc,un=0,uniquepart=base}{%\n";
-        assert_eq!(bbl(a), bbl(b));
-    }
 
     #[test]
     fn extracts_messages() {

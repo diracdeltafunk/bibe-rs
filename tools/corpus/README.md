@@ -12,7 +12,7 @@ Requirements: Python ≥ 3.12, TeX Live with biblatex (`pdflatex`, `lualatex`, `
 
 | Script | Suite | What it does |
 |---|---|---|
-| `gen_tdata.py` | `tdata/` | One case per `vendor/biber/t/tdata/*.bcf`, run as `--noconf x.bcf`, with only the data files named in its `<bcf:datasource>`s. Also adds command-line equivalents of `t/encoding.t`'s encoding settings, `general.bcf` + `biber-test.conf` (as in `t/configfile.t`), and `xdata-noloop`. Skipped: `remote-files` (needs the network, DC-032) and `xdata` (its fatal error is nondeterministic, BB-112). |
+| `gen_tdata.py` | `tdata/` | One case per `vendor/biber/t/tdata/*.bcf`, run as `--noconf x.bcf`, with only the data files named in its `<bcf:datasource>`s. Also adds command-line equivalents of `t/encoding.t`'s encoding settings, `general.bcf` + `biber-test.conf` (as in `t/configfile.t`), and `xdata-noloop` (`xdata.bcf` without its circular references, which make biber exit). Skipped: `remote-files` (needs the network, DC-032). |
 | `gen_examples.py` | `biblatex-examples/` | One case per biblatex example document (`$TEXMFDIST/doc/latex/biblatex/examples/*.tex`), compiled with pdflatex, or lualatex/xelatex if it loads fontspec/xeCJK. `biblatex-examples.bib` comes from `tests/corpus/shared/`. `95-customlists` (keyed with `$MAPUNIQ`) is included since biber 2.23 made `$MAPUNIQ` deterministic (BB-113). |
 | `gen_styles.py` | `styles/` | `\nocite{*}` (plus a few `\cite`s) over `biblatex-examples.bib` for the 26 standard styles, 15 contributed styles, and an option matrix that varies one option at a time from authoryear/alphabetic/numeric. `--list` prints the cases. |
 | `gen_bugs.py` | `bugs/` | One case per biber bug with an observable effect (`docs/biber-bugs.md`, status V/C). The reproducers are inline in the script. `--list-skipped` lists the bugs without a case and why. |
@@ -37,6 +37,6 @@ Requirements: Python ≥ 3.12, TeX Live with biblatex (`pdflatex`, `lualatex`, `
 
 ## Nondeterminism found while building the corpus
 
-- `bugs/bb-061-…` and `bugs/bb-062-…` (BB-061/062) use `compare = "unordered-lines"`, which is stable.
-- BB-112 (xdata cycles) can't be stabilised by the harness, so it has no case. See `gen_bugs.py` `NO_CASE`. BB-113 (`$MAPUNIQ`) was fixed in biber 2.23.
+- `bugs/bb-061-…` and `bugs/bb-062-…` (BB-061/062) used `compare = "unordered-lines"`; biber 2.23 fixed both, and they now compare exactly.
+- BB-112 (xdata cycles) and BB-113 (`$MAPUNIQ`) couldn't be stabilised by the harness, so they have no `bugs/` case (see `gen_bugs.py` `NO_CASE`). biber 2.23 fixed both: `tdata/xdata` covers BB-112, `biblatex-examples/95-customlists` BB-113.
 - `corpus_licenses.py`: writes `tests/corpus/LICENSES.md` (origins and licences of third-party corpus files, from TeX Live's package database; `--check` verifies).

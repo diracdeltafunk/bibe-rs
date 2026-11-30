@@ -9,8 +9,9 @@
 //!   `process_entries_pre`, read here); `namelistdata.{nlid}.ul`;
 //! - `uniquenamecount`/`uniquenamecount_all`: `{namestring: {scope: {key:
 //!   count}}}`;
-//! - `uniquelistcount`: `{global: {prefix: count, final: {list: count,
-//!   year: {list: count}}}, minyear: {visible list: {year: {list: count}}}}`.
+//! - `uniquelistcount`: `{partial: {prefix: count}, final: {list: count},
+//!   finalyear: {year: {list: count}}, minyear: {visible list: {year: {list:
+//!   count}}}}`.
 //!
 //! The counters are typed here (rebuilt on every pass, as in biber) and
 //! written to the state in biber's shape when the loop ends; the per-name
@@ -21,10 +22,6 @@
 //! - `namelist_differs_index`/`namelist_differs_nth` (BB-109, quadratic in
 //!   biber: every call rescans every distinct complete list) are answered
 //!   from a trie over the complete lists, built once per uniquelist pass.
-//! - Prefix counts and complete-list counts are kept apart, so a name whose
-//!   namestring is `final` no longer collides with the `final` sub-hash
-//!   (BB-001, a crash in biber; DC-001). In the state dump the `final`
-//!   sub-hash wins over a prefix count `final`.
 //! - The iteration is capped (biber has no bound; see [`MAX_PASSES`]).
 
 use super::Ctx;
@@ -410,82 +407,78 @@ impl NameCount {
 /// `uniquelistcount` (`None` members are hashes not yet vivified).
 #[derive(Default)]
 struct ListCount {
-    global: Option<GlobalCount>,
+    /// `{partial}{<prefix>}`.
+    partial: Option<HashMap<String, u64>>,
+    /// `{final}{<list>}`.
+    fin: Option<FinalCount>,
+    /// `{finalyear}{<labelyear>}{<list>}` (uniquelist=minyear).
+    finalyear: Option<HashMap<String, FinalCount>>,
     /// visible-list key → year → complete-list key → count.
     minyear: Option<Counts3>,
 }
 
-#[derive(Default)]
-struct GlobalCount {
-    /// `{global}{<prefix>}`.
-    prefix: HashMap<String, u64>,
-    /// `{global}{final}`.
-    fin: Option<FinalCount>,
-}
-
+/// Counts of complete lists, with a trie over them built on first use.
 #[derive(Default)]
 struct FinalCount {
-    /// `{global}{final}{<list>}`.
     lists: HashMap<String, u64>,
-    /// `{global}{final}{<labelyear>}{<list>}` (uniquelist=minyear).
-    years: HashMap<String, HashMap<String, u64>>,
-    /// Trie over every key of `{global}{final}` (lists *and* years, which
-    /// biber also scans as pseudo-lists), built on first use.
     trie: Option<Trie>,
-    /// Tries over each year's lists.
-    year_tries: HashMap<String, Trie>,
 }
 
 impl FinalCount {
-    /// The trie over all keys of `{final}`.
+    fn add(&mut self, key: &str) {
+        self.trie = None;
+        *self.lists.entry(key.to_string()).or_default() += 1;
+    }
+
     fn trie(&mut self) -> &Trie {
-        if self.trie.is_none() {
+        self.trie.get_or_insert_with(|| {
             let mut t = Trie::new();
             for k in self.lists.keys() {
                 t.insert(k);
             }
-            for y in self.years.keys() {
-                if !self.lists.contains_key(y) {
-                    t.insert(y);
-                }
-            }
-            self.trie = Some(t);
-        }
-        self.trie.as_ref().unwrap()
+            t
+        })
+    }
+
+    fn to_json(&self) -> J {
+        J::Object(
+            (self.lists.iter())
+                .map(|(k, c)| (k.clone(), count_json(*c)))
+                .collect(),
+        )
     }
 }
 
 impl ListCount {
-    fn global(&mut self) -> &mut GlobalCount {
-        self.global.get_or_insert_with(Default::default)
-    }
-
     fn fin(&mut self) -> &mut FinalCount {
-        self.global().fin.get_or_insert_with(Default::default)
+        self.fin.get_or_insert_with(Default::default)
     }
 
     /// `add_uniquelistcount`.
     fn add_prefix(&mut self, key: &str) {
-        *self.global().prefix.entry(key.to_string()).or_default() += 1;
+        *self
+            .partial
+            .get_or_insert_with(Default::default)
+            .entry(key.to_string())
+            .or_default() += 1;
     }
 
-    /// `get_uniquelistcount` (vivifies `{global}`).
+    /// `get_uniquelistcount` (vivifies `{partial}`).
     fn prefix_count(&mut self, key: &str) -> Option<u64> {
-        self.global().prefix.get(key).copied()
+        self.partial
+            .get_or_insert_with(Default::default)
+            .get(key)
+            .copied()
     }
 
     /// `add_uniquelistcount_final`.
     fn add_final(&mut self, key: &str, labelyear: Option<&str>) {
-        let f = self.fin();
-        f.trie = None;
-        f.year_tries.clear();
-        *f.lists.entry(key.to_string()).or_default() += 1;
+        self.fin().add(key);
         if let Some(y) = labelyear.filter(|y| truthy(Some(y))) {
-            *f.years
+            (self.finalyear.get_or_insert_with(Default::default))
                 .entry(y.to_string())
                 .or_default()
-                .entry(key.to_string())
-                .or_default() += 1;
+                .add(key);
         }
     }
 
@@ -518,7 +511,7 @@ impl ListCount {
             .len()
     }
 
-    /// `namelist_differs_index` (DataList.pm:2251): the 0-based index at
+    /// `namelist_differs_index` (DataList.pm:2247): the 0-based index at
     /// which `list` starts to differ from the most similar *other* complete
     /// list, or the last index if another list extends it; `None` if no
     /// other list shares its first name.
@@ -526,7 +519,7 @@ impl ListCount {
         self.fin().trie().differs_index(list)
     }
 
-    /// `namelist_differs_nth` (DataList.pm:2298): is there a complete list
+    /// `namelist_differs_nth` (DataList.pm:2294): is there a complete list
     /// at least as long as `list` that equals it up to `n - 1` and differs
     /// at `n`? With uniquelist=minyear only lists of the same labelyear
     /// count.
@@ -537,48 +530,32 @@ impl ListCount {
         ul: &str,
         labelyear: Option<&str>,
     ) -> bool {
-        let f = self.fin();
         if ul == "minyear" {
-            let y = labelyear.unwrap_or("");
-            let Some(lists) = f.years.get(y) else {
-                return false;
+            let years = self.finalyear.get_or_insert_with(Default::default);
+            return match years.get_mut(labelyear.unwrap_or("")) {
+                Some(f) => f.trie().differs_nth(list, n),
+                None => false,
             };
-            let t = f.year_tries.entry(y.to_string()).or_insert_with(|| {
-                let mut t = Trie::new();
-                for k in lists.keys() {
-                    t.insert(k);
-                }
-                t
-            });
-            return t.differs_nth(list, n);
         }
-        f.trie().differs_nth(list, n)
+        self.fin().trie().differs_nth(list, n)
     }
 
     fn to_json(&self) -> J {
         let mut o = Map::new();
-        if let Some(g) = &self.global {
-            let mut go: Map = g
-                .prefix
-                .iter()
-                .map(|(k, c)| (k.clone(), count_json(*c)))
-                .collect();
-            if let Some(f) = &g.fin {
-                let mut fo: Map = f
-                    .lists
-                    .iter()
-                    .map(|(k, c)| (k.clone(), count_json(*c)))
-                    .collect();
-                for (y, m) in &f.years {
-                    fo.insert(
-                        y.clone(),
-                        J::Object(m.iter().map(|(k, c)| (k.clone(), count_json(*c))).collect()),
-                    );
-                }
-                // DC-001: the `final` sub-hash wins over a prefix `final`.
-                go.insert("final".into(), J::Object(fo));
-            }
-            o.insert("global".into(), J::Object(go));
+        if let Some(p) = &self.partial {
+            o.insert(
+                "partial".into(),
+                J::Object(p.iter().map(|(k, c)| (k.clone(), count_json(*c))).collect()),
+            );
+        }
+        if let Some(f) = &self.fin {
+            o.insert("final".into(), f.to_json());
+        }
+        if let Some(fy) = &self.finalyear {
+            o.insert(
+                "finalyear".into(),
+                J::Object(fy.iter().map(|(y, f)| (y.clone(), f.to_json())).collect()),
+            );
         }
         if let Some(m) = &self.minyear {
             o.insert(
@@ -950,6 +927,9 @@ impl<'a> Uniq<'a> {
 
             for (i, n) in names.iter().enumerate() {
                 if skip[i] {
+                    // biber reads the name's data (autovivifying it) before
+                    // it skips uniquename=false names
+                    self.nld.nd(nlid, &n.nid);
                     continue;
                 }
                 let d = self.data(nlid, n);
@@ -1051,6 +1031,8 @@ impl<'a> Uniq<'a> {
 
             for (i, n) in names.iter().enumerate() {
                 if skip[i] {
+                    // (autovivified, as above)
+                    self.nld.nd(nlid, &n.nid);
                     continue;
                 }
                 let un = &uns[i];

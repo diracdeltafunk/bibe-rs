@@ -1,14 +1,11 @@
 //! Inheritance records (`Biber::Config::set_inheritance`,
-//! `get_inheritance`, `is_inheritance_path`, Config.pm:1119-1171).
+//! `get_inheritance`, `is_inheritance_path`, Config.pm:1138-1184).
 //!
-//! biber keeps a list of `{s, t}` records per inheritance type in
-//! `$CONFIG->{state}{crossref|xdata}`, appending a duplicate every time an
-//! inheritance is repeated (crossref cascades, XDATA re-resolution). It looks
-//! records up with a linear scan and checks for loops with an unmemoised
-//! depth-first search over that list: cubic for many children of a parent
-//! that has its own parent (BB-110). The record list itself is observable
-//! state, so it is kept exactly; lookups use a set of edges and the loop
-//! check a visited-set search, with the same results.
+//! biber keeps the inheritance relations of each type as an adjacency hash
+//! `$CONFIG->{state}{crossref|xdata}{$source}{$target} = 1` (observable state)
+//! and checks for loops with a breadth-first search (biber 2.23; 2.22's
+//! record list and depth-first search were cubic, BB-110). The search here
+//! skips re-added edges of a graph without loops, with the same results.
 
 use crate::model::SectionState;
 use serde_json::{Value as J, json};
@@ -35,11 +32,11 @@ impl InhGraph {
             cyclic: false,
             last_new: false,
         };
-        if let Some(J::Array(a)) = st.config_state.get(kind) {
-            for r in a {
-                let s = r.get("s").and_then(J::as_str).unwrap_or("");
-                let t = r.get("t").and_then(J::as_str).unwrap_or("");
-                g.add(s, t);
+        if let Some(J::Object(m)) = st.config_state.get(kind) {
+            for (s, ts) in m {
+                for t in ts.as_object().into_iter().flat_map(|o| o.keys()) {
+                    g.add(s, t);
+                }
             }
         }
         g
@@ -67,13 +64,21 @@ impl InhGraph {
             .as_object_mut()
             .expect("object")
             .entry(self.kind)
-            .or_insert_with(|| J::Array(Vec::new()));
-        if !recs.is_array() {
-            *recs = J::Array(Vec::new());
+            .or_insert_with(|| json!({}));
+        if !recs.is_object() {
+            *recs = json!({});
         }
-        recs.as_array_mut()
-            .expect("array")
-            .push(json!({"s": s, "t": t}));
+        let ts = recs
+            .as_object_mut()
+            .expect("object")
+            .entry(s)
+            .or_insert_with(|| json!({}));
+        if !ts.is_object() {
+            *ts = json!({});
+        }
+        ts.as_object_mut()
+            .expect("object")
+            .insert(t.to_string(), J::from("1"));
     }
 
     /// `get_inheritance($type, $source, $target)`.
@@ -115,13 +120,12 @@ impl InhGraph {
 mod tests {
     use super::*;
 
-    /// N children of a parent that has its own parent: biber's bookkeeping
-    /// is cubic here (BB-110); ours stays linear and gives the same records
-    /// and answers.
+    /// N children of a parent that has its own parent: biber 2.22's
+    /// bookkeeping was cubic here (BB-110); this stays linear.
     #[test]
     fn crossref_cascade_is_linear() {
         let mut st = SectionState {
-            config_state: json!({"crossref": []}),
+            config_state: json!({"crossref": {}}),
             ..Default::default()
         };
         let mut g = InhGraph::load(&st, "crossref");
@@ -135,7 +139,11 @@ mod tests {
             g.set_inheritance(&mut st, "g", "p");
             assert!(!g.is_path_after_set("p", "g"));
         }
-        assert_eq!(st.config_state["crossref"].as_array().unwrap().len(), 2 * n);
+        assert_eq!(
+            st.config_state["crossref"]["p"].as_object().unwrap().len(),
+            n
+        );
+        assert_eq!(st.config_state["crossref"]["g"]["p"], json!("1"));
         // A loop is found.
         g.set_inheritance(&mut st, "c7", "g");
         assert!(g.is_path_after_set("g", "c7"));

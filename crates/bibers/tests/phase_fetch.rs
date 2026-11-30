@@ -20,8 +20,6 @@ const EXCLUDED: &[(&str, &str)] = &[
     ("ported/tool-4", "tool mode"),
     // Perl code in sourcemap replacements is not executed (DC-023)
     ("bugs/bb-033-smap-replace-perl-eval", "DC-023"),
-    // dynamic set order under \nocite{*} is Perl hash order (DC-015)
-    ("bugs/bb-062-dynamic-sets-nocite-order", "DC-015"),
 ];
 
 /// Annotations are global module state in biber (not in the phase dumps):

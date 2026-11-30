@@ -1,23 +1,15 @@
-//! `Biber::sort_list` (Biber.pm:4249): collation keys and the stable
-//! multi-key sort.
+//! `Biber::sort_list` (Biber.pm:4269): collation keys and the stable
+//! multi-key sort, and `Biber::UCollate` (biber's collator constructor with
+//! its own tailorings).
 //!
-//! biber builds, per sort column, a Perl *code string* such as
-//! `$Collator->change(level => 4 ,upper_before_lower => 1)->getSortKey(q{…})`
-//! and `eval`s it for every uncached (column, value) pair. We reproduce the
-//! observable effects of that without evaluating anything:
-//! * the main collator is one stateful object: `change()` only runs when a
-//!   key is computed (not on cache hits), and a column with a per-set
-//!   `sortcase` *or* `sortupper` override changes only that option, so the
-//!   other one keeps whatever an earlier column left (state machine below);
-//! * columns with a per-set `locale` get a fresh collator per evaluation
-//!   (`Biber::UCollate->new(…)`), which is why `--sortlocale` cannot override
-//!   them (BB-043) and why a quote in a `--collate-options` value breaks the
-//!   eval and leaves such columns unsorted (BB-045);
-//! * `sortcase`/`sortupper` override `-c level`/`-c upper_before_lower`
-//!   (BB-101).
-//!
-//! Each distinct collator configuration is built once and each (column
-//! code, value) key is computed once, as biber's cache does.
+//! biber makes one collator for the list's locale and one per other sort-set
+//! `locale` (unless `--sortlocale` is given, which overrides sort-set
+//! locales). Before computing a key it sets the column's `level` and
+//! `upper_before_lower` on the (shared) collator with `->change()`, and it
+//! caches keys per column and value. The collators are stateful, so each
+//! collator object's state is tracked: a column whose `level` is undefined
+//! keeps the level an earlier column set (unreachable with biber's default
+//! `collate_options`, which always define `level`).
 
 use super::{Ctx, list_sorting_template};
 use crate::biber_error;
@@ -35,34 +27,10 @@ use ucollate::{CollateOptions, Collator};
 #[derive(Clone, Debug)]
 enum Cell {
     Int(i64),
-    /// A collation key; `None` is an undef key (compares as `""`).
-    Str(Option<Rc<[u8]>>),
-}
-
-/// How a str column obtains its collator.
-#[derive(Clone, Debug)]
-enum CObj {
-    /// `$Collator`, the list's main (stateful) collator.
-    Main,
-    /// `Biber::UCollate->new('<locale>', %collopts)`.
-    New(String),
-    /// A code string that does not compile (BB-045).
-    Broken,
-}
-
-/// The `->change(...)` part of a column's code string.
-#[derive(Clone, Debug)]
-struct Change {
-    level: Option<String>,
-    ubl: Option<String>,
-}
-
-#[derive(Clone, Debug)]
-struct StrCol {
-    cobj: CObj,
-    change: Change,
-    /// The code string without the value (the cache key prefix).
-    code: String,
+    /// A collation key.
+    Str(Rc<[u8]>),
+    /// A column the sorting template has no sort set for.
+    Undef,
 }
 
 /// The value as a Perl `int` sort key: `looks_like_number ? SvIV : 2e9`.
@@ -82,25 +50,103 @@ fn int_key(v: &str) -> i64 {
     }
 }
 
-/// Collator construction shared by the main and per-locale collators.
+/// `%BIBER_TAILORINGS` / `Biber::UCollate::biber_tailoring` (UCollate.pm):
+/// the `entry` definitions of biber's own tailoring for `locale`, if
+/// Unicode::Collate::Locale has none. `opts` are the options the collator is
+/// created with (its `entry` is ignored).
+pub fn biber_tailoring(locale: Option<&str>, opts: &CollateOptions) -> Option<String> {
+    let locale = locale.filter(|l| truthy(Some(l)))?;
+    let lang: String = locale
+        .to_lowercase()
+        .chars()
+        .take_while(char::is_ascii_lowercase)
+        .collect();
+    // Western Frisian, CLDR "fy" (&I<<y<<<Y): y sorts as i, and after it
+    // when words are otherwise equal.
+    if lang != "fy" {
+        return None;
+    }
+    let root_opts = CollateOptions {
+        entry: None,
+        ..opts.clone()
+    };
+    let root = Collator::new(Some(locale), &root_opts).ok()?;
+    if root.locale() != "default" {
+        return None;
+    }
+    let view = root.view_sort_key("i");
+    let i: String = view
+        .strip_prefix('[')?
+        .chars()
+        .take_while(|c| c.is_ascii_hexdigit() && !c.is_ascii_lowercase())
+        .collect();
+    if i.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "0079 ; [.{i}.0021.0002] # y\n0059 ; [.{i}.0021.0008] # Y\n"
+    ))
+}
+
+/// `Biber::UCollate->new_sortinit($locale)`: the level 1 collator for
+/// sortinit hashes, with biber's tailoring for the locale.
+pub fn new_sortinit(locale: Option<&str>) -> Result<Collator, ucollate::Error> {
+    let mut o = CollateOptions::biber_sortinit();
+    o.entry = biber_tailoring(locale, &o);
+    Collator::new(locale, &o)
+}
+
+/// A collator object of `sort_list` and the state `->change()` left it in.
+struct CObj {
+    /// The locale it was created with.
+    locale: Option<String>,
+    level: u8,
+    ubl: bool,
+}
+
+/// How `Biber::UCollate->new` creates collators, shared by the list's
+/// collator and the per-locale ones.
 struct Collators {
-    /// `collate_options` (after biber's `level`/`upper_before_lower`
-    /// mutation), without `locale`/`table`, `alternate` renamed.
+    /// `collate_options` as `->change()` gets them, for the override INFO
+    /// lines.
     opts: BTreeMap<String, String>,
     /// `-c locale=…`, which beats every other locale setting.
     c_locale: Option<String>,
+    /// `-c table=…`, ignored when a locale is set.
+    table: Option<String>,
+    /// The options (creation-only ones included), without biber's tailoring.
     base: CollateOptions,
+    /// Collators per (locale, level, upper_before_lower).
     built: HashMap<(Option<String>, u8, bool), Rc<Collator>>,
 }
 
 impl Collators {
-    /// The locale `Biber::UCollate->new($thislocale, …)` uses.
-    fn locale_for(&self, thislocale: Option<&str>) -> Option<String> {
-        match (&self.c_locale, thislocale) {
+    /// `Biber::UCollate->new($thislocale, %collopts)`: the collator object
+    /// with its INFO lines, and whether it has a tailoring (`is_tailored`).
+    fn create(
+        &mut self,
+        thislocale: Option<&str>,
+        level: u8,
+        ubl: bool,
+        infos: &mut Vec<String>,
+    ) -> Result<(CObj, bool), String> {
+        let locale = match (&self.c_locale, thislocale) {
             (Some(c), _) if truthy(Some(c)) => Some(c.clone()),
-            (_, Some(t)) if truthy(Some(t)) => Some(t.to_string()),
+            (_, Some(t)) if truthy(Some(t)) => {
+                if let Some(tb) = self.table.as_deref().filter(|t| truthy(Some(t))) {
+                    infos.push(format!(
+                        "Ignoring collation table '{tb}' as locale is set ({t})"
+                    ));
+                }
+                Some(t.to_string())
+            }
             (c, _) => c.clone(),
-        }
+        };
+        let c = self.get(locale.as_deref(), level, ubl)?;
+        let tailored =
+            c.locale() != "default" || biber_tailoring(locale.as_deref(), &self.base).is_some();
+        infos.extend(self.override_infos(locale.as_deref()));
+        Ok((CObj { locale, level, ubl }, tailored))
     }
 
     fn get(&mut self, locale: Option<&str>, level: u8, ubl: bool) -> Result<Rc<Collator>, String> {
@@ -109,6 +155,9 @@ impl Collators {
             return Ok(Rc::clone(c));
         }
         let mut o = self.base.clone();
+        if let Some(t) = biber_tailoring(locale, &o) {
+            o.entry = Some(t + o.entry.as_deref().unwrap_or(""));
+        }
         o.level = Some(level);
         o.upper_before_lower = Some(ubl);
         let c = Rc::new(Collator::new(locale, &o).map_err(|e| e.to_string())?);
@@ -117,7 +166,7 @@ impl Collators {
     }
 
     /// biber's INFO lines when `Biber::UCollate->new` overrides options the
-    /// locale tailoring sets (UCollate.pm:61-70), in sorted key order.
+    /// locale tailoring sets (UCollate.pm), in sorted key order.
     fn override_infos(&self, locale: Option<&str>) -> Vec<String> {
         let Ok(fresh) = Collator::new(locale, &CollateOptions::default()) else {
             return Vec::new();
@@ -137,7 +186,21 @@ impl Collators {
     }
 }
 
-/// `Biber::sort_list` (Biber.pm:4249), for the data list `st.datalists[list]`.
+/// A string column: its collator object and the options set on it with
+/// `->change()` before each key is computed.
+struct StrCol {
+    obj: usize,
+    /// `undef` when neither the column nor the global options set it.
+    level: Option<u8>,
+    ubl: bool,
+}
+
+/// Perl's `int` of a level value, clamped to the valid levels.
+fn perl_level(s: &str) -> u8 {
+    (numify(s).trunc() as i64).clamp(1, 4) as u8
+}
+
+/// `Biber::sort_list` (Biber.pm:4269), for the data list `st.datalists[list]`.
 pub fn sort_list(ctx: &mut Ctx, st: &mut SectionState, list: usize) -> Result<(), Fatal> {
     let dl = &st.datalists[list];
     let keys: Vec<String> = dl.keys.clone().unwrap_or_default();
@@ -159,20 +222,21 @@ pub fn sort_list(ctx: &mut Ctx, st: &mut SectionState, list: usize) -> Result<()
                 .map(str::to_string)
         });
     let llocale = crate::config::locale::locale2bcp47(tlocale.as_deref()).map(str::to_string);
-    let thislocale = ctx
+    let biber_sortlocale = ctx
         .cfg
         .biber
-        .get_str("sortlocale")
+        .sortlocale()
         .filter(|l| truthy(Some(l)))
-        .map(str::to_string)
-        .or(llocale);
+        .map(str::to_string);
+    let thislocale = biber_sortlocale.clone().or(llocale);
 
     if ctx.cfg.biber.is_true("fastsort") && !std::mem::replace(&mut ctx.run.fastsort_warned, true) {
         ctx.log
             .biber_warn("fastsort option no longer required/supported, defaulting to UCA");
     }
 
-    // `collate_options`, with biber's (global, BB-101) mutation.
+    // A copy of `collate_options`, with this sort's level and
+    // upper_before_lower.
     let sortcase = ctx.cfg.biber.get_str("sortcase").unwrap_or("").to_string();
     let sortupper = ctx.cfg.biber.get_str("sortupper").unwrap_or("").to_string();
     let mut collopts = ctx.cfg.biber.collate_options().cloned().unwrap_or_default();
@@ -181,20 +245,11 @@ pub fn sort_list(ctx: &mut Ctx, st: &mut SectionState, list: usize) -> Result<()
     }
     collopts.insert("upper_before_lower".into(), sortupper.clone());
 
-    // Options as `Biber::UCollate->new` applies them.
+    // The options as `Biber::UCollate->new` applies them.
     let c_locale = collopts.get("locale").cloned();
     let mut opts = collopts.clone();
     opts.remove("locale");
-    if truthy(thislocale.as_deref())
-        && !truthy(c_locale.as_deref())
-        && let Some(t) = opts.remove("table")
-    {
-        info!(
-            ctx.log,
-            "Ignoring collation table '{t}' as locale is set ({})",
-            thislocale.as_deref().unwrap_or("")
-        );
-    }
+    let table = opts.remove("table");
     if let Some(alt) = opts.remove("alternate")
         && truthy(Some(&alt))
     {
@@ -210,31 +265,34 @@ pub fn sort_list(ctx: &mut Ctx, st: &mut SectionState, list: usize) -> Result<()
             }
             _ => base.set_perl(k, Some(v)),
         };
-        if let Err(e) = r {
-            return biber_error!(ctx.log, "Invalid collation option '{k}': {e}");
+        match r {
+            Ok(()) => {}
+            // A creation-only option bibers' collator doesn't implement (DC-008)
+            Err(e @ ucollate::Error::ChangeNotAllowed(_)) => {
+                return biber_error!(ctx.log, "Invalid collation option '{k}': {e}");
+            }
+            Err(e) => return biber_error!(ctx.log, "Invalid collation options: {e}"),
         }
     }
-    let level0 = opts
-        .get("level")
-        .map(String::as_str)
-        .unwrap_or("4")
-        .to_string();
-    let ubl0 = sortupper.clone();
+    let level0 = opts.get("level").map(|l| perl_level(l));
+    let ubl0 = truthy(Some(&sortupper));
     let mut colls = Collators {
         opts,
         c_locale,
+        table,
         base,
         built: HashMap::new(),
     };
-    let main_locale = colls.locale_for(thislocale.as_deref());
 
-    let perl_level = |s: &str| -> u8 { (numify(s).trunc() as i64).clamp(1, 4) as u8 };
-    let mut main_state = (perl_level(&level0), truthy(Some(&ubl0)));
-    let main = match colls.get(main_locale.as_deref(), main_state.0, main_state.1) {
-        Ok(c) => c,
-        Err(e) => return biber_error!(ctx.log, "{e}"),
-    };
-    for i in colls.override_infos(main_locale.as_deref()) {
+    let mut infos = Vec::new();
+    let mut objs: Vec<CObj> = Vec::new();
+    let (main, tailored) =
+        match colls.create(thislocale.as_deref(), level0.unwrap_or(4), ubl0, &mut infos) {
+            Ok(c) => c,
+            Err(e) => return biber_error!(ctx.log, "Invalid collation options: {e}"),
+        };
+    objs.push(main);
+    for i in infos.drain(..) {
         info!(ctx.log, "{i}");
     }
     info!(
@@ -242,7 +300,7 @@ pub fn sort_list(ctx: &mut Ctx, st: &mut SectionState, list: usize) -> Result<()
         "Sorting list '{lname}' of type '{ltype}' with template '{lstn}' and locale '{}'",
         thislocale.as_deref().unwrap_or("")
     );
-    if main.locale() == "default" {
+    if !tailored {
         info!(
             ctx.log,
             "No sort tailoring available for locale '{}'",
@@ -250,7 +308,7 @@ pub fn sort_list(ctx: &mut Ctx, st: &mut SectionState, list: usize) -> Result<()
         );
     }
 
-    // The list's sort data schema.
+    // The list's sort data schema: (int, descending) per column.
     let schema: Vec<(bool, bool)> = match dl.slots.get("sortdataschema") {
         Some(J::Array(a)) => a
             .iter()
@@ -266,87 +324,58 @@ pub fn sort_list(ctx: &mut Ctx, st: &mut SectionState, list: usize) -> Result<()
         _ => Vec::new(),
     };
 
-    // Per-column code strings (Biber.pm:4322-4366).
+    // The collator and the collation options of each sort set.
     let gsortcase = numify(&sortcase);
     let gsortupper = numify(&sortupper);
-    let breaks_quote = |s: &str| s.contains('\'') || s.contains('\\');
-    let new_args_broken = collopts
-        .iter()
-        .any(|(k, v)| breaks_quote(k) || breaks_quote(v));
+    let mut localeobjs: HashMap<String, usize> = HashMap::new();
     let mut cols: Vec<StrCol> = Vec::new();
-    if let Some(t) = tmpl {
-        for pass in &t.spec {
-            let sl = crate::config::locale::locale2bcp47(pass.opts.locale.as_deref());
-            let cobj = match sl {
-                Some(sl) if Some(sl) != thislocale.as_deref() => {
-                    if breaks_quote(sl) || new_args_broken {
-                        CObj::Broken
-                    } else {
-                        CObj::New(sl.to_string())
+    for pass in tmpl.iter().flat_map(|t| t.spec.iter()) {
+        let mut obj = 0;
+        if let Some(sl) = crate::config::locale::locale2bcp47(pass.opts.locale.as_deref())
+            && Some(sl) != thislocale.as_deref()
+            && biber_sortlocale.is_none()
+        {
+            obj = match localeobjs.get(sl) {
+                Some(&o) => o,
+                None => {
+                    let (o, _) = match colls.create(Some(sl), level0.unwrap_or(4), ubl0, &mut infos)
+                    {
+                        Ok(c) => c,
+                        Err(e) => return biber_error!(ctx.log, "Invalid collation options: {e}"),
+                    };
+                    for i in infos.drain(..) {
+                        info!(ctx.log, "{i}");
                     }
+                    objs.push(o);
+                    localeobjs.insert(sl.to_string(), objs.len() - 1);
+                    objs.len() - 1
                 }
-                _ => CObj::Main,
             };
-            let mut change = Change {
-                level: None,
-                ubl: None,
-            };
-            if let Some(sc) = pass.opts.sortcase.as_deref()
-                && numify(sc) != gsortcase
-            {
-                change.level = Some(if truthy(Some(sc)) { "4" } else { "2" }.into());
-            }
-            if let Some(su) = pass.opts.sortupper.as_deref()
-                && numify(su) != gsortupper
-            {
-                change.ubl = Some(if truthy(Some(su)) { "1" } else { "0" }.into());
-            }
-            let fc = if change.level.is_none() && change.ubl.is_none() {
-                change.level = Some(level0.clone());
-                change.ubl = Some(ubl0.clone());
-                format!("->change(level => {level0} ,upper_before_lower => {ubl0})")
-            } else {
-                let mut parts = Vec::new();
-                if let Some(l) = &change.level {
-                    parts.push(format!("level => {l}"));
-                }
-                if let Some(u) = &change.ubl {
-                    parts.push(format!("upper_before_lower => {u}"));
-                }
-                format!("->change({})", parts.join(","))
-            };
-            let prefix = match &cobj {
-                CObj::Main => "$Collator".to_string(),
-                CObj::New(l) => format!("new({l})"),
-                CObj::Broken => "broken".to_string(),
-            };
-            cols.push(StrCol {
-                cobj,
-                change,
-                code: prefix + &fc,
-            });
         }
+        let mut level = level0;
+        let mut ubl = ubl0;
+        if let Some(sc) = pass.opts.sortcase.as_deref()
+            && numify(sc) != gsortcase
+        {
+            level = Some(if truthy(Some(sc)) { 4 } else { 2 });
+        }
+        if let Some(su) = pass.opts.sortupper.as_deref()
+            && numify(su) != gsortupper
+        {
+            ubl = truthy(Some(su));
+        }
+        cols.push(StrCol { obj, level, ubl });
     }
 
     // Key extraction, in biber's order (keys in list order, columns in
-    // order), with the per-call cache (`$cache->{$code} ||= eval $code`).
+    // order), with a cache per column: `->change()` only runs for a key
+    // that is not in the cache.
     let sortdata = dl.sortdata.as_ref();
-    let mut cache: HashMap<(usize, String), Rc<[u8]>> = HashMap::new();
-    let mut code_ids: HashMap<String, usize> = HashMap::new();
-    let col_code: Vec<usize> = cols
-        .iter()
-        .map(|c| {
-            let n = code_ids.len();
-            *code_ids.entry(c.code.clone()).or_insert(n)
-        })
-        .collect();
-    let mut infos: Vec<String> = Vec::new();
+    let mut cache: Vec<HashMap<&str, Rc<[u8]>>> = (0..cols.len()).map(|_| HashMap::new()).collect();
     let mut rows: Vec<Vec<Cell>> = Vec::with_capacity(keys.len());
     for k in &keys {
-        let obj: Vec<&str> = sortdata
-            .and_then(|m| m.get(k))
-            .map(|d| d.obj.iter().map(|s| s.as_str()).collect())
-            .unwrap_or_default();
+        let obj: &[compact_str::CompactString] =
+            sortdata.and_then(|m| m.get(k)).map_or(&[], |d| &d.obj[..]);
         let mut row = Vec::with_capacity(obj.len());
         for (i, v) in obj.iter().enumerate() {
             if schema.get(i).is_some_and(|c| c.0) {
@@ -354,54 +383,27 @@ pub fn sort_list(ctx: &mut Ctx, st: &mut SectionState, list: usize) -> Result<()
                 continue;
             }
             let Some(col) = cols.get(i) else {
-                row.push(Cell::Str(None));
+                row.push(Cell::Undef);
                 continue;
             };
-            let ck = (col_code[i], v.to_string());
-            if let Some(hit) = cache.get(&ck) {
-                row.push(Cell::Str(Some(Rc::clone(hit))));
+            if let Some(hit) = cache[i].get(v.as_str()) {
+                row.push(Cell::Str(Rc::clone(hit)));
                 continue;
             }
-            let coll = match &col.cobj {
-                CObj::Broken => None,
-                CObj::Main => {
-                    if let Some(l) = &col.change.level {
-                        main_state.0 = perl_level(l);
-                    }
-                    if let Some(u) = &col.change.ubl {
-                        main_state.1 = truthy(Some(u));
-                    }
-                    Some(colls.get(main_locale.as_deref(), main_state.0, main_state.1))
-                }
-                CObj::New(sl) => {
-                    let loc = colls.locale_for(Some(sl));
-                    infos.extend(colls.override_infos(loc.as_deref()));
-                    let level = col
-                        .change
-                        .level
-                        .as_deref()
-                        .map_or(perl_level(&level0), perl_level);
-                    let ubl = truthy(Some(col.change.ubl.as_deref().unwrap_or(&ubl0)));
-                    Some(colls.get(loc.as_deref(), level, ubl))
-                }
+            let o = &mut objs[col.obj];
+            if let Some(l) = col.level {
+                o.level = l;
+            }
+            o.ubl = col.ubl;
+            let c = match colls.get(o.locale.as_deref(), o.level, o.ubl) {
+                Ok(c) => c,
+                Err(e) => return biber_error!(ctx.log, "Invalid collation options: {e}"),
             };
-            let key: Option<Rc<[u8]>> = match coll {
-                None => None,
-                Some(Err(e)) => return biber_error!(ctx.log, "{e}"),
-                Some(Ok(c)) => {
-                    let kb: Rc<[u8]> = c.sort_key(v).into();
-                    if !kb.is_empty() {
-                        cache.insert(ck, Rc::clone(&kb));
-                    }
-                    Some(kb)
-                }
-            };
-            row.push(Cell::Str(key));
+            let kb: Rc<[u8]> = c.sort_key(v).into();
+            cache[i].insert(v.as_str(), Rc::clone(&kb));
+            row.push(Cell::Str(kb));
         }
         rows.push(row);
-    }
-    for i in infos {
-        info!(ctx.log, "{i}");
     }
 
     // Sort::Key multikeysorter: stable, lexicographic over the columns.
@@ -413,11 +415,9 @@ pub fn sort_list(ctx: &mut Ctx, st: &mut SectionState, list: usize) -> Result<()
         for (i, (x, y)) in rows[a].iter().zip(rows[b].iter()).enumerate() {
             let o = match (x, y) {
                 (Cell::Int(p), Cell::Int(q)) => p.cmp(q),
-                (Cell::Str(p), Cell::Str(q)) => {
-                    let p: &[u8] = p.as_deref().unwrap_or(&[]);
-                    let q: &[u8] = q.as_deref().unwrap_or(&[]);
-                    p.cmp(q)
-                }
+                (Cell::Str(p), Cell::Str(q)) => p.cmp(q),
+                (Cell::Str(p), Cell::Undef) => p[..].cmp(&[]),
+                (Cell::Undef, Cell::Str(q)) => [][..].cmp(&q[..]),
                 _ => Ordering::Equal,
             };
             let o = if desc[i] { o.reverse() } else { o };
@@ -443,5 +443,14 @@ mod tests {
         assert_eq!(int_key("1.5"), 1);
         assert_eq!(int_key(""), 2_000_000_000);
         assert_eq!(int_key("mm"), 2_000_000_000);
+    }
+
+    #[test]
+    fn frisian_tailoring() {
+        let t = biber_tailoring(Some("fy-NL"), &CollateOptions::default()).unwrap();
+        assert!(t.starts_with("0079 ; [."));
+        assert!(biber_tailoring(Some("de-DE"), &CollateOptions::default()).is_none());
+        let c = new_sortinit(Some("fy")).unwrap();
+        assert_eq!(c.sort_key("y"), c.sort_key("i"));
     }
 }

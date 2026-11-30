@@ -64,6 +64,20 @@ pub fn init_section(ctx: &mut Ctx, secnum: &str) -> Result<SectionState, Fatal> 
                 .collect(),
         ),
     );
+    if !bs.dynamic_sets.is_empty() {
+        // `dkeysorder`: the sets in order of definition in the .bcf
+        let pos = |k: &String| bs.citekeys.iter().position(|c| c == k);
+        let mut order: Vec<&String> = bs.dynamic_sets.keys().collect();
+        order.sort_by_key(|k| pos(k).unwrap_or(usize::MAX));
+        section.slots.insert(
+            "dkeysorder",
+            J::Object(
+                (order.into_iter().enumerate())
+                    .map(|(i, k)| (k.clone(), J::from(i.to_string())))
+                    .collect(),
+            ),
+        );
+    }
     section.slots.insert(
         "citecount",
         J::Object(
@@ -226,7 +240,7 @@ pub trait SecExt {
     fn del_citekey(&mut self, key: &str);
     /// `add_citekeys`.
     fn add_citekeys(&mut self, keys: &[String]);
-    /// `dynamic_set_keys` (sorted; callers needing biber's hash order use .bcf order, DC-015).
+    /// `dynamic_set_keys`: in order of definition (`dkeysorder`).
     fn dynamic_set_keys(&self) -> Vec<String>;
     /// `get_dynamic_set`.
     fn get_dynamic_set(&self, key: &str) -> Vec<String>;
@@ -315,10 +329,17 @@ impl SecExt for Section {
     }
 
     fn dynamic_set_keys(&self) -> Vec<String> {
-        match self.slots.get("dkeys") {
+        let mut keys: Vec<String> = match self.slots.get("dkeys") {
             Some(J::Object(m)) => m.keys().cloned().collect(),
             _ => Vec::new(),
-        }
+        };
+        let order = |k: &String| {
+            self.slot_get("dkeysorder", k)
+                .and_then(J::as_str)
+                .map_or(f64::INFINITY, perl_compat::truth::numify)
+        };
+        keys.sort_by(|a, b| order(a).total_cmp(&order(b)));
+        keys
     }
 
     fn get_dynamic_set(&self, key: &str) -> Vec<String> {
@@ -332,6 +353,11 @@ impl SecExt for Section {
     }
 
     fn set_dynamic_set(&mut self, key: &str, members: Vec<String>) {
+        // The order of definition (`dkeysorder`, for `dynamic_set_keys`)
+        let n = self.slot_obj("dkeys").len();
+        self.slot_obj("dkeysorder")
+            .entry(key)
+            .or_insert_with(|| J::from(n.to_string()));
         self.slot_obj("dkeys").insert(
             key.into(),
             J::Array(members.into_iter().map(J::from).collect()),

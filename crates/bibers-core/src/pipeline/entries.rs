@@ -227,11 +227,9 @@ pub(crate) fn value_true(v: Option<&Value>) -> bool {
 }
 
 /// A field value in Perl string context. A reference stringifies to its
-/// class and memory address in biber (`Biber::Entry::Names=HASH(0x…)`), so
-/// e.g. a name list used as `labeltitle` makes extratitleyear and work
-/// uniqueness compare name-list *identity*. bibers uses a fixed fake address
-/// per name list (same identity semantics, deterministic); other references
-/// stringify as `ARRAY` (cf. DC-039).
+/// class and memory address in biber (`Biber::Entry::Names=HASH(0x…)`);
+/// bibers uses a fixed fake address per name list (same identity semantics,
+/// deterministic), and other references stringify as `ARRAY` (cf. DC-039).
 pub(crate) fn perl_str(v: Option<&Value>) -> String {
     match v {
         None => String::new(),
@@ -1233,9 +1231,9 @@ pub(crate) fn process_namedis(
             }
             namestring.push_str(&base);
             namestrings.push(base);
-            if let Some(bp) = baseparts {
-                schema.push(DisPart::Base(bp));
-            }
+            // The base level is always there, even if empty, to keep the
+            // schema aligned with the namestrings
+            schema.push(DisPart::Base(baseparts.unwrap_or_default()));
             for np in tmpl.iter().filter(|np| !truthy(np.base.as_deref())) {
                 if np.disambiguation.as_deref() == Some("none") {
                     continue;
@@ -1482,17 +1480,16 @@ pub fn process_entries_post(
         };
         let (log, run) = (&mut *ctx.log, &mut ctx.run.labelalpha);
         for (key, ph) in window.iter().zip(hashes) {
-            let Some(mut ph) = ph else { continue };
+            let Some(ph) = ph else { continue };
             let key = key.as_str();
             process_fullhash(log, st, list, key, ph.fullhash)?;
             labelalpha::process_labelalpha_in(h.cfg, h.dm, run, st, list, key)?;
             labelalpha::process_extraalpha_in(h.cfg, st, list, key)?;
             process_extradate(&h, st, list, key, &ph.namehash_u);
             process_extraname(&h, st, list, key, &ph.namehash_u);
-            process_extratitle(&h, st, list, key, &ph.namehash_u);
-            process_extratitleyear(&h, st, list, key);
-            let (stf, uwf) = (ph.singletitle_fh.take(), ph.uniquework_fh.take());
-            process_workuniqueness(&h, log, st, list, key, stf, uwf)?;
+            process_extratitle(&h, st, list, key, &ph.namehash_u, &ph.work.labeltitle);
+            process_extratitleyear(&h, st, list, key, &ph.work.labeltitle);
+            process_workuniqueness(&h, log, st, list, key, ph.work)?;
             process_namehash(log, st, list, key, ph.namehash)?;
             process_pername_hashes(log, st, list, ph.pername)?;
             process_uniqueprimaryauthor(&h, log, st, list, key, ph.upa_namedis)?;
@@ -1536,13 +1533,23 @@ type NamehashU = Vec<(NameListId, String, Vec<NameId>)>;
 /// they are computed for all entries in parallel before the serial loop,
 /// which applies them in citekey order. Each part that can log carries its
 /// messages ([`Logged`]).
+/// The parts of the work identifiers that are computed ahead of time.
+struct WorkIds {
+    /// The labelname's full hash for singletitle / uniquework, when the
+    /// option is on.
+    singletitle_fh: Option<Logged<String>>,
+    uniquework_fh: Option<Logged<String>>,
+    /// `_labeltitle_string`: the labeltitle, or the full hash of a name list
+    /// used as labeltitle.
+    labeltitle: String,
+}
+
 struct PostHashes {
     /// `process_fullhash`'s entry fields.
     fullhash: Logged<Vec<(String, J)>>,
-    /// The labelname's full hash for singletitle / uniquework
-    /// (`process_workuniqueness`), when the option is on.
-    singletitle_fh: Option<Logged<String>>,
-    uniquework_fh: Option<Logged<String>>,
+    /// The work identifiers of `process_workuniqueness` and the extratitle
+    /// fields.
+    work: WorkIds,
     /// `process_namehash`'s entry fields, and the name lists whose data it
     /// read.
     namehash: Logged<NameHashes>,
@@ -1584,7 +1591,7 @@ impl PostHashes {
         // process_workuniqueness (Biber.pm:2180)
         let lni = info_slot(be, "labelnameinfo").filter(|s| truthy(Some(s)));
         let lni_fh = |opt: &str| {
-            (lni.is_some() && opt_true(h.opt_undef(opt, Some(et), Some(key)))).then(|| {
+            (lni.is_some() && opt_true(h.opt(opt, Some(et), Some(key)))).then(|| {
                 Logged::run(parent, |log| match names_field(be, lni) {
                     Some(nlid) => getfullhash(h, log, sec, dl, key, nlid),
                     None => Ok(String::new()),
@@ -1593,6 +1600,15 @@ impl PostHashes {
         };
         let singletitle_fh = lni_fh("singletitle");
         let uniquework_fh = lni_fh("uniquework");
+        // _labeltitle_string (Biber.pm:2185). A name list's full hash was
+        // computed (and its messages logged) by process_fullhash already.
+        let lt = info_slot(be, "labeltitleinfo").and_then(|f| be.get_field(f));
+        let labeltitle = match lt {
+            Some(Value::Names(nlid)) => {
+                getfullhash(h, &mut parent.fork(), sec, dl, key, *nlid).unwrap_or_default()
+            }
+            v => perl_str(v),
+        };
         // process_namehash (Biber.pm:2829)
         let namehash = Logged::run(parent, |log| {
             let mut out = Vec::new();
@@ -1651,7 +1667,7 @@ impl PostHashes {
             .collect();
         // process_uniqueprimaryauthor (Biber.pm:2142)
         let upa = lni.is_some()
-            && opt_true(h.opt_undef("uniqueprimaryauthor", Some(et), Some(key)))
+            && opt_true(h.opt("uniqueprimaryauthor", Some(et), Some(key)))
             && names_field(be, lni).is_some_and(|nlid| !sec.names.list(nlid).names.is_empty());
         let upa_namedis = upa.then(|| {
             Logged::run(parent, |log| {
@@ -1660,8 +1676,11 @@ impl PostHashes {
         });
         PostHashes {
             fullhash,
-            singletitle_fh,
-            uniquework_fh,
+            work: WorkIds {
+                singletitle_fh,
+                uniquework_fh,
+                labeltitle,
+            },
             namehash,
             pername,
             namehash_u,
@@ -1808,7 +1827,14 @@ fn process_extraname(h: &H, st: &mut SectionState, list: usize, key: &str, pre: 
 
 /// `process_extratitle` (Biber.pm:2393). biber looks the `labeltitle`
 /// option up without the citekey; per-entry values are ignored (BB-021).
-fn process_extratitle(h: &H, st: &mut SectionState, list: usize, key: &str, pre: &NamehashU) {
+fn process_extratitle(
+    h: &H,
+    st: &mut SectionState,
+    list: usize,
+    key: &str,
+    pre: &NamehashU,
+    title: &str,
+) {
     let sec = &st.section;
     let dl = &mut st.datalists[list];
     let be = sec.bibentry(key).expect("entry");
@@ -1823,17 +1849,16 @@ fn process_extratitle(h: &H, st: &mut SectionState, list: usize, key: &str, pre:
     let namehash = names_field(be, lni)
         .map(|nlid| namehash_u(h, sec, dl, key, nlid, pre))
         .unwrap_or_default();
-    let title = perl_str(info_slot(be, "labeltitleinfo").and_then(|f| be.get_field(f)));
     let nt = format!("{namehash},{title}");
     ls::set_entryfield(dl, key, "nametitle", J::from(nt.clone()));
     let path = ["seen_nametitle", nt.as_str()];
-    if !ls::truthy(&ls::get(dl, &path)) || truthy(Some(&title)) {
+    if !ls::truthy(&ls::get(dl, &path)) || truthy(Some(title)) {
         ls::incr(dl, &path);
     }
 }
 
-/// `process_extratitleyear` (Biber.pm:2443).
-fn process_extratitleyear(h: &H, st: &mut SectionState, list: usize, key: &str) {
+/// `process_extratitleyear` (Biber.pm:2462).
+fn process_extratitleyear(h: &H, st: &mut SectionState, list: usize, key: &str, title: &str) {
     let sec = &st.section;
     let dl = &mut st.datalists[list];
     let be = sec.bibentry(key).expect("entry");
@@ -1844,7 +1869,6 @@ fn process_extratitleyear(h: &H, st: &mut SectionState, list: usize, key: &str) 
     if opt_true(h.opt("skiplab", Some(et), Some(key))) {
         return;
     }
-    let title = perl_str(info_slot(be, "labeltitleinfo").and_then(|f| be.get_field(f)));
     let s = |f: &str| be.get_str(f).filter(|s| truthy(Some(s)));
     let year = s("labelyear")
         .or_else(|| s("year"))
@@ -1853,7 +1877,7 @@ fn process_extratitleyear(h: &H, st: &mut SectionState, list: usize, key: &str) 
     let ty = format!("{title},{year}");
     ls::set_entryfield(dl, key, "titleyear", J::from(ty.clone()));
     let path = ["seen_titleyear", ty.as_str()];
-    if !ls::truthy(&ls::get(dl, &path)) || truthy(Some(&title)) {
+    if !ls::truthy(&ls::get(dl, &path)) || truthy(Some(title)) {
         ls::incr(dl, &path);
     }
 }
@@ -1865,9 +1889,9 @@ fn process_workuniqueness(
     st: &mut SectionState,
     list: usize,
     key: &str,
-    singletitle_fh: Option<Logged<String>>,
-    uniquework_fh: Option<Logged<String>>,
+    work: WorkIds,
 ) -> Result<(), Fatal> {
+    let title = work.labeltitle.as_str();
     let sec = &st.section;
     let dl = &mut st.datalists[list];
     let be = sec.bibentry(key).expect("entry");
@@ -1903,40 +1927,29 @@ fn process_workuniqueness(
         return Ok(());
     }
 
-    if lni.is_some() && opt_true(h.opt_undef("singletitle", Some(et), Some(key))) {
+    if lni.is_some() && opt_true(h.opt("singletitle", Some(et), Some(key))) {
         // (`getfullhash` of the labelname, or "")
-        let id = singletitle_fh.expect("computed").take(log)?;
+        let id = work.singletitle_fh.expect("computed").take(log)?;
         if !(ignored("singletitle", lni) && lti.is_some() && ignored("singletitle", lti)) {
             ls::incr(dl, &["seenname", &id]);
         }
         ls::set_entryfield(dl, key, "seenname", J::from(id));
     }
-    let title = lti.and_then(|f| be.get_field(f)).map(|v| perl_str(Some(v)));
-    if lti.is_some() && opt_true(h.opt_undef("uniquetitle", Some(et), Some(key))) {
-        let id = title.clone().unwrap_or_default();
+    if lti.is_some() && opt_true(h.opt("uniquetitle", Some(et), Some(key))) {
         if !ignored("uniquetitle", lti) {
-            ls::incr(dl, &["seentitle", &id]);
+            ls::incr(dl, &["seentitle", title]);
         }
-        ls::set_entryfield(dl, key, "seentitle", title.clone().map_or(J::Null, J::from));
+        ls::set_entryfield(dl, key, "seentitle", J::from(title));
     }
-    if lti.is_some()
-        && lni.is_none()
-        && opt_true(h.opt_undef("uniquebaretitle", Some(et), Some(key)))
-    {
-        let id = title.clone().unwrap_or_default();
+    if lti.is_some() && lni.is_none() && opt_true(h.opt("uniquebaretitle", Some(et), Some(key))) {
         if !ignored("uniquebaretitle", lti) {
-            ls::incr(dl, &["seenbaretitle", &id]);
+            ls::incr(dl, &["seenbaretitle", title]);
         }
-        ls::set_entryfield(
-            dl,
-            key,
-            "seenbaretitle",
-            title.clone().map_or(J::Null, J::from),
-        );
+        ls::set_entryfield(dl, key, "seenbaretitle", J::from(title));
     }
-    if lni.is_some() && lti.is_some() && opt_true(h.opt_undef("uniquework", Some(et), Some(key))) {
-        let fh = uniquework_fh.expect("computed").take(log)?;
-        let id = format!("{fh}{}", title.clone().unwrap_or_default());
+    if lni.is_some() && lti.is_some() && opt_true(h.opt("uniquework", Some(et), Some(key))) {
+        let fh = work.uniquework_fh.expect("computed").take(log)?;
+        let id = format!("{fh}{title}");
         if !(ignored("uniquework", lni) && ignored("uniquework", lti)) {
             ls::incr(dl, &["seenwork", &id]);
         }
@@ -2000,7 +2013,7 @@ fn process_uniqueprimaryauthor(
     let Some(lni) = info_slot(be, "labelnameinfo").filter(|s| truthy(Some(s))) else {
         return Ok(());
     };
-    if !opt_true(h.opt_undef("uniqueprimaryauthor", Some(be.entrytype()), Some(key))) {
+    if !opt_true(h.opt("uniqueprimaryauthor", Some(be.entrytype()), Some(key))) {
         return Ok(());
     }
     let Some(nlid) = names_field(be, Some(lni)) else {
@@ -2069,7 +2082,7 @@ pub fn process_entries_final(
             ("uniquetitle", "seentitle", "uniquetitle"),
             ("uniquebaretitle", "seenbaretitle", "uniquebaretitle"),
         ] {
-            if !opt_true(h.opt_undef(opt, Some(et), Some(key))) {
+            if !opt_true(h.opt(opt, Some(et), Some(key))) {
                 continue;
             }
             let Some(id) = ls::entryfield(dl, key, seen) else {
@@ -2089,7 +2102,7 @@ pub fn process_entries_final(
                 "uniqueprimaryauthor",
             ),
         ] {
-            if !opt_true(h.opt_undef(opt, Some(et), Some(key))) {
+            if !opt_true(h.opt(opt, Some(et), Some(key))) {
                 continue;
             }
             let id = ls::entryfield(dl, key, seen);

@@ -130,7 +130,7 @@ CASES: list[Case] = [
                    "@book{b, author={final and Smith, John}, title={T2}, year={2001}}\n"},
          tex=doc("style=authoryear,uniquelist=true,uniquename=true,maxcitenames=1",
                  r"\cite{a,b}", resources=("t.bib",)),
-         stem="t", tags=["perl-die", "o3-differs"], allow=["DC-001"]),
+         stem="t", tags=["o3-differs"]),
     Case("bb-002-multiple-string-macros", "BB-002",
          "several macros in one @string{} -> fatal syntax error in pass 2",
          "scratch/input/runs/multistring (docs/research/01 B1)",
@@ -148,7 +148,7 @@ CASES: list[Case] = [
          {"t.bib": "@book{p1, author={Bee, A}, title={T}, presort={a(b}}\n"
                    "@book{p2, author={Cee, A}, title={U}}\n"},
          tex=doc("sorting=nyt", r"\nocite{*}", resources=("t.bib",)), stem="t",
-         tags=["perl-die", "o3-differs"], allow=["DC-004"]),
+         tags=["o3-differs"]),
     Case("bb-005-conf-noinit-crash", "BB-005",
          "biber.conf <noinit> in the documented form crashes ('Not a HASH reference')",
          "scratch/config/c_noinit.conf (docs/research/02 B1)",
@@ -186,7 +186,7 @@ CASES: list[Case] = [
          "docs/research/04 B8",
          {"test.bib": "@book{a, author={Zed, A}, title={T}}\n@book{b, author={Abe, B}, title={U}}\n"},
          tex=doc("sorting=nyt"), args=["--noconf", "--collate-options=ignoreChar=-", "doc.bcf"],
-         tags=["perl-die", "o3-differs"], allow=["DC-008"]),
+         tags=["o3-differs"], allow=["DC-008"]),
     Case("bb-011-cjk-sortlocale", "BB-011",
          "the PAR binary dies for sortlocale ja (Unicode::Collate::CJK packed under a bogus path); "
          "O3 (source build) works",
@@ -525,11 +525,11 @@ CASES: list[Case] = [
                  "  \\sort{\\citeorder}\n}\n", resources=("t.bib",)), stem="t"),
     # -------------------------------------------------------- nondeterminism
     Case("bb-060-per-name-options-order", "BB-060",
-         "per-name/per-namelist options are emitted in hash order (normalised by the harness)",
+         "per-name/per-namelist options are emitted in hash order (biber 2.23 sorts them by name)",
          "scratch/output/bugs/t1.bib, t2.bib (docs/research/05 B2)",
          {"test.bib": "@article{pno, author={given=John, family=Smith, prefix=van, useprefix=true, giveninits=true, terseinits=false, sortingnamekeytemplatename=global, familyinits=false}, title={Opts}, journaltitle={J}, date={2002}}\n"
                       "@book{nlo, author={useprefix=true and giveninits=true and terseinits=true and van Doe, John}, title={NL}, date={2002}}\n"},
-         tex=doc(), allow=["DC-013"]),
+         tex=doc()),
     Case("bb-061-mincrossrefs-promotion-order", "BB-061",
          "mincrossrefs-promoted parents are added in hash order (visible with sorting=none)",
          "scratch/semantics/nd1 (docs/research/03 B7)",
@@ -538,7 +538,7 @@ CASES: list[Case] = [
              f"@book{{c{i}a, crossref={{P{i}}}, title={{A{i}}}, author={{X, Y}}}}\n"
              f"@book{{c{i}b, crossref={{P{i}}}, title={{B{i}}}, author={{X, Y}}}}\n" for i in range(1, 7))},
          tex=doc("sorting=none", "\\cite{" + ",".join(f"c{i}{x}" for i in range(1, 7) for x in "ab") + "}",
-                 resources=("t.bib",)), stem="t", allow=["DC-014"], compare="unordered-lines"),
+                 resources=("t.bib",)), stem="t"),
     Case("bb-062-dynamic-sets-nocite-order", "BB-062",
          "dynamic set keys are added in hash order under \\nocite{*} (sorting=none)",
          "scratch/semantics/nd2 (docs/research/03 B7b)",
@@ -547,7 +547,7 @@ CASES: list[Case] = [
              f"@book{{m{i}b, author={{C{i}, D}}, title={{U{i}}}, year={{2000}}}}\n" for i in range(1, 7))},
          tex=doc("sorting=none", preamble="".join(
              f"\\defbibentryset{{S{i}}}{{m{i}a,m{i}b}}" for i in range(1, 7)) + "\n",
-             resources=("t.bib",)), stem="t", allow=["DC-015"], compare="unordered-lines"),
+             resources=("t.bib",)), stem="t"),
     Case("bb-065-warning-order", "BB-065",
          "warning order varies between runs with -V (the harness compares messages as a sorted multiset)",
          "scratch/config/t3 + dm.bib (docs/research/02 §6)",

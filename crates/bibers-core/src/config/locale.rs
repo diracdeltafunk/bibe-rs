@@ -2,7 +2,7 @@
 
 /// `%LOCALE_MAP`, sorted by key for binary search.
 pub const LOCALE_MAP: &[(&str, &str)] = &[
-    ("UKenglish", "en-UK"),
+    ("UKenglish", "en-GB"),
     ("USenglish", "en-US"),
     ("acadian", "fr-CA"),
     ("afrikaans", "af-ZA"),
@@ -43,6 +43,7 @@ pub const LOCALE_MAP: &[(&str, &str)] = &[
     ("francais", "fr-FR"),
     ("french", "fr-FR"),
     ("frenchle", "fr-FR"),
+    ("frisian", "fy-NL"),
     ("friulan", "fur-IT"),
     ("galician", "gl-ES"),
     ("german", "de-DE"),
@@ -115,6 +116,7 @@ pub const LOCALE_MAP: &[(&str, &str)] = &[
     ("usorbian", "hsb-DE"),
     ("vietnamese", "vi-VN"),
     ("welsh", "cy-GB"),
+    ("westernfrisian", "fy-NL"),
 ];
 
 /// `locale2bcp47`: map a babel/polyglossia language name to BCP47; other
@@ -197,6 +199,8 @@ pub const LOCALE_MAP_R: &[(&str, &str)] = &[
     ("fr-FR", "french"),
     ("fur", "friulan"),
     ("fur-IT", "friulan"),
+    ("fy", "westernfrisian"),
+    ("fy-NL", "westernfrisian"),
     ("ga", "irish"),
     ("ga-IE", "irish"),
     ("gd", "scottish"),
@@ -273,8 +277,8 @@ pub const LOCALE_MAP_R: &[(&str, &str)] = &[
     ("sq", "albanian"),
     ("sq-AL", "albanian"),
     ("sr", "serbian"),
-    ("sr-Cyrl", "serbian"),
-    ("sr-Latn", "latin"),
+    ("sr-Cyrl", "serbianc"),
+    ("sr-Latn", "serbian"),
     ("sv", "swedish"),
     ("sv-SE", "swedish"),
     ("syc", "syriac"),
