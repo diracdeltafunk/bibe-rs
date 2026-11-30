@@ -155,6 +155,7 @@ pub fn default_options() -> Vec<(&'static str, BiberValue)> {
         ("graph", s("0")),
         ("debug", s("0")),
         ("dieondatamodel", s("0")),
+        ("dieonwarning", s("0")),
         ("decodecharsset", s("base")),
         (
             "dot_include",
@@ -404,6 +405,10 @@ impl BiberOptions {
     /// `dieondatamodel`.
     pub fn dieondatamodel(&self) -> bool {
         self.is_true("dieondatamodel")
+    }
+    /// `dieonwarning`.
+    pub fn dieonwarning(&self) -> bool {
+        self.is_true("dieonwarning")
     }
     /// `annotation_marker`.
     pub fn annotation_marker(&self) -> &str {

@@ -450,8 +450,8 @@ impl Document {
 pub enum Parsed {
     /// Parsed; carry on.
     Document(Document),
-    /// "No data sources defined!": biber exits 0 here without printing
-    /// anything (BB-070).
+    /// "No data sources defined!" (queued): biber runs `display_end` and
+    /// exits 0 here.
     NoDataSources,
 }
 
@@ -625,9 +625,7 @@ pub fn parse_ctrlfile(
     let path = match locate_data_file(env, &lookup, ctrl_file) {
         Some(p) => p,
         None => {
-            biber_error!(log, "Cannot find '{ctrl_file}'!")?;
-            // BB-071: with --nodieonerror biber reaches its friendlier
-            // message and then crashes; we stop after it.
+            // Biber.pm:359-364: fatal even with --nodieonerror.
             log.biber_error_nodie(
                 crate::loc!(),
                 &format!(
@@ -1059,6 +1057,10 @@ pub fn apply_bcf(
         bcf.remove("datamodel")
             .unwrap_or(XVal::Hash(XHash::default())),
     );
+    // Biber.pm:884-887: a config file data model adds to the .bcf's.
+    for cdm in cfg.configfile_datamodels.clone() {
+        cfg.blx.add_datamodel(cdm);
+    }
 
     // Data sources
     let input_encoding = cfg.biber.get_str("input_encoding").map(str::to_string);
@@ -1303,7 +1305,9 @@ pub fn apply_bcf(
         ));
     }
 
-    cfg.normalise_utf8();
+    for e in cfg.normalise_utf8() {
+        biber_error!(log, "{e}")?;
+    }
 
     // bibtex output outside tool mode: a pseudo-section with everything.
     if cfg.biber.output_format() == "bibtex" {

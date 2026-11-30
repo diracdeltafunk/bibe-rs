@@ -167,7 +167,7 @@ pub fn sort_list(ctx: &mut Ctx, st: &mut SectionState, list: usize) -> Result<()
         .map(str::to_string)
         .or(llocale);
 
-    if ctx.cfg.biber.is_true("fastsort") {
+    if ctx.cfg.biber.is_true("fastsort") && !std::mem::replace(&mut ctx.run.fastsort_warned, true) {
         ctx.log
             .biber_warn("fastsort option no longer required/supported, defaulting to UCA");
     }

@@ -304,12 +304,12 @@ def main():
     # Documented deliberate differences (expected-bibers/, `cargo xtask bless`).
     case("dc-007-fieldcase-upper", ["--tool", "--output-fieldcase=Upper", "tooldata.bib"],
          ["tooldata_bibertool.bib"], {"tooldata.bib": TOOLDATA},
-         "--output-fieldcase=Upper: biber crashes (BB-008), bibers accepts it (DC-007)",
-         log="tooldata.bib.blg", allow=("DC-007",))
+         "--output-fieldcase=Upper: biber 2.22 crashed (BB-008); accepted case-insensitively since 2.23",
+         log="tooldata.bib.blg")
     case("dc-011-no-extension", ["--tool", "refs"], ["refs_bibertool.bib", "refs"],
          {"refs": TOOLDATA},
-         "tool mode on a data file without extension: biber overwrites it (BB-013), bibers writes refs_bibertool.bib (DC-011)",
-         log="refs.blg", allow=("DC-011",))
+         "tool mode on a data file without extension: biber 2.22 overwrote it (BB-013); refs_bibertool.bib since 2.23",
+         log="refs.blg")
     case("dc-055-tool-config", ["--tool-config"], ["@stdout"], {},
          "--tool-config: biber prints the path of biber-tool.conf, bibers its built-in copy (DC-055)",
          allow=("DC-055",))

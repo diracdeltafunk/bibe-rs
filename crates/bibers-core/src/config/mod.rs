@@ -71,6 +71,9 @@ pub struct Config {
     /// biber never reads itself, so only they can name it; see
     /// `pipeline::RunState::skip_rawdata`).
     pub names_rawdata: bool,
+    /// `$CONFIG->{configfile_datamodels}`: the config files' data models,
+    /// which `parse_ctrlfile` adds to the `.bcf`'s (Config.pm:658-662).
+    pub configfile_datamodels: Vec<crate::xmlin::XVal>,
 }
 
 /// A command-line option value after `GetOptions` and bin/biber's
@@ -172,16 +175,24 @@ impl Config {
         errs
     }
 
-    /// `normalise_utf8` (Utils.pm:1066).
-    pub fn normalise_utf8(&mut self) {
+    /// `normalise_utf8` (Utils.pm:1074-1085): `utf8` spellings become
+    /// `UTF-8`; returns the errors for encodings perl's Encode doesn't know.
+    pub fn normalise_utf8(&mut self) -> Vec<String> {
+        let mut errors = Vec::new();
         for opt in ["input_encoding", "output_encoding"] {
             if let Some(v) = self.biber.get_str(opt) {
                 let l = v.to_ascii_lowercase();
                 if l == "utf8" || l == "utf-8" {
                     self.biber.set(opt, "UTF-8");
+                } else if matches!(
+                    perl_compat::encoding::lookup(v),
+                    perl_compat::encoding::Lookup::Unknown
+                ) {
+                    errors.push(format!("Unknown encoding '{v}' for option '{opt}'"));
                 }
             }
         }
+        errors
     }
 
     /// `_resolve_datafieldsets` (Biber.pm:1253): needs the data model.
@@ -363,9 +374,12 @@ pub fn initopts(
             Some(CliValue::Str(s)) => Some(s.clone()),
             _ => None,
         };
-        // BB-066: a --configfile that is not an existing file is silently
-        // replaced by the default search.
-        if !given.as_deref().is_some_and(|g| env.is_file(g)) {
+        // Config.pm:124-134: a --configfile must exist (BB-066).
+        if let Some(g) = &given {
+            if !env.is_file(g) {
+                return Err(conf_file::ConfError::missing(g));
+            }
+        } else {
             let found = conf_file::config_file(env);
             opts.insert(
                 "configfile".into(),

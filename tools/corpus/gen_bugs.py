@@ -155,8 +155,8 @@ CASES: list[Case] = [
          {"test.bib": "@book{knuth, author={Donald E. Knuth}, title={The TeXbook}, year={1984}}\n",
           "c_noinit.conf": '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n'
                            '<noinit><option value="ZZNOINIT"/></noinit>\n</config>\n'},
-         tex=doc(), args=["--configfile=c_noinit.conf", "doc.bcf"], allow=["DC-005"],
-         tags=["feature:configfile", "perl-die", "o3-differs"]),
+         tex=doc(), args=["--configfile=c_noinit.conf", "doc.bcf"],
+         tags=["feature:configfile"]),
     Case("bb-005-conf-nolabel-crash", "BB-005",
          "biber.conf <nolabel> in the documented form crashes ('Not a HASH reference')",
          "scratch/config/c_nolabel.conf (docs/research/02 B1)",
@@ -164,7 +164,7 @@ CASES: list[Case] = [
           "c_nolabel.conf": '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n'
                             '<nolabel><option value="ZZNOLABEL"/></nolabel>\n</config>\n'},
          tex=doc("style=alphabetic"), args=["--configfile=c_nolabel.conf", "doc.bcf"],
-         allow=["DC-005"], tags=["feature:configfile", "perl-die", "o3-differs"]),
+         tags=["feature:configfile"]),
     Case("bb-006-conf-sortinclusion-crash", "BB-006",
          "a single <sortinclusion> in biber.conf crashes ('Not an ARRAY reference')",
          "scratch/config/c_sortincl.conf (docs/research/02 B2)",
@@ -172,8 +172,8 @@ CASES: list[Case] = [
           "c_sortincl.conf": '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n'
                              '<sortinclusion type="book"><inclusion>title</inclusion></sortinclusion>\n'
                              '</config>\n'},
-         tex=doc(), args=["--configfile=c_sortincl.conf", "doc.bcf"], allow=["DC-005"],
-         tags=["feature:configfile", "perl-die", "o3-differs"]),
+         tex=doc(), args=["--configfile=c_sortincl.conf", "doc.bcf"],
+         tags=["feature:configfile"]),
     Case("bb-007-section-without-datasource", "BB-007",
          "citations in a section without data sources while another section has some -> crash",
          "scratch/config/t4 (docs/research/02 B11)",
@@ -553,7 +553,7 @@ CASES: list[Case] = [
          "warning order varies between runs with -V (the harness compares messages as a sorted multiset)",
          "scratch/config/t3 + dm.bib (docs/research/02 §6)",
          {"dm.bib": DM_BIB}, tex=doc("style=alphabetic", resources=("dm.bib",)),
-         args=["--noconf", "--validate-datamodel", "doc.bcf"], allow=["DC-016"]),
+         args=["--noconf", "--validate-datamodel", "doc.bcf"]),
     # ------------------------------------------------------ CLI, config, logs
     Case("bb-066-missing-configfile-ignored", "BB-066",
          "--configfile pointing to a non-existent file is silently ignored",
@@ -642,8 +642,8 @@ NO_CASE = {
     "BB-112": "the fatal error names a random cycle and the number of preceding warnings varies; "
               "neither `unordered-lines` nor message sorting makes it stable (repro: biber --noconf "
               "xdata.bcf in a copy of t/tdata, or tdata's xdata.bcf); tdata/xdata-noloop covers the rest",
-    "BB-113": "$MAPUNIQ is time-based, so the .bbl differs on every run (repro: biblatex example "
-              "95-customlists.tex); nothing to compare against",
+    "BB-113": "fixed in biber 2.23 ($MAPUNIQ comes from a counter); covered by "
+              "biblatex-examples/95-customlists and bb-034-mapuniq-outside-foreach",
 }
 
 
