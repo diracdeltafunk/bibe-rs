@@ -192,7 +192,7 @@ def secs(t):
 def markdown(rows):
     """The results as a Markdown table, with the machine and date below it."""
     out = [
-        "| Workload | Entries | biber 2.22 | bibers | Speedup | bibers peak RSS |",
+        "| Workload | Entries | biber | bibers | Speedup | bibers peak RSS |",
         "|---|--:|--:|--:|--:|--:|",
     ]
     for name, n, biber, best, rss, status in rows:
