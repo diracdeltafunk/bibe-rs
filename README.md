@@ -4,7 +4,7 @@ A fast, behaviour-compatible Rust port of [biber](https://github.com/plk/biber),
 
 🤖 This project is entirely vibecoded -- 100% of the code was written by Claude Opus 5.5.
 
-**Status: 0.1.0, a preview release.** `bibers` produces output byte-identical to biber 2.22, apart from the documented deliberate differences in [docs/compat.md](docs/compat.md). That holds on all 776 test-corpus cases (`.bbl`, tool mode and bibtex output, biblatexml, validation, remote sources, every Perl encoding), on all 964 TeX Live `.bib` files across 8 styles, on 163 real biblatex documents, and across about 100,000 random differential tests. It is about 100× faster than biber on large bibliographies (see below). It implements biber 2.22, so it works with biblatex 3.22 (control file format 3.11).
+**Status: 2.23.0, a preview release.** `bibers` produces output byte-identical to biber 2.23, apart from the documented deliberate differences in [docs/compat.md](docs/compat.md). That holds on all 790 test-corpus cases (`.bbl`, tool mode and bibtex output, biblatexml, validation, remote sources, every Perl encoding), on all 984 TeX Live `.bib` files, on 219 real biblatex documents from TeX Live, and across 16,000 random differential tests against biber 2.23 (earlier releases: about 100,000 against biber 2.22). It is about 100× faster than biber on large bibliographies (see below). It implements biber 2.23, so it works with biblatex 3.22 (control file format 3.11).
 
 As a preview, it hasn't yet met the variety of real documents biber has. If bibers and biber disagree on one of yours, please [open an issue](https://github.com/diracdeltafunk/bibe-rs/issues/new/choose) with the `.bcf` and `.bib`. That is the most useful thing you can do.
 

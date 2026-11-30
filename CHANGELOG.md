@@ -21,6 +21,7 @@ bibers now follows **biber 2.23** (released 2026-11-29) and is a drop-in replace
 - **Processing:** many fixes to crossref and XDATA inheritance, per-name options, uniqueness, labels, sets and list filters; entries and options come out in the same deterministic order as biber 2.23.
 - **Tool and bibtex output:** `@preamble`s and the comments of all data files are written; year divisions, unspecified (`XX`) dates, times, literal annotations and zeros survive a round trip.
 - **Input and output encodings:** files are decoded whole, so UTF-16 input no longer fails on surrogate pairs at buffer boundaries; non-UTF-8 output is encoded piece by piece, as biber 2.23 does.
+- **Crashes in biber 2.23 stay fixed in bibers:** for example a reference (`related`, `crossref`, `xref`, `xdata`) to an entry that biber 2.23 skips because of a bad name crashes biber; bibers treats the entry as missing (DC-073, found by differential fuzzing).
 - **LaTeX decoding and validation:** biber 2.23's decoding fixes (`\char`, TeX specials, accents); ISBN check digits and ISMNs are validated.
 
 ### Removed
