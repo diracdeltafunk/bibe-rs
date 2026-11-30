@@ -590,17 +590,14 @@ pub fn parse_date_range(
         return None;
     }
     let (mut sd, mut sep, mut ed, mut unspec) = (sd, sep, ed, None);
-    if sd.as_deref().is_some_and(|s| s.contains('X')) {
-        match parse_date_unspecified(sd.as_deref().unwrap_or("")) {
-            Some((a, _, c, u)) => {
-                sd = Some(a);
-                sep = true;
-                ed = Some(c);
-                unspec = Some(u);
-            }
-            // Unsupported patterns are left to fail as invalid dates
-            None => {}
-        }
+    // (unsupported X patterns are left to fail as invalid dates)
+    if sd.as_deref().is_some_and(|s| s.contains('X'))
+        && let Some((a, _, c, u)) = parse_date_unspecified(sd.as_deref().unwrap_or(""))
+    {
+        sd = Some(a);
+        sep = true;
+        ed = Some(c);
+        unspec = Some(u);
     }
     let start_unknown = sep && !truthy(&sd);
     let end_unknown = sep && !truthy(&ed);
