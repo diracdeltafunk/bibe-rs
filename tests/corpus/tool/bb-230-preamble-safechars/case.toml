@@ -1,0 +1,6 @@
+description = "BB-230: --output-safechars recodes the entry but not the @preamble"
+source = "tools/corpus/gen_tool.py"
+args = ["--noconf", "--tool", "--output-safechars", "pre.bib"]
+outputs = ["pre_bibertool.bib"]
+log = "pre.bib.blg"
+tags = ["suite:tool", "feature:tool", "bug:BB-230"]

@@ -152,6 +152,11 @@ TOOLDATA = r"""@string{pub = "Publisher Name"}
 }
 """
 
+# BB-230: a non-ASCII @preamble next to an entry with the same text.
+PREAMBLE_BIB = r"""@preamble{"\newcommand{\caf}{café}"}
+@book{a, title={Café}, url={http://x.org/café}}
+"""
+
 TOOLDATA2 = r"""@comment{Second file comment}
 @string{loc = {Paris}}
 @misc{second1,
@@ -301,6 +306,14 @@ def main():
               files=two, data=("second.bib", "tooldata.bib"))
     tool_case("multi-tool-data", ["--output-resolve"], "tool.bib and a synthetic file together",
               files={"tool.bib": TB, "tooldata.bib": TOOLDATA}, data=("tool.bib", "tooldata.bib"))
+    # biber bugs (docs/biber-bugs.md) seen in tool output.
+    pre = {"pre.bib": PREAMBLE_BIB}
+    tool_case("bb-230-preamble-safechars", ["--output-safechars"],
+              "BB-230: --output-safechars recodes the entry but not the @preamble",
+              files=pre, data=("pre.bib",), tags=("bug:BB-230",))
+    tool_case("bb-230-preamble-cp1251", ["--output-encoding=cp1251"],
+              "BB-230: an @preamble the output encoding can't represent is written with \\x{XXXX}",
+              files=pre, data=("pre.bib",), tags=("bug:BB-230",))
     # Documented deliberate differences (expected-bibers/, `cargo xtask bless`).
     case("dc-007-fieldcase-upper", ["--tool", "--output-fieldcase=Upper", "tooldata.bib"],
          ["tooldata_bibertool.bib"], {"tooldata.bib": TOOLDATA},

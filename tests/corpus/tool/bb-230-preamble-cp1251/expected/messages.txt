@@ -1,0 +1,1 @@
+WARN - The entry 'a' has characters which cannot be encoded in 'cp1251'. Recoding problematic characters into macros.
