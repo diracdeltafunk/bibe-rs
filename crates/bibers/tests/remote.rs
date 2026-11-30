@@ -354,7 +354,8 @@ fn output_encoding_errors() {
     for f in ["encoding6.bcf", "encoding6.bib"] {
         std::fs::copy(c.join(f), dir.path().join(f)).unwrap();
     }
-    // biber dies (a Perl error, 0-byte .bbl); bibers reports an ERROR.
+    // biber dies (a Perl error, BB-212); bibers reports the error biber
+    // gives for it in tool mode (DC-081).
     let r = run_in(
         dir.path(),
         &["--output-encoding=gb18030", "encoding6.bcf"],
@@ -362,8 +363,9 @@ fn output_encoding_errors() {
     );
     assert_eq!(r.code, 2);
     assert!(
-        r.messages()
-            .contains(&"ERROR - Unknown output encoding 'gb18030'".to_string())
+        r.messages().contains(
+            &"ERROR - Unknown encoding 'gb18030' for option 'output_encoding'".to_string()
+        )
     );
     let r = run_in(
         dir.path(),
