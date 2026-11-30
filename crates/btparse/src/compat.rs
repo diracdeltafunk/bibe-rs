@@ -3,71 +3,115 @@
 //! biber parses each `.bib` twice: pass 1 (`parse_decode`) parses the file,
 //! LaTeX-decodes every non-verbatim field value and writes a new BibTeX text,
 //! which pass 2 (`cache_data`) parses again. The artefacts of that round trip
-//! (decoded values with unbalanced braces corrupting the second parse, ...)
+//! (decoded values with unbalanced braces changing the second parse, ...)
 //! are visible in biber's output, so the pipeline reproduces them by running
 //! the same text through [`crate::BtState::parse`] twice. This module builds
-//! the pass-1 text. Two round-trip artefacts that make biber fail are fixed
-//! (docs/compat.md DC-002, DC-003): multi-macro `@string`s keep their commas
-//! here, and the caller leaves values undecoded when decoding would unbalance
-//! their braces.
+//! the pass-1 text. biber 2.23 lays it out so that every entry and field
+//! starts on the same line as in the original file, so that the second parse
+//! reports the original line numbers.
 
 use std::borrow::Cow;
 
 use crate::bib::{Entry, Metatype};
 
-/// Append biber's pass-1 re-serialisation of `entry` to `out`
-/// (`Biber::Input::file::bibtex::parse_decode`). `decode(field, value)` is
-/// applied to each regular-entry field value (biber: `latex_decode` unless the
-/// field is a verbatim field); `undef` values are written as empty.
-pub fn reserialise_entry<'e>(
-    entry: &'e Entry,
-    out: &mut String,
-    mut decode: impl FnMut(&'e str, &'e str) -> Cow<'e, str>,
-) {
-    match entry.metatype {
-        Metatype::Regular => {
-            out.push('@');
-            out.push_str(&entry.entry_type);
-            out.push('{');
-            out.push_str(entry.key.as_deref().unwrap_or(""));
-            out.push_str(",\n");
-            for (name, value) in entry.fieldlist_values() {
-                let v = decode(name, value.unwrap_or(""));
-                out.push_str("  ");
-                out.push_str(name);
-                out.push_str(" = {");
-                out.push_str(&v);
-                out.push_str("},\n");
+/// biber 2.23's pass-1 writer (`Biber::Input::file::bibtex::parse_decode`):
+/// the decoded buffer and the line it is at.
+#[derive(Debug)]
+pub struct Reserialiser {
+    out: String,
+    line: u32,
+}
+
+impl Default for Reserialiser {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Reserialiser {
+    pub fn new() -> Self {
+        Reserialiser {
+            out: String::new(),
+            line: 1,
+        }
+    }
+
+    /// `$at_line`: move to line `l` (with newlines), or, if already there
+    /// or past it, separate from what came before with a space.
+    fn at_line(&mut self, l: u32) {
+        if l > self.line {
+            for _ in self.line..l {
+                self.out.push('\n');
             }
-            out.push_str("\n}\n\n");
+            self.line = l;
+        } else if !self.out.is_empty() && !self.out.ends_with('\n') {
+            self.out.push(' ');
         }
-        Metatype::Preamble => {
-            out.push_str("@PREAMBLE{\"");
-            out.push_str(entry.value.as_deref().unwrap_or(""));
-            out.push_str("\"}\n");
-        }
-        Metatype::Comment => {
-            out.push_str("@COMMENT{");
-            out.push_str(entry.value.as_deref().unwrap_or(""));
-            out.push_str("}\n");
-        }
-        Metatype::MacroDef => {
-            // biber writes no separator between definitions, so a multi-macro
-            // `@string` is a fatal syntax error in its pass 2 (BB-002).
-            // bibers fixes this (docs/compat.md DC-002): definitions are
-            // comma-separated, as in the source.
-            out.push_str("@STRING{");
-            for (i, (name, value)) in entry.fieldlist_values().enumerate() {
-                if i > 0 {
-                    out.push_str(", ");
+    }
+
+    /// `$put`.
+    fn put(&mut self, s: &str) {
+        self.out.push_str(s);
+        self.line += memchr::memchr_iter(b'\n', s.as_bytes()).count() as u32;
+    }
+
+    /// Append `entry`. `value(i)` is the text written for field occurrence
+    /// `i` of a regular entry (biber: the LaTeX-decoded `get`, unless the
+    /// field is verbatim; `undef` is written as empty).
+    pub fn entry<'e>(&mut self, entry: &'e Entry, mut value: impl FnMut(usize) -> Cow<'e, str>) {
+        self.at_line(entry.line);
+        match entry.metatype {
+            Metatype::Regular => {
+                self.put(&format!(
+                    "@{}{{{},",
+                    entry.entry_type,
+                    entry.key.as_deref().unwrap_or("")
+                ));
+                for (i, f) in entry.fields.iter().enumerate() {
+                    let v = value(i);
+                    self.at_line(entry.field_line(&f.name).unwrap_or(f.line));
+                    self.put(&format!("  {} = {{{v}}},", f.name));
                 }
-                out.push_str(name);
-                out.push_str(" = {");
-                out.push_str(value.unwrap_or(""));
-                out.push('}');
+                self.put("}");
             }
-            out.push_str("}\n");
+            Metatype::Preamble => {
+                self.put(&format!(
+                    "@PREAMBLE{{\"{}\"}}",
+                    entry.value.as_deref().unwrap_or("")
+                ));
+            }
+            Metatype::Comment => {
+                self.put(&format!(
+                    "@COMMENT{{{}}}",
+                    entry.value.as_deref().unwrap_or("")
+                ));
+            }
+            Metatype::MacroDef => {
+                self.put("@STRING{");
+                for (i, (name, v)) in entry.fieldlist_values().enumerate() {
+                    let sep = if i > 0 {
+                        let line = entry.field_line(name).unwrap_or(0);
+                        self.at_line(line);
+                        ","
+                    } else {
+                        ""
+                    };
+                    self.put(&format!("{sep}{name} = {{{}}}", v.unwrap_or("")));
+                }
+                self.put("}");
+            }
         }
+    }
+
+    /// The text written so far, taken (for writing it in pieces).
+    pub fn take(&mut self) -> String {
+        std::mem::take(&mut self.out)
+    }
+
+    /// The final text (`$put->("\n")`).
+    pub fn finish(mut self) -> String {
+        self.put("\n");
+        self.out
     }
 }
 
@@ -76,11 +120,14 @@ pub fn reserialise<'e>(
     entries: &'e [Entry],
     mut decode: impl FnMut(&'e str, &'e str) -> Cow<'e, str>,
 ) -> String {
-    let mut out = String::new();
+    let mut r = Reserialiser::new();
     for e in entries {
-        reserialise_entry(e, &mut out, &mut decode);
+        r.entry(e, |i| {
+            let f = &e.fields[i];
+            decode(&f.name, e.get(&f.name).unwrap_or(""))
+        });
     }
-    out
+    r.finish()
 }
 
 /// Does `{value}` lex back as exactly one braced string whose content is
@@ -101,4 +148,25 @@ pub fn braces_round_trip(value: &str) -> bool {
         }
     }
     depth == 0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::BtState;
+
+    #[test]
+    fn keeps_lines() {
+        let src = "\n@misc{k,\n  title = {x},\n\n  note = {y}} @misc{k2, a = {b}}\n@string{m = {x},\n n = {y}}\n";
+        let p = BtState::biber().parse(src);
+        let out = reserialise(&p.entries, |_, v| Cow::Borrowed(v));
+        assert_eq!(
+            out,
+            "\n@misc{k,\n  title = {x},\n\n  note = {y},} @misc{k2,   a = {b},}\n@STRING{m = {x}\n,n = {y}}\n"
+        );
+        let q = BtState::biber().parse(&out);
+        let lines: Vec<u32> = q.entries.iter().map(|e| e.line).collect();
+        assert_eq!(lines, [2, 5, 6]);
+        assert_eq!(q.entries[0].field_line("note"), Some(5));
+    }
 }

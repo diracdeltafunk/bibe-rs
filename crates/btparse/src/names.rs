@@ -23,17 +23,12 @@ pub enum NamePart {
     Jr,
 }
 
-/// Inputs on which btparse misbehaves (spec §6.5).
+/// Inputs whose result is not fully characterised (spec §6.5).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NameAnomaly {
-    /// btparse crashes (SIGSEGV/abort) on this input. The parts returned are a
-    /// best-effort guess; biber would die.
-    Crash,
-    /// A leading comma or two commas with no token between them. btparse does
-    /// not crash but its result is not fully characterised; ours is best effort.
-    IrregularCommas,
-    /// Unbalanced braces (btparse warns `unmatched '{'`/`'}'`). Results are
-    /// best effort when this is combined with commas inside the unclosed group.
+    /// Unbalanced braces (Text::BibTeX warns `unmatched '{'`/`'}'`). Results
+    /// are best effort when this is combined with commas inside the unclosed
+    /// group.
     UnbalancedBraces,
 }
 
@@ -41,7 +36,8 @@ pub enum NameAnomaly {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SplitName<'a> {
     pub parts: NameParts<'a>,
-    /// Warnings in the order btparse prints them (location-less `Bare` lines).
+    /// Warnings in Text::BibTeX's order, without location (callers add the
+    /// field's line and the name's number with [`Diag::locate`]).
     pub diags: Vec<Diag>,
     pub anomaly: Option<NameAnomaly>,
 }
@@ -99,8 +95,6 @@ pub fn split_name(s: &str) -> SplitName<'_> {
     let mut brace_diags: Vec<Diag> = Vec::new();
     let mut depth: usize = 0;
     let mut start: Option<usize> = None;
-    let mut irregular = false;
-    let mut prev_was_comma_or_start = true; // no token since start / last comma
 
     for (i, &b) in bytes.iter().enumerate() {
         match b {
@@ -112,11 +106,7 @@ pub fn split_name(s: &str) -> SplitName<'_> {
             }
             b'}' => {
                 if depth == 0 {
-                    brace_diags.push(Diag::new(
-                        DiagKind::Bare,
-                        0,
-                        "warning: unmatched '}' (ignoring)",
-                    ));
+                    brace_diags.push(Diag::new(DiagKind::Warning, 0, "unmatched '}' (ignoring)"));
                 } else {
                     depth -= 1;
                 }
@@ -127,14 +117,9 @@ pub fn split_name(s: &str) -> SplitName<'_> {
             _ if depth == 0 && (b == b',' || is_name_space(b)) => {
                 if let Some(st) = start.take() {
                     tokens.push(&s[st..i]);
-                    prev_was_comma_or_start = false;
                 }
                 if b == b',' {
-                    if prev_was_comma_or_start {
-                        irregular = true;
-                    }
                     commas.push(tokens.len());
-                    prev_was_comma_or_start = true;
                 }
             }
             _ => {
@@ -148,63 +133,39 @@ pub fn split_name(s: &str) -> SplitName<'_> {
         tokens.push(&s[st..]);
     }
     if depth > 0 {
-        brace_diags.push(Diag::new(
-            DiagKind::Bare,
-            0,
-            "warning: unmatched '{' (ignoring)",
-        ));
+        brace_diags.push(Diag::new(DiagKind::Warning, 0, "unmatched '{' (ignoring)"));
     }
 
-    // btparse scans the braces twice, so each brace warning appears twice.
+    // Text::BibTeX scans the braces twice, so each brace warning appears twice.
     let mut diags = brace_diags.clone();
     diags.extend(brace_diags);
+    let anomaly = (!diags.is_empty()).then_some(NameAnomaly::UnbalancedBraces);
 
     let n = tokens.len();
-    let mut anomaly = if irregular {
-        Some(NameAnomaly::IrregularCommas)
-    } else if !diags.is_empty() {
-        Some(NameAnomaly::UnbalancedBraces)
-    } else {
-        None
-    };
-
     if commas.len() > 2 {
         diags.push(Diag::new(
-            DiagKind::Bare,
+            DiagKind::Warning,
             0,
-            "warning: too many commas in name (removing extras)",
+            "too many commas in name (removing extras)",
         ));
-        commas.truncate(2);
+        // Of the first three commas, those with no token between them are
+        // dropped together (spec §6.2).
+        let (a, b, c) = (commas[0], commas[1], commas[2]);
+        commas = if a == b && b == c {
+            Vec::new()
+        } else if a == b || b == c {
+            vec![a]
+        } else {
+            vec![a, b]
+        };
     } else if commas.last() == Some(&n) {
         diags.push(Diag::new(
-            DiagKind::Bare,
+            DiagKind::Warning,
             0,
-            "warning: comma(s) at end of name (removing)",
+            "comma(s) at end of name (removing)",
         ));
         while commas.last() == Some(&n) {
             commas.pop();
-        }
-        if irregular && n > 0 {
-            // e.g. "Doe,," / "Doe, ," : btparse segfaults
-            anomaly = Some(NameAnomaly::Crash);
-        }
-    }
-
-    if irregular {
-        // Best-effort model of btparse's handling of leading/consecutive commas
-        // (spec §6.5).
-        if commas.len() == 2 {
-            if commas[0] == 0 {
-                commas[0] = commas[1];
-            }
-            if commas[0] == commas[1] {
-                commas[1] = 2;
-            }
-            if commas[1] > n || commas[0] > n {
-                anomaly = Some(NameAnomaly::Crash);
-            }
-        } else if commas.len() == 1 && commas[0] == 0 && n > 0 {
-            anomaly = Some(NameAnomaly::Crash);
         }
     }
 
@@ -244,11 +205,7 @@ pub fn split_name(s: &str) -> SplitName<'_> {
         }
         k => {
             let c1 = commas[0];
-            let (jr_end, first_start) = if k == 2 {
-                (commas[1], commas[1])
-            } else {
-                (c1, c1)
-            };
+            let c2 = if k == 2 { commas[1] } else { c1 };
             let mut ve = 0;
             if c1 > 0 && n > 0 && lc(0) {
                 // The run of lower-case tokens is not bounded by the comma (spec §6.4).
@@ -261,17 +218,12 @@ pub fn split_name(s: &str) -> SplitName<'_> {
             }
             parts.von = range(0, ve);
             parts.last = range(ve, c1);
-            if k == 2 {
-                parts.jr = range(c1, jr_end);
+            parts.jr = range(c1, c2);
+            parts.first = range(c2, n);
+            if parts.last.is_empty() {
+                diags.push(Diag::new(DiagKind::Warning, 0, "name has no last name"));
             }
-            parts.first = range(first_start, n);
         }
-    }
-
-    // with unbalanced braces our comma model is not reliable (spec §6.5)
-    if anomaly == Some(NameAnomaly::Crash) && diags.iter().any(|d| d.message.contains("unmatched"))
-    {
-        anomaly = Some(NameAnomaly::UnbalancedBraces);
     }
 
     SplitName {
@@ -364,6 +316,9 @@ mod tests {
         assert_eq!(show("John Smith"), "F=John V= L=Smith J=");
         assert_eq!(show("a b c D e F"), "F= V=a|b|c L=D|e|F J=");
         assert_eq!(show("a, b"), "F=b V=a|b L= J=");
+        assert_eq!(show("Doe,, John"), "F=John V= L=Doe J=");
+        assert_eq!(show("A,,,B"), "F=A V= L=B J=");
+        assert_eq!(show("A,B,,C"), "F=B|C V= L=A J=");
         assert_eq!(show("a, b, c"), "F=c V=a|b|c L= J=b");
         assert_eq!(show("Doe, Jr., John"), "F=John V= L=Doe J=Jr.");
         assert_eq!(
