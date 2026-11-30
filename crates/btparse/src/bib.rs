@@ -86,9 +86,16 @@ impl Entry {
 
 /// Text::BibTeX's process-global state: the macro table, which persists
 /// across files.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct BtState {
     pub macros: MacroTable,
+}
+
+impl Default for BtState {
+    /// The state right after Text::BibTeX is loaded (month macros defined).
+    fn default() -> Self {
+        Self::new(MacroTable::text_bibtex_initial())
+    }
 }
 
 impl BtState {
