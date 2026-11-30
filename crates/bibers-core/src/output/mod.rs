@@ -116,7 +116,7 @@ impl OutputFormat {
     pub fn render(self, ctx: &mut Ctx, processed: &mut Processed) -> Result<Option<Text>, Fatal> {
         match self {
             OutputFormat::Bbl => bbl::render_text(ctx, processed),
-            OutputFormat::Bibtex => bibtex::render(ctx, processed).map(|t| Some(t.into())),
+            OutputFormat::Bibtex => bibtex::render(ctx, processed).map(Some),
             OutputFormat::Biblatexml => biblatexml::render(ctx, processed).map(|t| Some(t.into())),
         }
     }

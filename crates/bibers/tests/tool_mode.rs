@@ -72,7 +72,7 @@ fn tool_output() {
     assert!(out.contains("DATE = {2020-32}"), "{out}");
     assert!(out.contains("{1=\"Lit\"}"), "{out}");
     assert!(
-        out.contains("@PREAMBLE{\"\\newcommand{\\noop}[1]{}\"}"),
+        out.contains("@PREAMBLE{{\\newcommand{\\noop}[1]{}}}"),
         "{out}"
     );
     let first = out.find("@COMMENT{First}").expect("first comment");
