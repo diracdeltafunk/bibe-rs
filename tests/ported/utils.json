@@ -231,7 +231,7 @@
    "name": "latex decode 3",
    "target": "latex-recode",
    "area": "latex_decode",
-   "source": "eq_or_diff(latex_decode('\\textless\\textampersand'), '<&', 'latex decode 3'); # checking XML encoding bits",
+   "source": "eq_or_diff(latex_decode('\\textless\\textampersand'), '<\\textampersand', 'latex decode 3'); # checking XML encoding bits; & is special in LaTeX and isn't decoded",
    "call": {
     "sub": "Biber::LaTeX::Recode::latex_decode",
     "args": [
@@ -239,8 +239,8 @@
     ]
    },
    "assert": "eq_or_diff",
-   "expected": "<&",
-   "ret": "<&"
+   "expected": "<\\textampersand",
+   "ret": "<\\textampersand"
   },
   {
    "test": "utils.t",
