@@ -2,6 +2,32 @@
 
 All notable changes to bibers are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.23.0] - unreleased
+
+bibers now follows **biber 2.23** (released 2026-11-29) and is a drop-in replacement for it. Version numbers change with this release: bibers' major.minor follows biber's, so bibers 2.23.x is compatible with biber 2.23, and bibers-only fixes bump the patch number.
+
+### Compatibility
+
+- **Same output as biber 2.23**, apart from the deliberate differences in [docs/compat.md](docs/compat.md). Output now differs from biber 2.22 wherever biber 2.23 changed. Most of those changes are fixes for bugs we reported (plk/biber#520–567).
+- **Still requires biblatex 3.22** (control file format 3.11, unchanged in biber 2.23).
+
+### Changed (following biber 2.23)
+
+- **BibTeX parsing follows Text::BibTeX 1.00**, which biber 2.23 requires. Its warnings and errors name the original data file and line (and the name's position), malformed input no longer crashes, entries with names that have no family part or consecutive commas are skipped with a warning, `@misc{key}` without fields and brace-less `@comment` are accepted, and corporate names keep their braces.
+- **New option `--dieonwarning`** (also `<dieonwarning>` in `biber.conf`): exit 1 if there were warnings.
+- **Source maps:** `$1`, `$2`, … are the groups of the first match only and `$0` is the whole match (**incompatible**, as in biber 2.23); `$MAPUNIQ` values are `mapuniq1`, `mapuniq2`, …; other step fixes.
+- **Command line and config:** `-e` is short for `--input-encoding`; the old `--collate-options "key => value"` syntax is an error; a missing `--configfile` is an error; `bibjson` is no longer an output format; `<noinit>`/`<nolabel>` in `biber.conf` as documented; a `biber.conf` data model is used outside tool mode again; tool and bibtex output files replace only the last extension of the data file name.
+- **Sorting:** a new Western Frisian (`fy`) tailoring; `--sortlocale` overrides sort-set locales and sets the `sortinit` locale; `UKenglish` maps to `en-GB`; verbatim list fields sort by value.
+- **Processing:** many fixes to crossref and XDATA inheritance, per-name options, uniqueness, labels, sets and list filters; entries and options come out in the same deterministic order as biber 2.23.
+- **Tool and bibtex output:** `@preamble`s and the comments of all data files are written; year divisions, unspecified (`XX`) dates, times, literal annotations and zeros survive a round trip.
+- **Input and output encodings:** files are decoded whole, so UTF-16 input no longer fails on surrogate pairs at buffer boundaries; non-UTF-8 output is encoded piece by piece, as biber 2.23 does.
+- **LaTeX decoding and validation:** biber 2.23's decoding fixes (`\char`, TeX specials, accents); ISBN check digits and ISMNs are validated.
+
+### Removed
+
+- **35 quirks** whose bugs biber 2.23 fixed: `--fix-quirks` still accepts their names for this release, ignores them and warns. They are `blx-defaults-override-conf`, `conf-labelalphanametemplate-last`, `conf-sourcemaps-dropped`, `uniquename-base-check-global`, `duplicate-datalists`, `smap-entrytarget-source`, `smap-starnocited`, `smap-mapuniq-outside-foreach`, `sortkey-eval`, `filter-readds-sets`, `per-name-option-leak`, `zero-is-empty`, `bbl-comma-cleanup`, `rangelen-zero-digit`, `datefield-helper-mutation`, `workuniq-skipbib-token`, `uniquename-false-skips-entry`, `uniquename-minyear-visibility`, `uniquelist-minyear-double-count`, `label-global-index-zero`, `crossref-date-meta`, `xdata-name-index`, `xdata-rerefs`, `dieondatamodel-no-exit`, `clone-endyeardivision`, `perlio-encoding-split`, `bibtex-winters-typo`, `bibtex-encoding-question-mark`, `bibtex-unspecified-dates`, `bibtex-literal-annotations`, `tool-comments-last-file`, `tool-drops-preambles`, `unicode-output-nul-check`, `shared-namelists`, `utf16-chunk-surrogate`.
+- Remaining quirks (bugs still in biber 2.23): `entry-scoped-options-ignored` (now only `labelalpha`, `labeldateparts`, `labeltitle`, `labeltitleyear`), `sort-column-type`, `labelcache-field-key`, the biblatexml quirks and `libxml2-interleave`.
+
 ## [0.1.0] - 2026-10-24
 
 The first release: a preview of bibers, a Rust port of biber 2.22 that runs as a drop-in replacement for it.
@@ -63,3 +89,4 @@ Measured on an Apple M3 (8 cores):
 - Building from source needs Rust 1.88 or later.
 
 [0.1.0]: https://github.com/diracdeltafunk/bibe-rs/releases/tag/v0.1.0
+[2.23.0]: https://github.com/diracdeltafunk/bibe-rs/releases/tag/v2.23.0
