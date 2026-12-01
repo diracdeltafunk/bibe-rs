@@ -171,7 +171,7 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           cat > notes.md <<EOF
-          bibers $VERSION: a fast, byte-compatible Rust port of biber 2.22.
+          bibers $VERSION: a fast, byte-compatible Rust port of biber ${VERSION%.*} (bibers' major.minor follows biber's).
 
           Install: download the archive for your platform, check it against
           \`SHA256SUMS\`, and put \`bibers\` on your PATH (see README.md for
