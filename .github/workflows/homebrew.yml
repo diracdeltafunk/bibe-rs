@@ -24,6 +24,9 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The caveats name the biber/biblatex versions from vendor/biber/doc/biber.tex.
+          submodules: true
 
       - name: Version
         id: v
@@ -64,6 +67,17 @@ jobs:
           fi
           git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/diracdeltafunk/homebrew-tap.git" tap
           mkdir -p tap/Formula
+          # The tap's formula is generated: show every change other than the
+          # URLs and checksums, i.e. template changes from homebrew.py and any
+          # hand edit in the tap that is about to be replaced (port those to
+          # tools/release/homebrew.py).
+          if [ -f tap/Formula/bibers.rb ]; then
+            other=$(diff <(grep -vE '^ *(url|sha256) ' tap/Formula/bibers.rb) <(grep -vE '^ *(url|sha256) ' bibers.rb) || true)
+            if [ -n "$other" ]; then
+              echo "::warning title=Formula text changed::The new formula differs from the tap's in more than URLs and checksums; a hand edit in the tap would be lost. See the log."
+              echo "$other"
+            fi
+          fi
           cp bibers.rb tap/Formula/bibers.rb
           cd tap
           # Stage first, so that a new (untracked) formula counts as a change.

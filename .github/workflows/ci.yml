@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: true # vendor/biber, for the Homebrew formula check
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -22,6 +24,16 @@ jobs:
       - run: cargo clippy --workspace --all-targets
       # The release archives' third-party licence notices must stay generatable.
       - run: python3 tools/release/third_party_licenses.py "$RUNNER_TEMP/THIRD-PARTY-LICENSES.md"
+      # The Homebrew formula must stay generatable for the current version: its
+      # caveats come from the pinned biber's manual, whose biber version must
+      # match bibers' major.minor (the checksums here are dummies).
+      - name: Homebrew formula
+        run: |
+          v=$(cargo metadata --format-version 1 --no-deps --locked | jq -r '.packages[] | select(.name == "bibers") | .version')
+          for p in universal-apple-darwin aarch64-unknown-linux-musl x86_64-unknown-linux-musl; do
+            echo "0000  bibers-$v-$p.tar.gz"
+          done > "$RUNNER_TEMP/SHA256SUMS"
+          python3 tools/release/homebrew.py "$v" "$RUNNER_TEMP/SHA256SUMS" > /dev/null
 
   # The minimum supported Rust version (`rust-version` in Cargo.toml) must
   # stay true: build everything, tests and tools included, with it.
