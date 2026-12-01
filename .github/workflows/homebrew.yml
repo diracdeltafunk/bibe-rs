@@ -46,6 +46,8 @@ jobs:
           HOMEBREW_NO_INSTALL_CLEANUP: "1"
         run: |
           brew tap-new --no-git bibersci/check
+          # Homebrew refuses to load formulae from a tap it hasn't been told to trust.
+          brew trust bibersci/check
           cp bibers.rb "$(brew --repository bibersci/check)/Formula/bibers.rb"
           brew audit --strict --online --formula bibersci/check/bibers
           brew install bibersci/check/bibers
