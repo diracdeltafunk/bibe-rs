@@ -1,4 +1,4 @@
-<!-- Draft upstream issue for plk/biber. Not yet posted. Tracks BB-042 (docs/biber-bugs.md). Follow-up to plk/biber#551 (items 1-2). -->
+<!-- Draft upstream issue for plk/biber. Posted as https://github.com/plk/biber/issues/578 (2026-11-30). Tracks BB-042 (docs/biber-bugs.md). -->
 
 **Title:** Sorting: `labelyear`/`labelmonth`/`labelday` sort as strings, and a numeric first sort item makes its fallbacks numeric (still in 2.23, from #551)
 

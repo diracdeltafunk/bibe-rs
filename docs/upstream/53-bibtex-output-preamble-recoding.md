@@ -1,4 +1,4 @@
-<!-- Draft upstream issue for plk/biber. Not yet posted. Tracks BB-230 (docs/biber-bugs.md). -->
+<!-- Draft upstream issue for plk/biber. Posted as https://github.com/plk/biber/issues/573 (2026-11-30). Tracks BB-230 (docs/biber-bugs.md). -->
 
 **Title:** Tool/bibtex output: `@preamble` is not converted by `--output-safechars`, nor recoded when the output encoding can't represent it
 

@@ -1,4 +1,4 @@
-<!-- Draft upstream issue for plk/biber. Not yet posted. Tracks BB-220 (docs/biber-bugs.md). -->
+<!-- Draft upstream issue for plk/biber. Posted as https://github.com/plk/biber/issues/574 (2026-11-30). Tracks BB-220 (docs/biber-bugs.md). -->
 
 **Title:** The "uses the sorting template '…', which is not defined" warning is only given for the first data list (autovivification)
 
