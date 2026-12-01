@@ -2,7 +2,7 @@
 
 All notable changes to bibers are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [2.23.0] - unreleased
+## [2.23.0] - 2026-11-30
 
 bibers now follows **biber 2.23** (released 2026-11-29) and is a drop-in replacement for it. Version numbers change with this release: bibers' major.minor follows biber's, so bibers 2.23.x is compatible with biber 2.23, and bibers-only fixes bump the patch number.
 
