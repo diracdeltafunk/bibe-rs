@@ -24,7 +24,6 @@ use crate::datamodel::DataModel;
 use crate::log::Fatal;
 use crate::model::{ListState, NameArena, NameListId, PMap, PV, SectionState, Value};
 use crate::perlish::{numify, sort_by_order, truthy};
-use crate::quirks::Quirk;
 use crate::xmlin::{XHash, XVal};
 use perl_compat::grapheme::gcstring;
 use perl_compat::regex::PerlRegex;
@@ -459,10 +458,6 @@ fn attr_true(part: &XHash, key: &str) -> bool {
 }
 
 impl<'a> Gen<'a> {
-    fn quirk(&self, q: Quirk) -> bool {
-        self.cfg.quirks.on(q)
-    }
-
     fn opt(&self, opt: &str, et: Option<&str>, key: Option<&str>) -> Option<&OptValue> {
         self.cfg
             .blx
@@ -470,19 +465,18 @@ impl<'a> Gen<'a> {
             .filter(|v| v.is_defined())
     }
 
-    /// The `labelcache_v`/`labelcache_l` key: the field name (BB-094,
-    /// `labelcache-field-key`), or with that quirk fixed, the field, data
-    /// list and nameparts.
-    fn cache_key(&self, field: &str, nameparts: Option<&[String]>) -> String {
-        if self.quirk(Quirk::LabelcacheFieldKey) {
-            field.to_string()
-        } else {
-            format!(
-                "{field}\u{1f}{}\u{1f}{}",
-                self.listname,
-                nameparts.map(|n| n.join(",")).unwrap_or_default()
-            )
-        }
+    /// The `labelcache_v`/`labelcache_l` key (`$lcachekey`, biber 2.24,
+    /// BB-094): everything the caches depend on, joined with U+10FFFD: the
+    /// field, the data list, the name parts and the label part's width options.
+    fn cache_key(&self, field: &str, nameparts: Option<&[String]>, attrs: &XHash) -> String {
+        let mut parts: Vec<&str> = vec![field, self.listname];
+        parts.extend(nameparts.unwrap_or_default().iter().map(String::as_str));
+        parts.extend(
+            ["substring_width", "substring_width_max", "substring_fixed_threshold"]
+                .into_iter()
+                .map(|k| attr(attrs, k).unwrap_or("")),
+        );
+        parts.join("\u{10FFFD}")
     }
 
     /// `_genlabel` (Internals.pm:340): `[label, sortlabel]` (`undef` if the
@@ -896,7 +890,7 @@ impl<'a> Gen<'a> {
                 if let (true, Some(f)) = (sw.contains('v'), field) {
                     field_string = self.label_v(f, &field_string, attrs, nameparts, sw);
                 } else if let (true, Some(f)) = (sw.contains('l'), field) {
-                    field_string = self.label_l(citekey, f, nameparts, index);
+                    field_string = self.label_l(citekey, f, attrs, nameparts, index);
                 } else {
                     field_string = self.label_static(field_string, attrs, npo, nameparts.is_some());
                 }
@@ -1022,7 +1016,7 @@ impl<'a> Gen<'a> {
         nameparts: Option<&[String]>,
         sw: &str,
     ) -> String {
-        let ck = self.cache_key(field, nameparts);
+        let ck = self.cache_key(field, nameparts, attrs);
         let root = self
             .slots
             .entry("labelcache_v".to_string())
@@ -1182,10 +1176,11 @@ impl<'a> Gen<'a> {
         &mut self,
         citekey: &str,
         field: &str,
+        attrs: &XHash,
         nameparts: Option<&[String]>,
         index: Option<i64>,
     ) -> String {
-        let ck = self.cache_key(field, nameparts);
+        let ck = self.cache_key(field, nameparts, attrs);
         let nindex = self.run.first_index(self.secnum, self.citekeys, citekey);
         let exists = self
             .slots

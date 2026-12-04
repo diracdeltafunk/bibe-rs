@@ -19,198 +19,6 @@
 
 \refsection{0}
   \datalist[entry]{nyt/global//global/global/global}
-    % sorting key for 't1':
-    % ,,
-    \entry{t1}{misc}{}{}
-      \name{author}{1}{}{%
-        {{hash=858fcf9483ec29b7707a7dda2dde7a6f}{%
-           family={Brown},
-           familyi={B\bibinitperiod},
-           given={Bill},
-           giveni={B\bibinitperiod}}}%
-      }
-      \strng{authorbibnamehash}{858fcf9483ec29b7707a7dda2dde7a6f}
-      \strng{authornamehash}{858fcf9483ec29b7707a7dda2dde7a6f}
-      \strng{authorfullhash}{858fcf9483ec29b7707a7dda2dde7a6f}
-      \strng{authorfullhashraw}{858fcf9483ec29b7707a7dda2dde7a6f}
-      \field{sortinit}{}
-      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
-      \field{extradatescope}{labelyear}
-      \field{labeldatesource}{}
-      \field{labeltitlesource}{title}
-      \field{title}{10\% of [100] and 90% of $Normal_2$ | \& # things {$^{3}$}}
-      \field{year}{1992}
-      \field{pages}{100\bibrangedash}
-      \range{pages}{-1}
-      \keyw{primary,something,somethingelse}
-    \endentry
-    % sorting key for 'tvonb':
-    % ,,
-    \entry{tvonb}{misc}{}{}
-      \name{author}{1}{}{%
-        {{hash=f52f9bf97091dc5fd5276b8c2efa0ba9}{%
-           family={Bobble},
-           familyi={B\bibinitperiod},
-           given={Terrence},
-           giveni={T\bibinitperiod},
-           prefix={von},
-           prefixi={v\bibinitperiod}}}%
-      }
-      \strng{authorbibnamehash}{f52f9bf97091dc5fd5276b8c2efa0ba9}
-      \strng{authornamehash}{f52f9bf97091dc5fd5276b8c2efa0ba9}
-      \strng{authorfullhash}{f52f9bf97091dc5fd5276b8c2efa0ba9}
-      \strng{authorfullhashraw}{f52f9bf97091dc5fd5276b8c2efa0ba9}
-      \field{sortinit}{}
-      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
-      \field{extradatescope}{labelyear}
-      \field{labeldatesource}{}
-      \field{labeltitlesource}{title}
-      \field{title}{Things}
-      \field{year}{1997}
-    \endentry
-    % sorting key for 'lne1':
-    % ,,
-    \entry{lne1}{misc}{}{}
-      \name{author}{3}{}{%
-        {{hash=e1faffb3e614e6c2fba74296962386b7}{%
-           family={AAA},
-           familyi={A\bibinitperiod}}}%
-        {{hash=2bb225f0ba9a58930757a868ed57d9a3}{%
-           family={BBB},
-           familyi={B\bibinitperiod}}}%
-        {{hash=defb99e69a9f1f6e06f15006b1f166ae}{%
-           family={CCC},
-           familyi={C\bibinitperiod}}}%
-      }
-      \name{namea}{1}{}{%
-        {{hash=0745064918b49693cca64d6b6a13d28a}{%
-           family={ZZZ},
-           familyi={Z\bibinitperiod}}}%
-      }
-      \strng{authorbibnamehash}{6207b5df5796e963410d3bc4b6a4218b}
-      \strng{authornamehash}{6207b5df5796e963410d3bc4b6a4218b}
-      \strng{authorfullhash}{6207b5df5796e963410d3bc4b6a4218b}
-      \strng{authorfullhashraw}{6207b5df5796e963410d3bc4b6a4218b}
-      \strng{nameabibnamehash}{0745064918b49693cca64d6b6a13d28a}
-      \strng{nameanamehash}{0745064918b49693cca64d6b6a13d28a}
-      \strng{nameafullhash}{0745064918b49693cca64d6b6a13d28a}
-      \strng{nameafullhashraw}{0745064918b49693cca64d6b6a13d28a}
-      \field{sortinit}{}
-      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
-      \field{extradate}{1}
-      \field{extradatescope}{labelyear}
-      \field{labeldatesource}{}
-      \field{labeltitlesource}{title}
-      \field{title}{A title}
-      \field{year}{2005}
-      \field{dateera}{ce}
-    \endentry
-    % sorting key for 'sn1':
-    % ,,
-    \entry{sn1}{book}{}{}
-      \name{author}{1}{}{%
-        {{hash=e1faffb3e614e6c2fba74296962386b7}{%
-           family={AAA},
-           familyi={A\bibinitperiod}}}%
-      }
-      \strng{authorbibnamehash}{e1faffb3e614e6c2fba74296962386b7}
-      \strng{authornamehash}{e1faffb3e614e6c2fba74296962386b7}
-      \strng{authorfullhash}{e1faffb3e614e6c2fba74296962386b7}
-      \strng{authorfullhashraw}{e1faffb3e614e6c2fba74296962386b7}
-      \field{sortinit}{}
-      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
-    \endentry
-    % sorting key for 'snk1':
-    % ,,
-    \entry{snk1}{book}{}{}
-      \name{author}{1}{}{%
-        {{hash=83330b0520b5d4ea57529a23b404d43d}{%
-           family={Doe},
-           familyi={D\bibinitperiod},
-           given={John},
-           giveni={J\bibinitperiod},
-           prefix={von},
-           prefixi={v\bibinitperiod},
-           suffix={Jr},
-           suffixi={J\bibinitperiod}}}%
-      }
-      \strng{authorbibnamehash}{83330b0520b5d4ea57529a23b404d43d}
-      \strng{authornamehash}{83330b0520b5d4ea57529a23b404d43d}
-      \strng{authorfullhash}{83330b0520b5d4ea57529a23b404d43d}
-      \strng{authorfullhashraw}{83330b0520b5d4ea57529a23b404d43d}
-      \field{sortinit}{}
-      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
-    \endentry
-    % sorting key for 'ent1':
-    % ,,
-    \entry{ent1}{book}{}{}
-      \name{author}{2}{}{%
-        {{hash=6b3653417f9aa97391c37cff5dfda7fa}{%
-           family={Smith},
-           familyi={S\bibinitperiod},
-           given={Simon},
-           giveni={S\bibinitperiod}}}%
-        {{sortingnamekeytemplatename=snks2,hash=878a51e6f69e95562d15cb8a3ead5c95}{%
-           family={Brown},
-           familyi={B\bibinitperiod},
-           given={Brian},
-           giveni={B\bibinitperiod},
-           prefix={de},
-           prefixi={d\bibinitperiod}}}%
-      }
-      \strng{authorbibnamehash}{b2536a425d549b46de5f21c4d468050a}
-      \strng{authornamehash}{b2536a425d549b46de5f21c4d468050a}
-      \strng{authorfullhash}{b2536a425d549b46de5f21c4d468050a}
-      \strng{authorfullhashraw}{b2536a425d549b46de5f21c4d468050a}
-      \field{sortinit}{}
-      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
-    \endentry
-    % sorting key for 'others1':
-    % ,,
-    \entry{others1}{book}{}{}
-      \name{author}{1}{}{%
-        {{hash=13d59cb9cf4910991f8c85cc711a3cb6}{%
-           family={Gauck},
-           familyi={G\bibinitperiod},
-           given={Joachim},
-           giveni={J\bibinitperiod}}}%
-      }
-      \strng{authorbibnamehash}{13d59cb9cf4910991f8c85cc711a3cb6}
-      \strng{authornamehash}{13d59cb9cf4910991f8c85cc711a3cb6}
-      \strng{authorfullhash}{13d59cb9cf4910991f8c85cc711a3cb6}
-      \strng{authorfullhashraw}{13d59cb9cf4910991f8c85cc711a3cb6}
-      \field{sortinit}{}
-      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
-      \field{labeltitlesource}{title}
-      \field{title}{Title A}
-    \endentry
-    % sorting key for 'others2':
-    % ,,
-    \entry{others2}{book}{}{}
-      \true{moreauthor}
-      \name{author}{1}{}{%
-        {{hash=13d59cb9cf4910991f8c85cc711a3cb6}{%
-           family={Gauck},
-           familyi={G\bibinitperiod},
-           given={Joachim},
-           giveni={J\bibinitperiod}}}%
-      }
-      \strng{authorbibnamehash}{454483db35010328e8ef8cb2a6c3a62a}
-      \strng{authornamehash}{454483db35010328e8ef8cb2a6c3a62a}
-      \strng{authorfullhash}{454483db35010328e8ef8cb2a6c3a62a}
-      \strng{authorfullhashraw}{454483db35010328e8ef8cb2a6c3a62a}
-      \field{sortinit}{}
-      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
-      \field{labeltitlesource}{title}
-      \field{title}{Title B}
-    \endentry
-    % sorting key for 'final':
-    % ,,
-    \entry{final}{book}{}{}
-      \field{sortinit}{}
-      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
-      \field{note}{foo}
-    \endentry
     % sorting key for 'aristotle:rhetoric':
     % 1877,,
     \entry{aristotle:rhetoric}{book}{}{}
@@ -1035,7 +843,7 @@
       \strng{authorfullhashraw}{6207b5df5796e963410d3bc4b6a4218b}
       \field{sortinit}{2}
       \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
-      \field{extradate}{2}
+      \field{extradate}{1}
       \field{extradatescope}{labelyear}
       \field{labeldatesource}{}
       \field{labeltitlesource}{title}
@@ -1044,6 +852,198 @@
       \field{title}{A title}
       \field{year}{2005}
       \field{dateera}{ce}
+    \endentry
+    % sorting key for 't1':
+    % ,,
+    \entry{t1}{misc}{}{}
+      \name{author}{1}{}{%
+        {{hash=858fcf9483ec29b7707a7dda2dde7a6f}{%
+           family={Brown},
+           familyi={B\bibinitperiod},
+           given={Bill},
+           giveni={B\bibinitperiod}}}%
+      }
+      \strng{authorbibnamehash}{858fcf9483ec29b7707a7dda2dde7a6f}
+      \strng{authornamehash}{858fcf9483ec29b7707a7dda2dde7a6f}
+      \strng{authorfullhash}{858fcf9483ec29b7707a7dda2dde7a6f}
+      \strng{authorfullhashraw}{858fcf9483ec29b7707a7dda2dde7a6f}
+      \field{sortinit}{}
+      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labeltitlesource}{title}
+      \field{title}{10\% of [100] and 90% of $Normal_2$ | \& # things {$^{3}$}}
+      \field{year}{1992}
+      \field{pages}{100\bibrangedash}
+      \range{pages}{-1}
+      \keyw{primary,something,somethingelse}
+    \endentry
+    % sorting key for 'tvonb':
+    % ,,
+    \entry{tvonb}{misc}{}{}
+      \name{author}{1}{}{%
+        {{hash=f52f9bf97091dc5fd5276b8c2efa0ba9}{%
+           family={Bobble},
+           familyi={B\bibinitperiod},
+           given={Terrence},
+           giveni={T\bibinitperiod},
+           prefix={von},
+           prefixi={v\bibinitperiod}}}%
+      }
+      \strng{authorbibnamehash}{f52f9bf97091dc5fd5276b8c2efa0ba9}
+      \strng{authornamehash}{f52f9bf97091dc5fd5276b8c2efa0ba9}
+      \strng{authorfullhash}{f52f9bf97091dc5fd5276b8c2efa0ba9}
+      \strng{authorfullhashraw}{f52f9bf97091dc5fd5276b8c2efa0ba9}
+      \field{sortinit}{}
+      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labeltitlesource}{title}
+      \field{title}{Things}
+      \field{year}{1997}
+    \endentry
+    % sorting key for 'lne1':
+    % ,,
+    \entry{lne1}{misc}{}{}
+      \name{author}{3}{}{%
+        {{hash=e1faffb3e614e6c2fba74296962386b7}{%
+           family={AAA},
+           familyi={A\bibinitperiod}}}%
+        {{hash=2bb225f0ba9a58930757a868ed57d9a3}{%
+           family={BBB},
+           familyi={B\bibinitperiod}}}%
+        {{hash=defb99e69a9f1f6e06f15006b1f166ae}{%
+           family={CCC},
+           familyi={C\bibinitperiod}}}%
+      }
+      \name{namea}{1}{}{%
+        {{hash=0745064918b49693cca64d6b6a13d28a}{%
+           family={ZZZ},
+           familyi={Z\bibinitperiod}}}%
+      }
+      \strng{authorbibnamehash}{6207b5df5796e963410d3bc4b6a4218b}
+      \strng{authornamehash}{6207b5df5796e963410d3bc4b6a4218b}
+      \strng{authorfullhash}{6207b5df5796e963410d3bc4b6a4218b}
+      \strng{authorfullhashraw}{6207b5df5796e963410d3bc4b6a4218b}
+      \strng{nameabibnamehash}{0745064918b49693cca64d6b6a13d28a}
+      \strng{nameanamehash}{0745064918b49693cca64d6b6a13d28a}
+      \strng{nameafullhash}{0745064918b49693cca64d6b6a13d28a}
+      \strng{nameafullhashraw}{0745064918b49693cca64d6b6a13d28a}
+      \field{sortinit}{}
+      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
+      \field{extradate}{2}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labeltitlesource}{title}
+      \field{title}{A title}
+      \field{year}{2005}
+      \field{dateera}{ce}
+    \endentry
+    % sorting key for 'sn1':
+    % ,,
+    \entry{sn1}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=e1faffb3e614e6c2fba74296962386b7}{%
+           family={AAA},
+           familyi={A\bibinitperiod}}}%
+      }
+      \strng{authorbibnamehash}{e1faffb3e614e6c2fba74296962386b7}
+      \strng{authornamehash}{e1faffb3e614e6c2fba74296962386b7}
+      \strng{authorfullhash}{e1faffb3e614e6c2fba74296962386b7}
+      \strng{authorfullhashraw}{e1faffb3e614e6c2fba74296962386b7}
+      \field{sortinit}{}
+      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
+    \endentry
+    % sorting key for 'snk1':
+    % ,,
+    \entry{snk1}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=83330b0520b5d4ea57529a23b404d43d}{%
+           family={Doe},
+           familyi={D\bibinitperiod},
+           given={John},
+           giveni={J\bibinitperiod},
+           prefix={von},
+           prefixi={v\bibinitperiod},
+           suffix={Jr},
+           suffixi={J\bibinitperiod}}}%
+      }
+      \strng{authorbibnamehash}{83330b0520b5d4ea57529a23b404d43d}
+      \strng{authornamehash}{83330b0520b5d4ea57529a23b404d43d}
+      \strng{authorfullhash}{83330b0520b5d4ea57529a23b404d43d}
+      \strng{authorfullhashraw}{83330b0520b5d4ea57529a23b404d43d}
+      \field{sortinit}{}
+      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
+    \endentry
+    % sorting key for 'ent1':
+    % ,,
+    \entry{ent1}{book}{}{}
+      \name{author}{2}{}{%
+        {{hash=6b3653417f9aa97391c37cff5dfda7fa}{%
+           family={Smith},
+           familyi={S\bibinitperiod},
+           given={Simon},
+           giveni={S\bibinitperiod}}}%
+        {{sortingnamekeytemplatename=snks2,hash=878a51e6f69e95562d15cb8a3ead5c95}{%
+           family={Brown},
+           familyi={B\bibinitperiod},
+           given={Brian},
+           giveni={B\bibinitperiod},
+           prefix={de},
+           prefixi={d\bibinitperiod}}}%
+      }
+      \strng{authorbibnamehash}{b2536a425d549b46de5f21c4d468050a}
+      \strng{authornamehash}{b2536a425d549b46de5f21c4d468050a}
+      \strng{authorfullhash}{b2536a425d549b46de5f21c4d468050a}
+      \strng{authorfullhashraw}{b2536a425d549b46de5f21c4d468050a}
+      \field{sortinit}{}
+      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
+    \endentry
+    % sorting key for 'others1':
+    % ,,
+    \entry{others1}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=13d59cb9cf4910991f8c85cc711a3cb6}{%
+           family={Gauck},
+           familyi={G\bibinitperiod},
+           given={Joachim},
+           giveni={J\bibinitperiod}}}%
+      }
+      \strng{authorbibnamehash}{13d59cb9cf4910991f8c85cc711a3cb6}
+      \strng{authornamehash}{13d59cb9cf4910991f8c85cc711a3cb6}
+      \strng{authorfullhash}{13d59cb9cf4910991f8c85cc711a3cb6}
+      \strng{authorfullhashraw}{13d59cb9cf4910991f8c85cc711a3cb6}
+      \field{sortinit}{}
+      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
+      \field{labeltitlesource}{title}
+      \field{title}{Title A}
+    \endentry
+    % sorting key for 'others2':
+    % ,,
+    \entry{others2}{book}{}{}
+      \true{moreauthor}
+      \name{author}{1}{}{%
+        {{hash=13d59cb9cf4910991f8c85cc711a3cb6}{%
+           family={Gauck},
+           familyi={G\bibinitperiod},
+           given={Joachim},
+           giveni={J\bibinitperiod}}}%
+      }
+      \strng{authorbibnamehash}{454483db35010328e8ef8cb2a6c3a62a}
+      \strng{authornamehash}{454483db35010328e8ef8cb2a6c3a62a}
+      \strng{authorfullhash}{454483db35010328e8ef8cb2a6c3a62a}
+      \strng{authorfullhashraw}{454483db35010328e8ef8cb2a6c3a62a}
+      \field{sortinit}{}
+      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
+      \field{labeltitlesource}{title}
+      \field{title}{Title B}
+    \endentry
+    % sorting key for 'final':
+    % ,,
+    \entry{final}{book}{}{}
+      \field{sortinit}{}
+      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
+      \field{note}{foo}
     \endentry
   \enddatalist
   \datalist[entry]{nty/global//global/global/global}

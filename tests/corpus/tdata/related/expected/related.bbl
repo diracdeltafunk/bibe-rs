@@ -193,6 +193,32 @@
       \field{year}{1997}
       \field{related}{7963607e635f427aafeffbf28942c3bb}
     \endentry
+    \entry{relnull1}{book}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=f7bb9be2c59b364d7dbdfd7748421492}{%
+           family={Nullingham},
+           familyi={N\bibinitperiod},
+           given={Neville},
+           giveni={N\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{f7bb9be2c59b364d7dbdfd7748421492}
+      \strng{fullhash}{f7bb9be2c59b364d7dbdfd7748421492}
+      \strng{fullhashraw}{f7bb9be2c59b364d7dbdfd7748421492}
+      \strng{bibnamehash}{f7bb9be2c59b364d7dbdfd7748421492}
+      \strng{authorbibnamehash}{f7bb9be2c59b364d7dbdfd7748421492}
+      \strng{authornamehash}{f7bb9be2c59b364d7dbdfd7748421492}
+      \strng{authorfullhash}{f7bb9be2c59b364d7dbdfd7748421492}
+      \strng{authorfullhashraw}{f7bb9be2c59b364d7dbdfd7748421492}
+      \field{sortinit}{7}
+      \field{sortinithash}{108d0be1b1bee9773a1173443802c0a3}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Related to a dropped entry}
+      \field{year}{2001}
+    \endentry
     \entry{caf8e34be07426ae7127c1b4829983c1}{inbook}{skipbib=true,skipbiblist=true,skiplab=true,uniquelist=false,uniquename=false,useeditor=false}{}
       \name{author}{1}{}{%
         {{hash=a517747c3d12f99244ae598910d979c5}{%
@@ -983,6 +1009,32 @@
       \field{title}{Information Theory and Statistics}
       \field{year}{1997}
       \field{related}{7963607e635f427aafeffbf28942c3bb}
+    \endentry
+    \entry{relnull1}{book}{}{}
+      \name{author}{1}{}{%
+        {{un=0,uniquepart=base,hash=f7bb9be2c59b364d7dbdfd7748421492}{%
+           family={Nullingham},
+           familyi={N\bibinitperiod},
+           given={Neville},
+           giveni={N\bibinitperiod},
+           givenun=0}}%
+      }
+      \strng{namehash}{f7bb9be2c59b364d7dbdfd7748421492}
+      \strng{fullhash}{f7bb9be2c59b364d7dbdfd7748421492}
+      \strng{fullhashraw}{f7bb9be2c59b364d7dbdfd7748421492}
+      \strng{bibnamehash}{f7bb9be2c59b364d7dbdfd7748421492}
+      \strng{authorbibnamehash}{f7bb9be2c59b364d7dbdfd7748421492}
+      \strng{authornamehash}{f7bb9be2c59b364d7dbdfd7748421492}
+      \strng{authorfullhash}{f7bb9be2c59b364d7dbdfd7748421492}
+      \strng{authorfullhashraw}{f7bb9be2c59b364d7dbdfd7748421492}
+      \field{sortinit}{N}
+      \field{sortinithash}{22369a73d5f88983a108b63f07f37084}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Related to a dropped entry}
+      \field{year}{2001}
     \endentry
   \enddatalist
   \keyalias{key1alias}{key1}

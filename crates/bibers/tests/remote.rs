@@ -354,8 +354,8 @@ fn output_encoding_errors() {
     for f in ["encoding6.bcf", "encoding6.bib"] {
         std::fs::copy(c.join(f), dir.path().join(f)).unwrap();
     }
-    // biber dies (a Perl error, BB-212); bibers reports the error biber
-    // gives for it in tool mode (DC-081).
+    // biber 2.24 checks the encodings before opening the output (BB-212,
+    // fixed): an unknown one is an error, as in bibers.
     let r = run_in(
         dir.path(),
         &["--output-encoding=gb18030", "encoding6.bcf"],

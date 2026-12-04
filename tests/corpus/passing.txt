@@ -617,6 +617,7 @@ tdata/general-dieonwarning
 tdata/general-dieonwarning-conf
 tdata/general-dieonwarning-error
 tdata/labelalpha
+tdata/labelalpha-cache
 tdata/labelalphaname
 tdata/maps
 tdata/nameparts
@@ -635,6 +636,7 @@ tdata/sort-case
 tdata/sort-complex
 tdata/sort-names
 tdata/sort-order
+tdata/sort-types
 tdata/sort-uc
 tdata/tbt-errors
 tdata/tbt-errors-nodie

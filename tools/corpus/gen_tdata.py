@@ -53,7 +53,7 @@ EXTRA = {
         args=["--noconf", "xdata.bcf"],
         description="xdata.bcf with the circular-XDATA entries removed from xdata.bib/.bltxml "
                     "(the full fixture dies with a 'Circular XDATA inheritance' error)",
-        tags=["feature:xdata", "feature:biblatexml", "deferred:DC-031"],
+        tags=["feature:xdata", "feature:biblatexml"],
     ),
     # t/encoding.t sets data source and output encodings through the API;
     # these are the command-line equivalents.
@@ -135,7 +135,6 @@ def make(name: str, bcf: Path, args: list[str], extra_files: list[str], descript
         files[path] = src
         if datatype == "biblatexml":
             tags.append("feature:biblatexml")
-            tags.append("deferred:DC-031")
     for f in extra_files:
         files[f] = TDATA / f
     for f, gen in (replace or {}).items():

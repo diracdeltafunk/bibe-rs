@@ -1,4 +1,4 @@
-description = "xdata.bcf with the circular-XDATA entries removed from xdata.bib/.bltxml (the full fixture dies with a nondeterministic error, BB-112)"
+description = "xdata.bcf with the circular-XDATA entries removed from xdata.bib/.bltxml (the full fixture dies with a 'Circular XDATA inheritance' error)"
 source = "vendor/biber/t/tdata/xdata.bcf"
 args = ["--noconf", "xdata.bcf"]
 outputs = ["xdata.bbl"]

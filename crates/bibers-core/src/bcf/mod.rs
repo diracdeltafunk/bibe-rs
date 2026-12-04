@@ -586,27 +586,14 @@ fn is_datasource_line(line: &str) -> bool {
         .any(|(i, c)| c == '>' && rest[i + 1..].chars().next().is_some_and(|n| n != '<'))
 }
 
-/// The locale for a list's sortinit collator:
-/// `getblxoption(undef, 'sortingtemplate')->{$name}->{locale}`. Like Perl,
-/// looking up a missing template name autovivifies an empty template.
-fn sortinit_locale(cfg: &mut Config, stn: Option<&str>) -> Option<String> {
-    // `getoption('sortlocale') || $sortingtemplate->{$stn}{locale}`
-    // (Biber.pm:1095): the template is autovivified only without
-    // --sortlocale.
-    if truthy(cfg.biber.get_str("sortlocale")) {
-        return match cfg.blx.global("sortingtemplate") {
-            Some(OptValue::SortingTemplates(m)) => {
-                m.get(stn.unwrap_or("")).and_then(|t| t.locale.clone())
-            }
-            _ => None,
-        };
-    }
-    match cfg.blx.global_mut("sortingtemplate") {
-        Some(OptValue::SortingTemplates(m)) => m
-            .entry(stn.unwrap_or("").to_string())
-            .or_insert_with(templates::SortingTemplate::vivified)
-            .locale
-            .clone(),
+/// The locale for a list's sortinit collator: `getoption('sortlocale') ||
+/// ($sortingtemplate->{$name} // {})->{locale}` (Biber.pm:1095). Since biber
+/// 2.24 the lookup no longer autovivifies a missing template (BB-220).
+fn sortinit_locale(cfg: &Config, stn: Option<&str>) -> Option<String> {
+    match cfg.blx.global("sortingtemplate") {
+        Some(OptValue::SortingTemplates(m)) => {
+            m.get(stn.unwrap_or("")).and_then(|t| t.locale.clone())
+        }
         _ => None,
     }
 }

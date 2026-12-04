@@ -4,8 +4,9 @@
 //! Quirks whose bug biber has since fixed are retired: they are listed in
 //! [`RETIRED`] and `--fix-quirks` ignores them with a warning.
 
-/// `--fix-quirks` names of quirks retired in bibers 2.23.0 because biber 2.23
-/// fixed the bug (docs/compat.md §2).
+/// `--fix-quirks` names of quirks retired because biber fixed the bug
+/// (docs/compat.md §2): the first 35 in bibers 2.23.0 (biber 2.23), the last
+/// two in bibers 2.24.0 (biber 2.24).
 pub const RETIRED: &[&str] = &[
     "blx-defaults-override-conf",
     "conf-labelalphanametemplate-last",
@@ -43,6 +44,8 @@ pub const RETIRED: &[&str] = &[
     "shared-namelists",
     // retired by the input area (biber 2.23 reads data files whole)
     "utf16-chunk-surrogate",
+    "sort-column-type",
+    "labelcache-field-key",
 ];
 
 /// A reproduced biber bug.
@@ -53,15 +56,6 @@ pub enum Quirk {
     /// `labeldateparts`, `labeltitle` and `labeltitleyear` this way (it fixed
     /// the work-uniqueness options, which bibers always reads per section).
     EntryScopedOptionsIgnored,
-    /// BB-042 (`sort-column-type`): `labelyear`/`labelmonth`/`labelday`
-    /// columns are strings (still so in biber 2.23). A column's type comes
-    /// from its first item either way.
-    SortColumnType,
-    /// BB-094 (`labelcache-field-key`): the labelalpha `v`/`l` width caches
-    /// are keyed by field name only, per section, so a second data list or
-    /// label part on the same field (other nameparts, name template or
-    /// visibility) reuses the first one's cache.
-    LabelcacheFieldKey,
     /// BB-050 (`bltxml-eprint-attrs`): a misplaced parenthesis makes the
     /// biblatexml `eprint` `type`/`class` attributes ignored.
     BltxmlEprintAttrs,
@@ -116,8 +110,6 @@ impl Quirk {
     /// All quirks.
     pub const ALL: &'static [Quirk] = &[
         Quirk::EntryScopedOptionsIgnored,
-        Quirk::SortColumnType,
-        Quirk::LabelcacheFieldKey,
         Quirk::BltxmlEprintAttrs,
         Quirk::BltxmlUriEscape,
         Quirk::BltxmlRelatedoptions,
@@ -136,8 +128,6 @@ impl Quirk {
     pub fn name(self) -> &'static str {
         match self {
             Quirk::EntryScopedOptionsIgnored => "entry-scoped-options-ignored",
-            Quirk::SortColumnType => "sort-column-type",
-            Quirk::LabelcacheFieldKey => "labelcache-field-key",
             Quirk::BltxmlEprintAttrs => "bltxml-eprint-attrs",
             Quirk::BltxmlUriEscape => "bltxml-uri-escape",
             Quirk::BltxmlRelatedoptions => "bltxml-relatedoptions",
@@ -219,17 +209,17 @@ mod tests {
     fn retired_names_are_ignored_once() {
         let mut q = Quirks::default();
         let retired = q
-            .apply_fix_list("zero-is-empty,sort-column-type, zero-is-empty,sortkey-eval")
+            .apply_fix_list("zero-is-empty,entry-scoped-options-ignored, zero-is-empty,sort-column-type")
             .unwrap();
-        assert_eq!(retired, ["zero-is-empty", "sortkey-eval"]);
-        assert!(!q.on(Quirk::SortColumnType));
-        assert!(q.on(Quirk::LabelcacheFieldKey));
+        assert_eq!(retired, ["zero-is-empty", "sort-column-type"]);
+        assert!(!q.on(Quirk::EntryScopedOptionsIgnored));
+        assert!(q.on(Quirk::Libxml2Interleave));
         assert!(q.apply_fix_list("bogus").is_err());
     }
 
     #[test]
     fn retired_names_are_not_live() {
-        assert_eq!(RETIRED.len(), 35);
+        assert_eq!(RETIRED.len(), 37);
         for r in RETIRED {
             assert!(Quirk::from_name(r).is_none(), "{r}");
         }

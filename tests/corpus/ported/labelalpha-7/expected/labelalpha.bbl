@@ -82,6 +82,88 @@
       \field{year}{2005}
       \field{dateera}{ce}
     \endentry
+    % sorting key for 'L16':
+    % mm,,AccBaClim,Acckerman      Alan     Baff           Bert     Climbi         Clive    ,1990,Title,0
+    \entry{L16}{booklet}{}{}
+      \name{author}{3}{}{%
+        {{hash=484a14d69818d8da89ef41d8fddfc53a}{%
+           family={Acckerman},
+           familyi={A\bibinitperiod},
+           given={Alan},
+           giveni={A\bibinitperiod}}}%
+        {{hash=0bb9b47c5e9a5d1356e7ee1ca0a5d41c}{%
+           family={Baff},
+           familyi={B\bibinitperiod},
+           given={Bert},
+           giveni={B\bibinitperiod}}}%
+        {{hash=05e4d4d51407576d03ce0c4552b25a8b}{%
+           family={Climbi},
+           familyi={C\bibinitperiod},
+           given={Clive},
+           giveni={C\bibinitperiod}}}%
+      }
+      \strng{namehash}{51654cb300c476b0be161aea5937077c}
+      \strng{fullhash}{51654cb300c476b0be161aea5937077c}
+      \strng{fullhashraw}{51654cb300c476b0be161aea5937077c}
+      \strng{bibnamehash}{51654cb300c476b0be161aea5937077c}
+      \strng{authorbibnamehash}{51654cb300c476b0be161aea5937077c}
+      \strng{authornamehash}{51654cb300c476b0be161aea5937077c}
+      \strng{authorfullhash}{51654cb300c476b0be161aea5937077c}
+      \strng{authorfullhashraw}{51654cb300c476b0be161aea5937077c}
+      \field{extraname}{1}
+      \field{labelalpha}{AccBaClim}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{extradate}{1}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{extraalpha}{1}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Title}
+      \field{year}{1990}
+    \endentry
+    % sorting key for 'L16a':
+    % mm,,AccBaClim,Acckerman      Alan     Baff           Bert     Climbi         Clive    ,1990,Title2,0
+    \entry{L16a}{booklet}{}{}
+      \name{author}{3}{}{%
+        {{hash=484a14d69818d8da89ef41d8fddfc53a}{%
+           family={Acckerman},
+           familyi={A\bibinitperiod},
+           given={Alan},
+           giveni={A\bibinitperiod}}}%
+        {{hash=0bb9b47c5e9a5d1356e7ee1ca0a5d41c}{%
+           family={Baff},
+           familyi={B\bibinitperiod},
+           given={Bert},
+           giveni={B\bibinitperiod}}}%
+        {{hash=05e4d4d51407576d03ce0c4552b25a8b}{%
+           family={Climbi},
+           familyi={C\bibinitperiod},
+           given={Clive},
+           giveni={C\bibinitperiod}}}%
+      }
+      \strng{namehash}{51654cb300c476b0be161aea5937077c}
+      \strng{fullhash}{51654cb300c476b0be161aea5937077c}
+      \strng{fullhashraw}{51654cb300c476b0be161aea5937077c}
+      \strng{bibnamehash}{51654cb300c476b0be161aea5937077c}
+      \strng{authorbibnamehash}{51654cb300c476b0be161aea5937077c}
+      \strng{authornamehash}{51654cb300c476b0be161aea5937077c}
+      \strng{authorfullhash}{51654cb300c476b0be161aea5937077c}
+      \strng{authorfullhashraw}{51654cb300c476b0be161aea5937077c}
+      \field{extraname}{2}
+      \field{labelalpha}{AccBaClim}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{extradate}{2}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{extraalpha}{2}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Title2}
+      \field{year}{1990}
+    \endentry
     % sorting key for 'L15':
     % mm,,Acck/Bri/Climbe,Acckerman      Alan     Briff          Bert     Climben        Clive    ,1989,Title,0
     \entry{L15}{unpublished}{}{}
@@ -120,90 +202,8 @@
       \field{title}{Title}
       \field{year}{1989}
     \endentry
-    % sorting key for 'L16':
-    % mm,,AcckBafClimbi,Acckerman      Alan     Baff           Bert     Climbi         Clive    ,1990,Title,0
-    \entry{L16}{booklet}{}{}
-      \name{author}{3}{}{%
-        {{hash=484a14d69818d8da89ef41d8fddfc53a}{%
-           family={Acckerman},
-           familyi={A\bibinitperiod},
-           given={Alan},
-           giveni={A\bibinitperiod}}}%
-        {{hash=0bb9b47c5e9a5d1356e7ee1ca0a5d41c}{%
-           family={Baff},
-           familyi={B\bibinitperiod},
-           given={Bert},
-           giveni={B\bibinitperiod}}}%
-        {{hash=05e4d4d51407576d03ce0c4552b25a8b}{%
-           family={Climbi},
-           familyi={C\bibinitperiod},
-           given={Clive},
-           giveni={C\bibinitperiod}}}%
-      }
-      \strng{namehash}{51654cb300c476b0be161aea5937077c}
-      \strng{fullhash}{51654cb300c476b0be161aea5937077c}
-      \strng{fullhashraw}{51654cb300c476b0be161aea5937077c}
-      \strng{bibnamehash}{51654cb300c476b0be161aea5937077c}
-      \strng{authorbibnamehash}{51654cb300c476b0be161aea5937077c}
-      \strng{authornamehash}{51654cb300c476b0be161aea5937077c}
-      \strng{authorfullhash}{51654cb300c476b0be161aea5937077c}
-      \strng{authorfullhashraw}{51654cb300c476b0be161aea5937077c}
-      \field{extraname}{1}
-      \field{labelalpha}{AcckBafClimbi}
-      \field{sortinit}{A}
-      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
-      \field{extradate}{1}
-      \field{extradatescope}{labelyear}
-      \field{labeldatesource}{}
-      \field{extraalpha}{1}
-      \field{labelnamesource}{author}
-      \field{labeltitlesource}{title}
-      \field{title}{Title}
-      \field{year}{1990}
-    \endentry
-    % sorting key for 'L16a':
-    % mm,,AcckBafClimbi,Acckerman      Alan     Baff           Bert     Climbi         Clive    ,1990,Title2,0
-    \entry{L16a}{booklet}{}{}
-      \name{author}{3}{}{%
-        {{hash=484a14d69818d8da89ef41d8fddfc53a}{%
-           family={Acckerman},
-           familyi={A\bibinitperiod},
-           given={Alan},
-           giveni={A\bibinitperiod}}}%
-        {{hash=0bb9b47c5e9a5d1356e7ee1ca0a5d41c}{%
-           family={Baff},
-           familyi={B\bibinitperiod},
-           given={Bert},
-           giveni={B\bibinitperiod}}}%
-        {{hash=05e4d4d51407576d03ce0c4552b25a8b}{%
-           family={Climbi},
-           familyi={C\bibinitperiod},
-           given={Clive},
-           giveni={C\bibinitperiod}}}%
-      }
-      \strng{namehash}{51654cb300c476b0be161aea5937077c}
-      \strng{fullhash}{51654cb300c476b0be161aea5937077c}
-      \strng{fullhashraw}{51654cb300c476b0be161aea5937077c}
-      \strng{bibnamehash}{51654cb300c476b0be161aea5937077c}
-      \strng{authorbibnamehash}{51654cb300c476b0be161aea5937077c}
-      \strng{authornamehash}{51654cb300c476b0be161aea5937077c}
-      \strng{authorfullhash}{51654cb300c476b0be161aea5937077c}
-      \strng{authorfullhashraw}{51654cb300c476b0be161aea5937077c}
-      \field{extraname}{2}
-      \field{labelalpha}{AcckBafClimbi}
-      \field{sortinit}{A}
-      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
-      \field{extradate}{2}
-      \field{extradatescope}{labelyear}
-      \field{labeldatesource}{}
-      \field{extraalpha}{2}
-      \field{labelnamesource}{author}
-      \field{labeltitlesource}{title}
-      \field{title}{Title2}
-      \field{year}{1990}
-    \endentry
     % sorting key for 'L17':
-    % mm,,AckkBafClimbi,Ackkerman      Alan     Baff           Bert     Climbi         Clive    ,1911,Title,0
+    % mm,,AckBaClim,Ackkerman      Alan     Baff           Bert     Climbi         Clive    ,1911,Title,0
     \entry{L17}{report}{}{}
       \name{author}{3}{}{%
         {{hash=d24fdb53ddc36086f32a53bd667f115c}{%
@@ -231,7 +231,7 @@
       \strng{authorfullhash}{da1620b372726a7dff893adbcd7acb92}
       \strng{authorfullhashraw}{da1620b372726a7dff893adbcd7acb92}
       \field{extraname}{1}
-      \field{labelalpha}{AckkBafClimbi}
+      \field{labelalpha}{AckBaClim}
       \field{sortinit}{A}
       \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
       \field{extradate}{1}
@@ -244,7 +244,7 @@
       \field{year}{1911}
     \endentry
     % sorting key for 'L17a':
-    % mm,,AckkBafClimbi,Ackkerman      Alan     Baff           Bert     Climbi         Clive    ,1911,Title2,0
+    % mm,,AckBaClim,Ackkerman      Alan     Baff           Bert     Climbi         Clive    ,1911,Title2,0
     \entry{L17a}{report}{}{}
       \name{author}{3}{}{%
         {{hash=d24fdb53ddc36086f32a53bd667f115c}{%
@@ -272,7 +272,7 @@
       \strng{authorfullhash}{da1620b372726a7dff893adbcd7acb92}
       \strng{authorfullhashraw}{da1620b372726a7dff893adbcd7acb92}
       \field{extraname}{2}
-      \field{labelalpha}{AckkBafClimbi}
+      \field{labelalpha}{AckBaClim}
       \field{sortinit}{A}
       \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
       \field{extradate}{2}
@@ -1843,7 +1843,7 @@
       \strng{authorfullhash}{51654cb300c476b0be161aea5937077c}
       \strng{authorfullhashraw}{51654cb300c476b0be161aea5937077c}
       \field{extraname}{1}
-      \field{labelalpha}{AcckBafClimbi}
+      \field{labelalpha}{AccBaClim}
       \field{sortinit}{A}
       \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
       \field{extradate}{1}
@@ -1884,7 +1884,7 @@
       \strng{authorfullhash}{51654cb300c476b0be161aea5937077c}
       \strng{authorfullhashraw}{51654cb300c476b0be161aea5937077c}
       \field{extraname}{2}
-      \field{labelalpha}{AcckBafClimbi}
+      \field{labelalpha}{AccBaClim}
       \field{sortinit}{A}
       \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
       \field{extradate}{2}
@@ -1963,7 +1963,7 @@
       \strng{authorfullhash}{da1620b372726a7dff893adbcd7acb92}
       \strng{authorfullhashraw}{da1620b372726a7dff893adbcd7acb92}
       \field{extraname}{1}
-      \field{labelalpha}{AckkBafClimbi}
+      \field{labelalpha}{AckBaClim}
       \field{sortinit}{A}
       \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
       \field{extradate}{1}
@@ -2004,7 +2004,7 @@
       \strng{authorfullhash}{da1620b372726a7dff893adbcd7acb92}
       \strng{authorfullhashraw}{da1620b372726a7dff893adbcd7acb92}
       \field{extraname}{2}
-      \field{labelalpha}{AckkBafClimbi}
+      \field{labelalpha}{AckBaClim}
       \field{sortinit}{A}
       \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
       \field{extradate}{2}

@@ -201,28 +201,6 @@ struct Extract<'a> {
     btmsgs: Vec<BtMsg>,
 }
 
-/// Noncharacters (U+FDD0..U+FDEF, U+xFFFE, U+xFFFF) → `\x{FDD0}` (what
-/// PerlIO's :encoding(UTF-8) layer writes for them, `FB_PERLQQ`).
-fn replace_noncharacters(s: Cow<'_, str>) -> Cow<'_, str> {
-    let is_nonchar = |c: char| {
-        let v = c as u32;
-        (v & 0xFFFE) == 0xFFFE || (0xFDD0..=0xFDEF).contains(&v)
-    };
-    // Their UTF-8 forms start with 0xEF (BMP) or 0xF0..0xF4 (other planes).
-    if !s.bytes().any(|b| b >= 0xEF) || !s.chars().any(is_nonchar) {
-        return s;
-    }
-    let mut o = String::with_capacity(s.len() + 8);
-    for c in s.chars() {
-        if is_nonchar(c) {
-            o.push_str(&format!("\\x{{{:04X}}}", c as u32));
-        } else {
-            o.push(c);
-        }
-    }
-    Cow::Owned(o)
-}
-
 /// `\R` → `\n`.
 fn normalise_newlines(s: &str) -> Cow<'_, str> {
     // Every `\R` other than `\n` contains one of these bytes (U+0085 is
@@ -445,7 +423,7 @@ pub fn extract_entries(
                     st.section.del_citekey(wanted);
                     prune_orig_order(ctx, filename, wanted);
                     ctx.log.biber_warn(format!(
-                        "Entry with key '{wanted}' in section '{secnum}' is cited and found but not created (likely due to sourcemap)"
+                        "Entry with key '{wanted}' in section '{secnum}' is cited and found but not created"
                     ));
                 }
                 found.insert(wanted.as_str());
@@ -462,7 +440,7 @@ pub fn extract_entries(
                         st.section.del_citekey(wanted);
                         prune_orig_order(ctx, filename, &rk);
                         ctx.log.biber_warn(format!(
-                            "Entry with key '{rk}' in section '{secnum}' is cited and found but not created (likely due to sourcemap)"
+                            "Entry with key '{rk}' in section '{secnum}' is cited and found but not created"
                         ));
                     }
                     if st.section.citekeys_h.contains(wanted) {
@@ -550,9 +528,6 @@ fn cache_data(
     let nfd_text = perl_compat::unicode::nfd(text);
     let buf = nfd_text.strip_prefix('\u{feff}').unwrap_or(&nfd_text);
     let buf = normalise_newlines(buf);
-    // (biber writes this buffer to its temp file through PerlIO's
-    // :encoding(UTF-8) layer: noncharacters become `\x{FDD0}`, BB-200)
-    let buf = replace_noncharacters(buf);
 
     // Pass 1 (parse_decode)
     info!(ctx.log, "LaTeX decoding ...");
@@ -584,10 +559,7 @@ fn cache_data(
     }
     // The pass-1 text, one piece per entry: the values are decoded in
     // parallel, then laid out in order (each entry and field on its
-    // original line, which depends on what came before). biber writes the
-    // decoded buffer to its temp file through PerlIO's :encoding(UTF-8)
-    // layer (slurp_switchw), which writes noncharacters (e.g. from
-    // `\char"FDD0`) as `\x{FDD0}`.
+    // original line, which depends on what came before).
     let decoded: Vec<Vec<String>> = par::map(&p1.entries, |e| {
         if e.metatype != btparse::Metatype::Regular {
             return Vec::new();
@@ -608,10 +580,6 @@ fn cache_data(
         Some(last) => last.push_str(&end),
         None => pieces.push(end),
     }
-    let pieces: Vec<String> = pieces
-        .into_iter()
-        .map(|p| replace_noncharacters(Cow::Owned(p)).into_owned())
-        .collect();
     let kinds: Vec<btparse::Metatype> = p1.entries.iter().map(|e| e.metatype).collect();
     // Pass 1's entries and the input text are done with: free them before
     // pass 2 builds the cache (a large file is three copies otherwise).

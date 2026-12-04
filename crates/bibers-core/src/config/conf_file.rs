@@ -88,6 +88,7 @@ pub fn conf_force_array(n: &str) -> bool {
             | "member"
             | "noinit"
             | "nolabel"
+            | "nolabelwidthcount"
             | "alsoset"
             | "constraints"
             | "constraint"
@@ -333,10 +334,11 @@ pub fn apply_conf(cfg: &mut Config, conf: &XHash) -> ConfNotes {
                     }
                 }
             }
-            "nosort" | "noinit" | "nolabel" => {
-                // `<noinit><option value=".."/></noinit>`; `noinit` and
-                // `nolabel` are force-arrayed and only the first element is
-                // read (Config.pm:576-584).
+            "nosort" | "noinit" | "nolabel" | "nolabelwidthcount" => {
+                // `<noinit><option value=".."/></noinit>`; `noinit`, `nolabel`
+                // and (since biber 2.24, BB-211) `nolabelwidthcount` are
+                // force-arrayed and only the first element is read
+                // (Config.pm:577-586).
                 let mut pats = Vec::new();
                 for h in XHashList::of(v).into_iter().take(1) {
                     for o in h.list("option").hashes() {

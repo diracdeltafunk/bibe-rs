@@ -1,6 +1,6 @@
 # bibe-rs
 
-A fast, behaviour-compatible Rust port of [biber](https://github.com/plk/biber), the biblatex backend. The binary is called **`bibers`**. It aims to produce byte-identical `.bbl` output to the latest biber (currently 2.23), while being much faster. bibers' version number follows biber's: bibers 2.23.x is compatible with biber 2.23.
+A fast, behaviour-compatible Rust port of [biber](https://github.com/plk/biber), the biblatex backend. The binary is called **`bibers`**. It aims to produce byte-identical `.bbl` output to the latest biber (currently 2.24), while being much faster. bibers' version number follows biber's: bibers 2.24.x is compatible with biber 2.24.
 
 🤖 This project is entirely vibecoded -- 100% of the code was written by Claude Opus 5.5.
 
@@ -15,7 +15,7 @@ As a preview, it hasn't yet met the variety of real documents biber has. If bibe
 - [SECURITY.md](SECURITY.md): reporting security issues.
 - [docs/biber-bugs.md](docs/biber-bugs.md): bugs found in biber itself, some reported upstream ([docs/upstream/](docs/upstream/)).
 - [docs/research/](docs/research/): subsystem deep-dives into biber (written for 2.22).
-- `vendor/biber`: upstream biber, pinned at `v2.23` (git submodule).
+- `vendor/biber`: upstream biber, pinned at `v2.24` (git submodule).
 
 ## Speed
 
@@ -68,7 +68,7 @@ Each [release](https://github.com/diracdeltafunk/bibe-rs/releases) has an archiv
 1. Download the archive for your platform and `SHA256SUMS`, and check the archive:
    `shasum -a 256 -c SHA256SUMS --ignore-missing` (on Windows: `Get-FileHash bibers-….zip` and compare).
 2. Unpack it and put `bibers` in a directory on your `PATH`, for example `~/.local/bin` or `/usr/local/bin` (on Windows, any folder listed in the `Path` environment variable).
-3. Check: `bibers --version` prints `bibers version: <version> (biber 2.23 compatible)`.
+3. Check: `bibers --version` prints `bibers version: <version> (biber 2.24 compatible)`.
 
 The binaries are not code-signed. On macOS, if Gatekeeper refuses to run a copy downloaded with a browser, remove the quarantine flag: `xattr -d com.apple.quarantine bibers`. On Windows, SmartScreen may warn the first time you run `bibers.exe`; choose "More info" and then "Run anyway".
 
@@ -86,7 +86,7 @@ This installs `bibers` into `~/.cargo/bin`.
 
 ## Using bibers instead of biber
 
-bibers takes biber's command line and `biber.conf`, reads the same `.bcf` and writes the same `.bbl` and `.blg`, so anything that runs `biber` can run `bibers` instead. Your documents don't change: keep `backend=biber` in biblatex. bibers implements biber 2.23, which goes with biblatex 3.22 (control file format 3.11); like biber, it stops with an error on a `.bcf` from a biblatex that needs a different biber.
+bibers takes biber's command line and `biber.conf`, reads the same `.bcf` and writes the same `.bbl` and `.blg`, so anything that runs `biber` can run `bibers` instead. Your documents don't change: keep `backend=biber` in biblatex. bibers implements biber 2.24, which goes with biblatex 3.22 (control file format 3.11); like biber, it stops with an error on a `.bcf` from a biblatex that needs a different biber.
 
 ### latexmk
 
@@ -183,14 +183,14 @@ To make every tool use bibers without configuring each one, put a `biber` that r
 ```sh
 mkdir -p ~/.local/bin
 ln -s "$(command -v bibers)" ~/.local/bin/biber   # ~/.local/bin must come before TeX's bin directory in PATH
-biber --version                                    # bibers version: … (biber 2.23 compatible)
+biber --version                                    # bibers version: … (biber 2.24 compatible)
 ```
 
 On Windows, copy `bibers.exe` to `biber.exe` in a folder that comes before TeX Live's or MiKTeX's `bin` folder in `Path`. Prefer this to overwriting the distribution's own `biber`: the distribution's updater (`tlmgr`, the MiKTeX console) may restore it, and removing the link brings biber back. A shell alias (`alias biber=bibers`) only affects commands you type in that shell, not editors or latexmk.
 
 Before replacing biber, check [docs/compat.md](docs/compat.md) for the differences that might matter to you. The main ones:
 
-- **Version and banner:** `biber --version` and the log banner say `bibers` (`This is bibers <version> (biber 2.23 compatible)`, DC-040), so scripts that parse biber's version string see a different one.
+- **Version and banner:** `biber --version` and the log banner say `bibers` (`This is bibers <version> (biber 2.24 compatible)`, DC-040), so scripts that parse biber's version string see a different one.
 - **Dropped or unsupported:** the deprecated `bblxml` and `dot` output formats and `bibjson` (DC-020–022), `--validate-bblxml` (DC-033), and the `UTF-7`, `gsm0338` and `MIME-*` encodings (DC-034) give an error.
 - **Perl in sourcemaps:** Perl code in sourcemap replacement strings is not executed (DC-023), and user regexes run on PCRE2 behind a Perl-syntax layer, so a few Perl-only constructs are rejected with an error (DC-036).
 - **Fixes:** inputs that crash, hang or lose data in biber give an error or the intended result in bibers, and output that depends on Perl hash order in biber is deterministic (§1 of compat.md). Everything else, including biber's output-affecting bugs, is reproduced by default (§2).

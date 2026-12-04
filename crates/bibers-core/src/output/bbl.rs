@@ -1702,60 +1702,26 @@ pub(crate) fn find_output_encoding(ctx: &mut Ctx) -> Result<Encoding, Fatal> {
 
 /// The bytes to write for an output text in pieces, each piece one string
 /// written with `out()` to a handle from `open_output` (Utils.pm, biber
-/// 2.23). UTF-8 output goes through a PerlIO `:encoding` layer
-/// (noncharacters become `\x{XXXX}` in `utf-8-strict`) and reuses the
-/// pieces unless that changes them; other encodings encode each piece on its
-/// own ([`Encoding::encode_strings`]).
+/// 2.24). UTF-8 output goes through a plain `:utf8` layer, so the pieces are
+/// written unchanged (noncharacters included, BB-200); other encodings encode
+/// each piece on its own ([`Encoding::encode_strings`]).
 pub fn encode_output_text(ctx: &mut Ctx, text: Text) -> Result<Vec<Vec<u8>>, Fatal> {
-    let pieces: Vec<&str> = text.pieces().iter().map(String::as_str).collect();
-    Ok(match utf8_output(ctx, &pieces)? {
-        Ok(()) => text
-            .into_pieces()
-            .into_iter()
-            .map(String::into_bytes)
-            .collect(),
-        Err(e) if e.is_utf8() => vec![e.encode_layer(&text.into_string())],
-        Err(e) => {
-            let (open, mut out) = e.encode_strings(&pieces);
-            out.insert(0, open);
-            out
-        }
-    })
-}
-
-/// `Ok(Ok(()))` if the output encoding writes `text` unchanged, else the
-/// encoding to use.
-fn utf8_output(ctx: &mut Ctx, text: &[&str]) -> Result<Result<(), Encoding>, Fatal> {
     let enc = if output_encoding_name(ctx) == "UTF-8" {
         Encoding::UTF8
     } else {
         find_output_encoding(ctx)?
     };
-    // Fast path: lax `utf8` copies; `utf-8-strict` writes valid UTF-8
-    // unchanged except for noncharacters, and a character cut by a buffer
-    // boundary is carried whole into the next buffer (STOP_AT_PARTIAL), so
-    // the chunking is unobservable.
-    if enc.is_utf8() && (enc.name() == "utf8" || !text.iter().any(|t| has_noncharacter(t))) {
-        return Ok(Ok(()));
+    if enc.is_utf8() {
+        return Ok(text
+            .into_pieces()
+            .into_iter()
+            .map(String::into_bytes)
+            .collect());
     }
-    Ok(Err(enc))
-}
-
-/// Does `s` contain a Unicode noncharacter (U+FDD0..U+FDEF or U+xFFFE/
-/// U+xFFFF)? Their UTF-8 forms all start with `EF` (BMP) or `F0`..`F4`, so
-/// only those lead bytes are decoded.
-fn has_noncharacter(s: &str) -> bool {
-    let b = s.as_bytes();
-    let mut i = 0;
-    while let Some(off) = b[i..].iter().position(|&x| x == 0xEF || x >= 0xF0) {
-        i += off;
-        let c = s[i..].chars().next().expect("char boundary") as u32;
-        if (c & 0xFFFE) == 0xFFFE || (0xFDD0..=0xFDEF).contains(&c) {
-            return true;
-        }
-        i += 1;
-    }
-    false
+    let pieces: Vec<&str> = text.pieces().iter().map(String::as_str).collect();
+    let (open, mut out) = enc.encode_strings(&pieces);
+    out.insert(0, open);
+    Ok(out)
 }
 
 /// Append `NFC(s)` to `out`, normalising only the non-ASCII stretches. An
@@ -2130,24 +2096,6 @@ mod tests {
             push_nfc(&mut out, &s);
             assert_eq!(out, nfc(&s), "{s:?}");
         }
-    }
-
-    #[test]
-    fn utf8_output_fast_path() {
-        for s in [
-            "abc",
-            "é\u{FDD0}x",
-            "a\u{FFFE}",
-            "\u{1FFFF}z",
-            "\u{FDEF}",
-            "\u{FDF0}\u{FFFD}",
-        ] {
-            let slow = Encoding::UTF8.encode_layer(s);
-            assert_eq!(slow == s.as_bytes(), !has_noncharacter(s), "{s:?}");
-        }
-        let long = "é".repeat(3000) + "\u{10FFFF}";
-        assert!(has_noncharacter(&long));
-        assert!(!has_noncharacter(&long[..6000]));
     }
 
     #[test]

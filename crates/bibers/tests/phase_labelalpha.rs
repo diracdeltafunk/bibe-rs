@@ -273,17 +273,15 @@ fn pairs(v: &[(&str, &str)]) -> Vec<(String, String)> {
         .collect()
 }
 
-/// BB-094 fixed: the second list builds its own `v` cache from given names.
+/// BB-094 (fixed in biber 2.24): the second list builds its own `v` cache
+/// from given names.
 #[test]
 fn bb094_fixed() {
     let id = "bugs/bb-094-labelcache-field-key";
-    let Some(l2) = fixed_labels(id, "L2", &[Quirk::LabelcacheFieldKey]) else {
+    let Some(l2) = fixed_labels(id, "L2", &[]) else {
         return;
     };
     assert_eq!(l2, pairs(&[("a", "Jo00"), ("b", "Jan01"), ("c", "Jac02")]));
-    // reproduced (default): the family-name cache is reused, name parts are lost
-    let l2 = fixed_labels(id, "L2", &[]).unwrap();
-    assert_eq!(l2, pairs(&[("a", "00"), ("b", "01"), ("c", "02")]));
 }
 
 /// BB-096 (fixed in biber 2.23): a fixed width index of 0 applies (`C` for
