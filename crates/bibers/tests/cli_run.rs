@@ -220,6 +220,7 @@ fn retired_quirk_names_warn() {
     assert_eq!(
         stderr,
         "bibers: WARN - quirk 'zero-is-empty' no longer exists (biber 2.23 fixed it); ignoring\n\
+         bibers: WARN - quirk 'sort-column-type' no longer exists (biber 2.24 fixed it); ignoring\n\
          bibers: WARN - quirk 'sortkey-eval' no longer exists (biber 2.23 fixed it); ignoring\n"
     );
     assert_eq!(run(d.path(), &["--fix-quirks=zero-is-empty,bogus", "x"]), 2);

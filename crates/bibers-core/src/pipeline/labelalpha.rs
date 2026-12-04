@@ -471,15 +471,12 @@ impl<'a> Gen<'a> {
     fn cache_key(&self, field: &str, nameparts: Option<&[String]>, attrs: &XHash) -> String {
         let mut parts: Vec<&str> = vec![field, self.listname];
         parts.extend(nameparts.unwrap_or_default().iter().map(String::as_str));
-        parts.extend(
-            [
-                "substring_width",
-                "substring_width_max",
-                "substring_fixed_threshold",
-            ]
-            .into_iter()
-            .map(|k| attr(attrs, k).unwrap_or("")),
-        );
+        parts.extend([
+            attr(attrs, "substring_width").unwrap_or(""),
+            attr(attrs, "substring_width_max").unwrap_or(""),
+            // `_labelpart` defaults it to 1 on the part (Internals.pm:366)
+            attr(attrs, "substring_fixed_threshold").unwrap_or("1"),
+        ]);
         parts.join("\u{10FFFD}")
     }
 

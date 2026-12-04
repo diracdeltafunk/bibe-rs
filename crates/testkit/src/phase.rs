@@ -3,8 +3,8 @@
 //! [`phase_dumps`] runs the source-built biber (oracle O3) on a corpus case
 //! with `tools/oracle/probes/pipeline/BiberPhaseDump.pm` loaded, which writes
 //! biber's full section state after every processing phase. Results are
-//! cached under `target/phase-dumps/<case-id>/` (keyed by the case inputs), so
-//! repeated test runs are cheap.
+//! cached under `target/phase-dumps/<case-id>/<fingerprint>/` (keyed by the
+//! case inputs and the oracle), so repeated test runs are cheap.
 //!
 //! A pipeline phase is tested by loading the dump *before* it into the Rust
 //! model, running the Rust phase, dumping, and diffing against biber's dump
@@ -95,16 +95,16 @@ pub fn phase_dumps(case: &Case, corpus_root: &Path) -> Result<Vec<PhaseDump>> {
         bail!("oracle O3 not built (tools/oracle/build-perl-oracle.sh)");
     }
     let fp = inputs_fingerprint(case, corpus_root)?;
-    let dir = repo_root()
+    // One directory per fingerprint: a stale cache is never deleted while
+    // another test may be reading it (replacing it in place raced).
+    let case_dir = repo_root()
         .join("target/phase-dumps")
         .join(case.id.replace('/', "__"));
-    let stamp = dir.join("FINGERPRINT");
-    let fresh =
-        dir.join("dumps").is_dir() && std::fs::read_to_string(&stamp).is_ok_and(|s| s == fp);
-    if !fresh {
+    let dir = case_dir.join(&fp);
+    if !dir.join("dumps").is_dir() {
         // Generate into a private directory and rename it into place, so
         // tests running in parallel never see a half-written cache.
-        let tmp = dir.with_extension(format!(
+        let tmp = case_dir.join(format!(
             "tmp-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
@@ -133,19 +133,23 @@ pub fn phase_dumps(case: &Case, corpus_root: &Path) -> Result<Vec<PhaseDump>> {
         // biber may legitimately exit non-zero (error cases); dumps up to the
         // failure are still useful.
         let _ = status;
-        std::fs::write(tmp.join("FINGERPRINT"), &fp)?;
-        // Replace a stale cache; if another process installed a fresh one
-        // meanwhile, keep theirs.
-        let now_fresh = std::fs::read_to_string(&stamp).is_ok_and(|s| s == fp);
-        if now_fresh {
+        if std::fs::rename(&tmp, &dir).is_err() {
+            // Another process installed this fingerprint first; use theirs.
             std::fs::remove_dir_all(&tmp).ok();
         } else {
-            if dir.exists() {
-                std::fs::remove_dir_all(&dir).ok();
-            }
-            if std::fs::rename(&tmp, &dir).is_err() {
-                // Lost a race with another process; use its result.
-                std::fs::remove_dir_all(&tmp).ok();
+            // Best effort: drop caches for older fingerprints (and the
+            // pre-fingerprint layout), which nothing reads any more.
+            for e in std::fs::read_dir(&case_dir)?.flatten() {
+                let name = e.file_name();
+                let name = name.to_string_lossy();
+                if name != fp && !name.starts_with("tmp-") {
+                    let p = e.path();
+                    if p.is_dir() {
+                        std::fs::remove_dir_all(&p).ok();
+                    } else {
+                        std::fs::remove_file(&p).ok();
+                    }
+                }
             }
         }
     }

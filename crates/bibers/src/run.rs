@@ -244,9 +244,9 @@ pub fn setup(args: &[String], env: &Env) -> SetupResult {
     if let Some(Val::Scalar(list)) = opts.remove("fix_quirks") {
         match quirks.apply_fix_list(&list) {
             Ok(retired) => {
-                for name in retired {
+                for (name, fixed_in) in retired {
                     eprint_flush(&format!(
-                        "bibers: WARN - quirk '{name}' no longer exists (biber 2.23 fixed it); ignoring\n"
+                        "bibers: WARN - quirk '{name}' no longer exists (biber {fixed_in} fixed it); ignoring\n"
                     ));
                 }
             }
