@@ -426,17 +426,21 @@ pub fn sort_list(ctx: &mut Ctx, st: &mut SectionState, list: usize) -> Result<()
                         match str_key(&mut objs, &mut colls, &cols, &mut cache, i, v) {
                             Ok(Some(k)) => Cell::Str(k),
                             Ok(None) => Cell::Undef,
-                            Err(e) => return biber_error!(ctx.log, "Invalid collation options: {e}"),
+                            Err(e) => {
+                                return biber_error!(ctx.log, "Invalid collation options: {e}");
+                            }
                         }
                     });
                 }
                 continue;
             }
-            row.push(match str_key(&mut objs, &mut colls, &cols, &mut cache, i, v) {
-                Ok(Some(k)) => Cell::Str(k),
-                Ok(None) => Cell::Undef,
-                Err(e) => return biber_error!(ctx.log, "Invalid collation options: {e}"),
-            });
+            row.push(
+                match str_key(&mut objs, &mut colls, &cols, &mut cache, i, v) {
+                    Ok(Some(k)) => Cell::Str(k),
+                    Ok(None) => Cell::Undef,
+                    Err(e) => return biber_error!(ctx.log, "Invalid collation options: {e}"),
+                },
+            );
         }
         rows.push(row);
     }

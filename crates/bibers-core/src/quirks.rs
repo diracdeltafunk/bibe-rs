@@ -209,7 +209,9 @@ mod tests {
     fn retired_names_are_ignored_once() {
         let mut q = Quirks::default();
         let retired = q
-            .apply_fix_list("zero-is-empty,entry-scoped-options-ignored, zero-is-empty,sort-column-type")
+            .apply_fix_list(
+                "zero-is-empty,entry-scoped-options-ignored, zero-is-empty,sort-column-type",
+            )
             .unwrap();
         assert_eq!(retired, ["zero-is-empty", "sort-column-type"]);
         assert!(!q.on(Quirk::EntryScopedOptionsIgnored));

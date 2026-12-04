@@ -472,9 +472,13 @@ impl<'a> Gen<'a> {
         let mut parts: Vec<&str> = vec![field, self.listname];
         parts.extend(nameparts.unwrap_or_default().iter().map(String::as_str));
         parts.extend(
-            ["substring_width", "substring_width_max", "substring_fixed_threshold"]
-                .into_iter()
-                .map(|k| attr(attrs, k).unwrap_or("")),
+            [
+                "substring_width",
+                "substring_width_max",
+                "substring_fixed_threshold",
+            ]
+            .into_iter()
+            .map(|k| attr(attrs, k).unwrap_or("")),
         );
         parts.join("\u{10FFFD}")
     }
