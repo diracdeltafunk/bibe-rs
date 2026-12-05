@@ -1,4 +1,4 @@
-<!-- Draft upstream issue for plk/biber. Not yet posted. Tracks BB-202 (docs/biber-bugs.md). -->
+<!-- Draft upstream issue for plk/biber. Posted as https://github.com/plk/biber/issues/586 (2026-12-05). Tracks BB-202 (docs/biber-bugs.md). -->
 
 **Title:** Citing an `ids` alias of an entry that is skipped (bad name) crashes biber in `get_dependents`
 
