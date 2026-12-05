@@ -16,8 +16,10 @@ crates/bibers/tests/data/getopt.jsonl.
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../.."))
@@ -33,17 +35,27 @@ def run_probe(mode, jobs):
 
 def config():
     corpus = os.path.join(ROOT, "tests/corpus")
-    jobs = []
-    for dirpath, _, files in sorted(os.walk(corpus)):
-        if "case.toml" not in files:
-            continue
-        case = tomllib.load(open(os.path.join(dirpath, "case.toml"), "rb"))
-        args = case.get("args", [])
-        if "--tool" in args or not any(f.endswith(".bcf") for f in files):
-            continue
-        rel = os.path.relpath(dirpath, corpus)
-        jobs.append({"id": rel, "dir": dirpath, "args": args})
-    results = run_probe("config", jobs)
+    # Each case runs in a copy of its inputs (as the corpus harness does), so
+    # whatever biber writes (e.g. --convert-control's .html) stays out of the
+    # corpus.
+    with tempfile.TemporaryDirectory(prefix="bcf-vectors-") as work:
+        jobs = []
+        for dirpath, _, files in sorted(os.walk(corpus)):
+            if "case.toml" not in files:
+                continue
+            case = tomllib.load(open(os.path.join(dirpath, "case.toml"), "rb"))
+            args = case.get("args", [])
+            if "--tool" in args or not any(f.endswith(".bcf") for f in files):
+                continue
+            rel = os.path.relpath(dirpath, corpus)
+            d = os.path.join(work, rel.replace(os.sep, "__"))
+            os.makedirs(d)
+            for f in files:
+                shutil.copy(os.path.join(dirpath, f), d)
+            for f in case.get("shared", []):
+                shutil.copy(os.path.join(corpus, "shared", f), d)
+            jobs.append({"id": rel, "dir": d, "args": args})
+        results = run_probe("config", jobs)
     outdir = os.path.join(ROOT, "crates/bibers-core/tests/data/bcf")
     pooldir = os.path.join(outdir, "pool")
     os.makedirs(pooldir, exist_ok=True)
