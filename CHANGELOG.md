@@ -2,7 +2,7 @@
 
 All notable changes to bibers are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [2.24.0] - unreleased
+## [2.24.0] - 2026-12-05
 
 bibers now follows **biber 2.24** (released 2026-12-02). biber 2.24 fixes the eight bugs we reported from the 2.23 port (plk/biber#571–578), so bibers drops its own workarounds for them.
 
