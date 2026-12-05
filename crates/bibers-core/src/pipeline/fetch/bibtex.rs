@@ -437,13 +437,18 @@ pub fn extract_entries(
                         ctx, st, opts, &mut x, &mut stage, None, &rk, &entry, filename, &mut rkeys,
                     )?;
                     if !created {
+                        // biber deletes the citekey with the alias still set,
+                        // which `has_citekey` resolves to the uncreated entry,
+                        // so the alias stays cited and get_dependents dies
+                        // (BB-202). Drop the alias first, then the citekey,
+                        // as for any entry found but not created (DC-074).
+                        st.section.citekey_alias.remove(wanted.as_str());
                         st.section.del_citekey(wanted);
                         prune_orig_order(ctx, filename, &rk);
                         ctx.log.biber_warn(format!(
                             "Entry with key '{rk}' in section '{secnum}' is cited and found but not created"
                         ));
-                    }
-                    if st.section.citekeys_h.contains(wanted) {
+                    } else if st.section.citekeys_h.contains(wanted) {
                         st.section.add_citekeys(std::slice::from_ref(&rk));
                     }
                 }
@@ -1092,7 +1097,7 @@ fn create_entry(
             ds: ds(key),
             raw,
             tbkey,
-            src: Some(Arc::clone(entry)),
+            src: Some((datasource.to_string(), Arc::clone(entry))),
         });
     }
     for (i, e) in outcome.new_entries.into_iter().enumerate() {
@@ -1279,8 +1284,11 @@ struct CreateJob {
     raw: RawEntry,
     tbkey: String,
     ds: String,
-    /// The cached entry (for the main entry, not for source-map-created ones).
-    src: Option<Arc<btparse::Entry>>,
+    /// The data file and the cached entry (for the main entry, not for
+    /// source-map-created ones). Text::BibTeX's name diagnostics give the
+    /// entry's own file (`$entry->filename`), which `ds` lacks for the real
+    /// key of a cited alias (only the alias is in `keytods`).
+    src: Option<(String, Arc<btparse::Entry>)>,
 }
 
 /// `_create_entry` (bibtex.pm:940) up to the section changes: builds the
@@ -1293,7 +1301,7 @@ fn build_entry(ctx: &Ctx, opts: &FetchOpts, secnum: &str, job: &CreateJob) -> Bu
         skip_rawdata: ctx.run.skip_rawdata,
         log: ctx.log.fork(),
         btmsgs: Vec::new(),
-        src: job.src.as_deref().map(|e| (job.ds.as_str(), e)),
+        src: job.src.as_ref().map(|(f, e)| (f.as_str(), e.as_ref())),
         names: NameArena::default(),
         options: Vec::new(),
         annotations: Vec::new(),

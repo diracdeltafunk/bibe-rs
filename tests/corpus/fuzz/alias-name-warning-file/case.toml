@@ -1,0 +1,5 @@
+description = "A Text::BibTeX name warning for an entry cited only through its ids alias names the data file (bibers left the file name out before 2.24.0; found while fixing BB-202)"
+source = "hand-made from fuzz/bb-202-skipped-entry-alias-crash"
+args = ["--noconf", "alphabetic.bcf"]
+outputs = ["alphabetic.bbl"]
+tags = ["suite:fuzz", "template:styles/alphabetic"]

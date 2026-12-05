@@ -1,0 +1,4 @@
+oracle = "bibers"
+oracle_version = "bibers version: 2.24.0 (biber 2.24 compatible)"
+exit_code = 0
+deterministic = true

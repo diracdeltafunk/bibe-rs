@@ -16,6 +16,11 @@ bibers now follows **biber 2.24** (released 2026-12-02). biber 2.24 fixes the ei
 - **biber.conf:** `<nolabelwidthcount>` is read (plk/biber#576).
 - **Warnings:** the "uses the sorting template '…', which is not defined" warning is given for every data list that names an undefined template, not only the first (plk/biber#574).
 
+### Fixed
+
+- **Cited alias of a skipped entry:** citing an `ids` alias of an entry that is skipped (for example because of a bad name) crashes biber 2.24; bibers drops the citation with the usual warnings, as for the entry itself (DC-074, reported upstream as BB-202).
+- Text::BibTeX name warnings for an entry reached only through a cited alias now name the data file, as biber's do.
+
 ### Removed
 
 - Quirks `sort-column-type` and `labelcache-field-key` (biber 2.24 fixed both bugs); `--fix-quirks` ignores their names with a warning. Deliberate differences DC-073 and DC-081 are gone too: biber 2.24 behaves as bibers did.

@@ -1,0 +1,4 @@
+oracle = "o3"
+oracle_version = "biber version: 2.24"
+exit_code = 0
+deterministic = true

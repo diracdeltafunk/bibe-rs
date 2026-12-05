@@ -1,0 +1,6 @@
+description = "BB-202: citing an ids alias of an entry skipped for a bad name (author={,}) crashes biber 2.24 (get_dependents); bibers drops the citation as for any entry found but not created (DC-074)"
+source = "cargo xtask fuzz (seed 225, input 961, template styles/alphabetic), minimised by cargo xtask fuzz-min"
+args = ["--noconf", "alphabetic.bcf"]
+outputs = ["alphabetic.bbl"]
+tags = ["suite:fuzz", "template:styles/alphabetic", "bug:BB-202", "perl-die"]
+allow = ["DC-074"]
