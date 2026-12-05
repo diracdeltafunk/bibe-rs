@@ -1,0 +1,3 @@
+WARN - BibTeX subsystem: fuzz.bib, line 3, name 1, warning: comma(s) at end of name (removing)
+WARN - Entry with key 'K2' in section '0' is cited and found but not created
+WARN - Name "," in key 'K2' has no family part: skipping entry 'K2'

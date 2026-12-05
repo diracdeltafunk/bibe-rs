@@ -1,3 +1,6 @@
+WARN - Entry with key 'relnull2' in section '0' is cited and found but not created
+WARN - I didn't find a database entry for crossref 'relnull2' in entry 'relnull1' - ignoring (section 0)
 WARN - I didn't find a database entry for related entry 'missing1' in entry 'key1' - ignoring (section 0)
 WARN - I didn't find a database entry for related entry 'missing2' in entry 'c2' - ignoring (section 0)
 WARN - I didn't find a database entry for related entry 'missing3' in entry 'c3' - ignoring (section 0)
+WARN - I didn't find a database entry for related entry 'relnull2' in entry 'relnull1' - ignoring (section 0)

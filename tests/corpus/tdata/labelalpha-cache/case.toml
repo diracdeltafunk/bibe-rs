@@ -1,0 +1,5 @@
+description = "biber t/tdata/labelalpha-cache.bcf (used by t/labelalpha-cache.t)"
+source = "vendor/biber/t/tdata/labelalpha-cache.bcf"
+args = ["--noconf", "labelalpha-cache.bcf"]
+outputs = ["labelalpha-cache.bbl"]
+tags = ["suite:tdata"]

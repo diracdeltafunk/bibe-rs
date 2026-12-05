@@ -2,6 +2,29 @@
 
 All notable changes to bibers are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.24.0] - unreleased
+
+bibers now follows **biber 2.24** (released 2026-12-02). biber 2.24 fixes the eight bugs we reported from the 2.23 port (plk/biber#571–578), so bibers drops its own workarounds for them.
+
+### Changed (following biber 2.24)
+
+- **Sorting (incompatible change in biber 2.24):** `labelyear`, `labelmonth` and `labelday` sort as numbers, and in a numeric sort column the fallback items that are not numbers (e.g. the title in `\field{year}\field{title}`) sort as strings after the numbers instead of tying (plk/biber#578).
+- **labelalpha:** the `varwidth`/`varwidthlist` caches depend on the data list, name parts and width options, so a second refcontext with another `labelalphanametemplatename` gets the right labels (plk/biber#577).
+- **References to skipped entries:** a `related`, `crossref`, `xref` or `xdata` key pointing to an entry that was skipped (bad name) or dropped by a sourcemap is treated as missing, with biber's usual warning; the "cited and found but not created" warning no longer says "(likely due to sourcemap)" (plk/biber#571).
+- **Encodings:** an unknown `--output-encoding` or `--input-encoding` is an error before the output file is created (plk/biber#572); Unicode noncharacters are written unchanged in UTF-8 output instead of as `\x{FDD0}` (plk/biber#575).
+- **Tool and bibtex output:** `@preamble`s are converted by `--output-safechars`, and recoded when the output encoding can't represent them, like the entries (plk/biber#573).
+- **biber.conf:** `<nolabelwidthcount>` is read (plk/biber#576).
+- **Warnings:** the "uses the sorting template '…', which is not defined" warning is given for every data list that names an undefined template, not only the first (plk/biber#574).
+
+### Fixed
+
+- **Cited alias of a skipped entry:** citing an `ids` alias of an entry that is skipped (for example because of a bad name) crashes biber 2.24; bibers drops the citation with the usual warnings, as for the entry itself (DC-074, reported upstream as BB-202).
+- Text::BibTeX name warnings for an entry reached only through a cited alias now name the data file, as biber's do.
+
+### Removed
+
+- Quirks `sort-column-type` and `labelcache-field-key` (biber 2.24 fixed both bugs); `--fix-quirks` ignores their names with a warning. Deliberate differences DC-073 and DC-081 are gone too: biber 2.24 behaves as bibers did.
+
 ## [2.23.0] - 2026-11-30
 
 bibers now follows **biber 2.23** (released 2026-11-29) and is a drop-in replacement for it. Version numbers change with this release: bibers' major.minor follows biber's, so bibers 2.23.x is compatible with biber 2.23, and bibers-only fixes bump the patch number.
@@ -91,3 +114,4 @@ Measured on an Apple M3 (8 cores):
 
 [0.1.0]: https://github.com/diracdeltafunk/bibe-rs/releases/tag/v0.1.0
 [2.23.0]: https://github.com/diracdeltafunk/bibe-rs/releases/tag/v2.23.0
+[2.24.0]: https://github.com/diracdeltafunk/bibe-rs/releases/tag/v2.24.0

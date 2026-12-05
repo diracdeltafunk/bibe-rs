@@ -16,15 +16,5 @@
   {}
 \endgroup
 
-
-\refsection{0}
-  \datalist[entry]{nyt/global//global/global/global}
-    \entry{müller4}{proceedings}{}{}
-      \field{sortinit}{}
-      \field{sortinithash}{495dc9894017a8b12cafa9c619d10c0c}
-      \field{labeldatesource}{nodate}
-    \endentry
-  \enddatalist
-\endrefsection
 \endinput
 

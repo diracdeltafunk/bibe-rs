@@ -244,9 +244,9 @@ pub fn setup(args: &[String], env: &Env) -> SetupResult {
     if let Some(Val::Scalar(list)) = opts.remove("fix_quirks") {
         match quirks.apply_fix_list(&list) {
             Ok(retired) => {
-                for name in retired {
+                for (name, fixed_in) in retired {
                     eprint_flush(&format!(
-                        "bibers: WARN - quirk '{name}' no longer exists (biber 2.23 fixed it); ignoring\n"
+                        "bibers: WARN - quirk '{name}' no longer exists (biber {fixed_in} fixed it); ignoring\n"
                     ));
                 }
             }
@@ -363,6 +363,11 @@ pub fn setup(args: &[String], env: &Env) -> SetupResult {
         );
         return Exit(log.display_end());
     };
+    // bin/biber 2.24 checks the encodings before the output is first opened
+    // (BB-212): an unknown encoding is an error and no output is created.
+    if cfg.normalise_utf8(|e| biber_error!(log, "{e}")).is_err() {
+        return Exit(log.display_end());
+    }
     // The `.bbl` is opened (truncated) before the .bcf is read, so an early
     // failure leaves an empty file (biber behaviour; DC-012 open). Data
     // formats open it only when writing.
@@ -387,10 +392,7 @@ pub fn setup(args: &[String], env: &Env) -> SetupResult {
     }
 
     let mut doc = if tool {
-        // Biber.pm:291: tool_mode_setup starts with normalise_utf8.
-        if cfg.normalise_utf8(|e| biber_error!(log, "{e}")).is_err() {
-            return Exit(log.display_end());
-        }
+        // (tool_mode_setup's normalise_utf8, Biber.pm:291, was done above.)
         // Fake the necessary .bcf parts (bin/biber:400-403).
         tool::tool_mode_setup(&mut cfg, &argv)
     } else {

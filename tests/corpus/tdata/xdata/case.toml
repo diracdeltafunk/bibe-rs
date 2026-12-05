@@ -2,4 +2,4 @@ description = "biber t/tdata/xdata.bcf (used by t/xdata.t)"
 source = "vendor/biber/t/tdata/xdata.bcf"
 args = ["--noconf", "xdata.bcf"]
 outputs = ["xdata.bbl"]
-tags = ["suite:tdata", "feature:biblatexml", "deferred:DC-031"]
+tags = ["suite:tdata", "feature:biblatexml"]

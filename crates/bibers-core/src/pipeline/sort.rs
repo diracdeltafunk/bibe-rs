@@ -23,8 +23,7 @@ use crate::model::{
     DataList, Entry, LabelDateInfo, PerlData, Section, SectionState, SortData, Value,
 };
 use crate::par;
-use crate::perlish::{numify, truthy};
-use crate::quirks::Quirk;
+use crate::perlish::{looks_like_number, numify, truthy};
 use perl_compat::grapheme::gcstring;
 use perl_compat::regex::PerlRegex;
 use serde_json::{Map, Value as J};
@@ -97,15 +96,13 @@ fn linked_template_json(t: &SortingTemplate) -> PerlData {
 }
 
 /// Whether a sort item makes its column an `int` column (`DataModel.pm:335`
-/// `sortdataschema`). With `sort-column-type` (BB-042) fixed, the labeldate
-/// pseudo-fields (which redirect to date parts) are integers too.
-fn is_int_item(cfg: &Config, dm: &DataModel, item: &str) -> bool {
-    if matches!(item, "intciteorder" | "citeorder" | "citecount")
-        || dm.helpers.integers.iter().any(|f| f == item)
-    {
-        return true;
-    }
-    !cfg.quirks.on(Quirk::SortColumnType) && matches!(item, "labelyear" | "labelmonth" | "labelday")
+/// `sortdataschema`; the labeldate pseudo-fields are integers since biber
+/// 2.24, BB-042).
+fn is_int_item(dm: &DataModel, item: &str) -> bool {
+    matches!(
+        item,
+        "intciteorder" | "citeorder" | "citecount" | "labelyear" | "labelmonth" | "labelday"
+    ) || dm.helpers.integers.iter().any(|f| f == item)
 }
 
 /// `Biber::generate_sortdataschema` (Biber.pm:3304), for the data list
@@ -127,14 +124,28 @@ pub fn generate_sortdataschema(
                 ""
             };
             let first = pass.items.first().map_or("", |i| i.item.as_str());
-            let ty = if is_int_item(ctx.cfg, ctx.dm, first) {
+            let ty = if is_int_item(ctx.dm, first) {
                 "int"
             } else {
                 "str"
             };
+            // The items are fallbacks for each other: a numeric column with a
+            // later item that is not a numeric field or numeric literal gets a
+            // second, string, key for the values that are not numbers (2.24).
+            let mixed = ty == "int"
+                && pass.items.iter().skip(1).any(|i| {
+                    if truthy(i.attrs.literal.as_deref()) {
+                        !looks_like_number(&i.item)
+                    } else {
+                        !is_int_item(ctx.dm, &i.item)
+                    }
+                });
             let mut o = Map::new();
             o.insert("spec".into(), J::from(format!("{dir}{ty}")));
             o.insert(ty.into(), J::from("1"));
+            if mixed {
+                o.insert("strspec".into(), J::from(format!("{dir}str")));
+            }
             ds.push(J::Object(o));
         }
     }

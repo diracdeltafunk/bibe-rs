@@ -1,0 +1,5 @@
+description = "biber t/tdata/sort-types.bcf (used by t/sort-types.t)"
+source = "vendor/biber/t/tdata/sort-types.bcf"
+args = ["--noconf", "sort-types.bcf"]
+outputs = ["sort-types.bbl"]
+tags = ["suite:tdata"]

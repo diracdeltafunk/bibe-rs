@@ -793,6 +793,18 @@ fn get_dependents(
                 }
                 missing = read_datasource(ctx, st, opts, ds, &missing)?;
             }
+            // Keys which were found but not created (skipped because of bad
+            // data, or by a sourcemap) are missing too (biber 2.24, BB-201).
+            for dk in &new_deps {
+                let aliased = st
+                    .section
+                    .citekey_alias
+                    .get(dk)
+                    .is_some_and(|r| perl_compat::perl_truthy(r));
+                if !(st.section.entries.contains_key(dk) || aliased || missing.contains(dk)) {
+                    missing.push(dk.clone());
+                }
+            }
         }
         new_deps.retain(|k| !missing.contains(k));
     }

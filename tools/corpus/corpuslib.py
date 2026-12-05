@@ -85,12 +85,20 @@ def write_case(case_dir: Path, spec: dict, files: dict[str, Path | bytes | str],
     """(Re)create the inputs of a case.
 
     files maps the file name inside the case dir to a source path, or to
-    literal content (bytes/str). Stale input files (anything but case.toml
-    and expected/) are removed first.
+    literal content (bytes/str). Stale input files (anything but case.toml,
+    expected/ and expected-bibers/) are removed first. A reviewed deviation
+    survives regeneration: an existing case's `allow` list is kept when spec
+    has none, and so is its expected-bibers/ (see `cargo xtask bless`).
     """
     case_dir.mkdir(parents=True, exist_ok=True)
+    old_toml = case_dir / "case.toml"
+    if "allow" not in spec and old_toml.exists():
+        import tomllib
+        allow = tomllib.loads(old_toml.read_text(encoding="utf-8")).get("allow")
+        if allow:
+            spec = dict(spec, allow=allow)
     for p in case_dir.iterdir():
-        if p.name in ("expected",):
+        if p.name in ("expected", "expected-bibers"):
             continue
         if p.is_dir():
             shutil.rmtree(p)

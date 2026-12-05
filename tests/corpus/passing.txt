@@ -170,7 +170,9 @@ bugs/bb-196-conf-single-namepart
 bugs/bb-196-conf-single-translit
 bugs/bb-210-nodieonerror-bltxml-output
 bugs/others-pop-shared-list
+fuzz/alias-name-warning-file
 fuzz/bb-201-skipped-entry-related-crash
+fuzz/bb-202-skipped-entry-alias-crash
 fuzz/perlio-encoding-split-ascii
 fuzz/perlio-encoding-split-latin1
 fuzz/xname-csv-parse-error
@@ -617,6 +619,7 @@ tdata/general-dieonwarning
 tdata/general-dieonwarning-conf
 tdata/general-dieonwarning-error
 tdata/labelalpha
+tdata/labelalpha-cache
 tdata/labelalphaname
 tdata/maps
 tdata/nameparts
@@ -635,6 +638,7 @@ tdata/sort-case
 tdata/sort-complex
 tdata/sort-names
 tdata/sort-order
+tdata/sort-types
 tdata/sort-uc
 tdata/tbt-errors
 tdata/tbt-errors-nodie

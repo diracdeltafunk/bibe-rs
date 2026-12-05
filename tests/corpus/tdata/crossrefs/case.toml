@@ -1,4 +1,4 @@
-description = "biber t/tdata/crossrefs.bcf (used by t/crossrefs.t)"
+description = "biber t/tdata/crossrefs.bcf (used by t/crossrefs.t, t/full-bbl.t)"
 source = "vendor/biber/t/tdata/crossrefs.bcf"
 args = ["--noconf", "crossrefs.bcf"]
 outputs = ["crossrefs.bbl"]

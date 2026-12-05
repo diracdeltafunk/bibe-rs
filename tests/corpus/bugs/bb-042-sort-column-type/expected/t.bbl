@@ -87,28 +87,6 @@
       \field{dateera}{bce}
       \true{nocite}
     \endentry
-    \entry{y2}{book}{}{}
-      \field{sortinit}{1}
-      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
-      \field{extradatescope}{labelyear}
-      \field{labeldatesource}{}
-      \field{labeltitlesource}{title}
-      \field{title}{T}
-      \field{year}{1000}
-      \field{dateera}{ce}
-      \true{nocite}
-    \endentry
-    \entry{y4}{book}{}{}
-      \field{sortinit}{2}
-      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
-      \field{extradatescope}{labelyear}
-      \field{labeldatesource}{}
-      \field{labeltitlesource}{title}
-      \field{title}{T}
-      \field{year}{2000}
-      \field{dateera}{ce}
-      \true{nocite}
-    \endentry
     \entry{y5}{book}{}{}
       \field{sortinit}{8}
       \field{sortinithash}{a231b008ebf0ecbe0b4d96dcc159445f}
@@ -128,6 +106,28 @@
       \field{labeltitlesource}{title}
       \field{title}{T}
       \field{year}{999}
+      \field{dateera}{ce}
+      \true{nocite}
+    \endentry
+    \entry{y2}{book}{}{}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labeltitlesource}{title}
+      \field{title}{T}
+      \field{year}{1000}
+      \field{dateera}{ce}
+      \true{nocite}
+    \endentry
+    \entry{y4}{book}{}{}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{extradatescope}{labelyear}
+      \field{labeldatesource}{}
+      \field{labeltitlesource}{title}
+      \field{title}{T}
+      \field{year}{2000}
       \field{dateera}{ce}
       \true{nocite}
     \endentry

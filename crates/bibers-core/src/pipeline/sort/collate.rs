@@ -25,6 +25,41 @@ use ucollate::{CollateOptions, Collator};
 
 /// A sort key cell.
 #[derive(Clone, Debug)]
+/// One column of a list's sort data schema.
+struct SchemaCol {
+    int: bool,
+    desc: bool,
+    strspec: bool,
+}
+
+/// The UCA sort key of `v` in string column `i` (`$strkey` in biber's
+/// `sort_list`), cached per column: `->change()` only runs on a cache miss.
+/// `None` for a column the template has no sort set for.
+fn str_key<'v>(
+    objs: &mut [CObj],
+    colls: &mut Collators,
+    cols: &[StrCol],
+    cache: &mut [HashMap<&'v str, Rc<[u8]>>],
+    i: usize,
+    v: &'v str,
+) -> Result<Option<Rc<[u8]>>, String> {
+    let Some(col) = cols.get(i) else {
+        return Ok(None);
+    };
+    if let Some(hit) = cache[i].get(v) {
+        return Ok(Some(Rc::clone(hit)));
+    }
+    let o = &mut objs[col.obj];
+    if let Some(l) = col.level {
+        o.level = l;
+    }
+    o.ubl = col.ubl;
+    let c = colls.get(o.locale.as_deref(), o.level, o.ubl)?;
+    let kb: Rc<[u8]> = c.sort_key(v).into();
+    cache[i].insert(v, Rc::clone(&kb));
+    Ok(Some(kb))
+}
+
 enum Cell {
     Int(i64),
     /// A collation key.
@@ -308,17 +343,19 @@ pub fn sort_list(ctx: &mut Ctx, st: &mut SectionState, list: usize) -> Result<()
         );
     }
 
-    // The list's sort data schema: (int, descending) per column.
-    let schema: Vec<(bool, bool)> = match dl.slots.get("sortdataschema") {
+    // The list's sort data schema per column: int, descending, and whether a
+    // numeric column has a second, string, key for its non-numeric values
+    // (`strspec`, biber 2.24).
+    let schema: Vec<SchemaCol> = match dl.slots.get("sortdataschema") {
         Some(J::Array(a)) => a
             .iter()
-            .map(|c| {
-                let int = c.get("int").is_some();
-                let desc = c
+            .map(|c| SchemaCol {
+                int: c.get("int").is_some(),
+                desc: c
                     .get("spec")
                     .and_then(J::as_str)
-                    .is_some_and(|s| s.starts_with('-'));
-                (int, desc)
+                    .is_some_and(|s| s.starts_with('-')),
+                strspec: c.get("strspec").is_some(),
             })
             .collect(),
         _ => Vec::new(),
@@ -378,37 +415,43 @@ pub fn sort_list(ctx: &mut Ctx, st: &mut SectionState, list: usize) -> Result<()
             sortdata.and_then(|m| m.get(k)).map_or(&[], |d| &d.obj[..]);
         let mut row = Vec::with_capacity(obj.len());
         for (i, v) in obj.iter().enumerate() {
-            if schema.get(i).is_some_and(|c| c.0) {
+            let sc = schema.get(i);
+            if sc.is_some_and(|c| c.int) {
                 row.push(Cell::Int(int_key(v)));
+                if sc.is_some_and(|c| c.strspec) {
+                    // `'' if looks_like_number`, else the value's UCA key
+                    row.push(if looks_like_number(v) {
+                        Cell::Str(Rc::from(&[][..]))
+                    } else {
+                        match str_key(&mut objs, &mut colls, &cols, &mut cache, i, v) {
+                            Ok(Some(k)) => Cell::Str(k),
+                            Ok(None) => Cell::Undef,
+                            Err(e) => {
+                                return biber_error!(ctx.log, "Invalid collation options: {e}");
+                            }
+                        }
+                    });
+                }
                 continue;
             }
-            let Some(col) = cols.get(i) else {
-                row.push(Cell::Undef);
-                continue;
-            };
-            if let Some(hit) = cache[i].get(v.as_str()) {
-                row.push(Cell::Str(Rc::clone(hit)));
-                continue;
-            }
-            let o = &mut objs[col.obj];
-            if let Some(l) = col.level {
-                o.level = l;
-            }
-            o.ubl = col.ubl;
-            let c = match colls.get(o.locale.as_deref(), o.level, o.ubl) {
-                Ok(c) => c,
-                Err(e) => return biber_error!(ctx.log, "Invalid collation options: {e}"),
-            };
-            let kb: Rc<[u8]> = c.sort_key(v).into();
-            cache[i].insert(v.as_str(), Rc::clone(&kb));
-            row.push(Cell::Str(kb));
+            row.push(
+                match str_key(&mut objs, &mut colls, &cols, &mut cache, i, v) {
+                    Ok(Some(k)) => Cell::Str(k),
+                    Ok(None) => Cell::Undef,
+                    Err(e) => return biber_error!(ctx.log, "Invalid collation options: {e}"),
+                },
+            );
         }
         rows.push(row);
     }
 
-    // Sort::Key multikeysorter: stable, lexicographic over the columns.
-    let desc: Vec<bool> = (0..rows.iter().map(Vec::len).max().unwrap_or(0))
-        .map(|i| schema.get(i).is_some_and(|c| c.1))
+    // Sort::Key multikeysorter: stable, lexicographic over the keys (a column
+    // with `strspec` contributes two).
+    let desc: Vec<bool> = schema
+        .iter()
+        .flat_map(|c| std::iter::repeat_n(c.desc, if c.int && c.strspec { 2 } else { 1 }))
+        .chain(std::iter::repeat(false))
+        .take(rows.iter().map(Vec::len).max().unwrap_or(0))
         .collect();
     let mut idx: Vec<usize> = (0..keys.len()).collect();
     idx.sort_by(|&a, &b| {

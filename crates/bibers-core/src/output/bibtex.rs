@@ -1123,17 +1123,28 @@ impl Writer {
     }
 
     /// `create_output_misc` (bibtex.pm): the `@preamble`s of the data files
-    /// (biber's global list, so the last section's), for `{HEAD}`.
-    fn head(&self, processed: &Processed) -> String {
+    /// (biber's global list, so the last section's), for `{HEAD}`. Since
+    /// biber 2.24 they are recoded like the entries: with `--output-safechars`,
+    /// or when the output encoding can't represent them (BB-230).
+    fn head(&self, ctx: &Ctx, processed: &Processed) -> String {
         let name = match self.opts.case {
             FieldCase::Upper => "PREAMBLE",
             FieldCase::Title => "Preamble",
             FieldCase::Lower => "preamble",
         };
+        let safechars = ctx.cfg.biber.is_true("output_safechars");
+        let recoder = ctx.cfg.recoder(latex_recode::RecodeOptions::BIBER);
         let pre = (processed.sections.last()).and_then(|s| s.preamble.as_ref());
         pre.into_iter()
             .flatten()
-            .map(|p| format!("@{name}{{{{{p}}}}}\n\n"))
+            .map(|p| {
+                let p = if safechars || !self.encodable(p) {
+                    std::borrow::Cow::Owned(recoder.encode(p))
+                } else {
+                    std::borrow::Cow::Borrowed(p.as_str())
+                };
+                format!("@{name}{{{{{p}}}}}\n\n")
+            })
             .collect()
     }
 
@@ -1143,7 +1154,7 @@ impl Writer {
         let mut out = Text::default();
         let mut put = |s: &str| out.push(nfc(s).into_owned());
         let tool = ctx.cfg.biber.tool();
-        put(&self.head(processed));
+        put(&self.head(ctx, processed));
         if tool && let Some(ms) = &self.macros {
             let mut ms = ms.clone();
             ms.sort();
