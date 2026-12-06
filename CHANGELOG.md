@@ -2,7 +2,7 @@
 
 All notable changes to bibers are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [2.24.1] - unreleased
+## [2.24.1] - 2026-12-06
 
 ### Changed
 
