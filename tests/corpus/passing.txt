@@ -723,6 +723,7 @@ tool/input-encoding3
 tool/input-encoding3-latin1-out
 tool/input-encoding5
 tool/input-encoding5-latin1-out
+tool/isbn-ranges-2026-11
 tool/multi-files
 tool/multi-files-rev
 tool/multi-tool-data

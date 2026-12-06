@@ -1,4 +1,4 @@
-//! `Business::ISBN` 3.012 (with `Business::ISBN::Data` 20260218.001),
+//! `Business::ISBN` 3.014 (with `Business::ISBN::Data` 20261128.001),
 //! `Business::ISSN` 1.008 and `Business::ISMN` 1.205, as biber uses them.
 //!
 //! biber call sites:

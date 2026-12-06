@@ -14,10 +14,10 @@ AutoLoader                                         5.74             core
 B                                                  1.89             core
 B::Hooks::EndOfScope                               0.28             site
 B::Hooks::EndOfScope::XS                           0.28             site
-Business::ISBN                                     3.012            site
-Business::ISBN::Data                               20260218.001     site
-Business::ISBN10                                   3.012            site
-Business::ISBN13                                   3.012            site
+Business::ISBN                                     3.014            site
+Business::ISBN::Data                               20261128.001     site
+Business::ISBN10                                   3.014            site
+Business::ISBN13                                   3.014            site
 Business::ISMN                                     1.205            site
 Business::ISMN::Data                               1.205            site
 Business::ISSN                                     1.008            site
@@ -180,7 +180,7 @@ Module::Load                                       0.36             core
 Module::Load::Conditional                          0.74             core
 Module::Metadata                                   1.000038         core
 Module::Runtime                                    0.018            site
-Mozilla::CA                                        20250602         site
+Mozilla::CA                                        20261204         site
 Net::HTTP                                          6.24             site
 Net::HTTP::Methods                                 6.24             site
 Net::HTTPS                                         6.24             site

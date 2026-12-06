@@ -2,6 +2,12 @@
 
 All notable changes to bibers are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.24.1] - unreleased
+
+### Changed
+
+- **ISBN range data updated to 2026-11-28** (Business-ISBN-Data 20261128.001), the data the biber 2.24 binaries bundle: plk re-tagged biber 2.24 to require a newer Business::ISBN (plk/biber#582). ISBNs from ranges assigned since February 2026 are now validated and hyphenated (`--isbn-normalise`) as biber does; bibers 2.24.0 still had biber 2.22's data from 2026-02-18. `ISBN_RANGE_MESSAGE` still overrides the built-in data.
+
 ## [2.24.0] - 2026-12-05
 
 bibers now follows **biber 2.24** (released 2026-12-02). biber 2.24 fixes the eight bugs we reported from the 2.23 port (plk/biber#571–578), so bibers drops its own workarounds for them.
@@ -115,3 +121,4 @@ Measured on an Apple M3 (8 cores):
 [0.1.0]: https://github.com/diracdeltafunk/bibe-rs/releases/tag/v0.1.0
 [2.23.0]: https://github.com/diracdeltafunk/bibe-rs/releases/tag/v2.23.0
 [2.24.0]: https://github.com/diracdeltafunk/bibe-rs/releases/tag/v2.24.0
+[2.24.1]: https://github.com/diracdeltafunk/bibe-rs/releases/tag/v2.24.1

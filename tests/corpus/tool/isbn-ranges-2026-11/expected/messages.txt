@@ -1,0 +1,12 @@
+WARN - Datamodel: book entry 'cai' (isbn.bib): Missing mandatory field 'author'
+WARN - Datamodel: book entry 'cai' (isbn.bib): Missing mandatory field - one of 'date, year' must be defined
+WARN - Datamodel: book entry 'de040' (isbn.bib): Missing mandatory field 'author'
+WARN - Datamodel: book entry 'de040' (isbn.bib): Missing mandatory field - one of 'date, year' must be defined
+WARN - Datamodel: book entry 'de045' (isbn.bib): Invalid ISBN in value of field 'isbn'
+WARN - Datamodel: book entry 'de045' (isbn.bib): Missing mandatory field 'author'
+WARN - Datamodel: book entry 'de045' (isbn.bib): Missing mandatory field - one of 'date, year' must be defined
+WARN - Datamodel: book entry 'en0643' (isbn.bib): Missing mandatory field 'author'
+WARN - Datamodel: book entry 'en0643' (isbn.bib): Missing mandatory field - one of 'date, year' must be defined
+WARN - Datamodel: book entry 'su503' (isbn.bib): Missing mandatory field 'author'
+WARN - Datamodel: book entry 'su503' (isbn.bib): Missing mandatory field - one of 'date, year' must be defined
+WARN - ISBN '9783045012344' in entry 'de045' is invalid - run biber with '--validate_datamodel' for details.

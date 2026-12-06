@@ -1,0 +1,6 @@
+description = "--isbn-normalise and ISBN validation for ranges changed in the 2026-11-28 range data"
+source = "tools/corpus/gen_tool.py"
+args = ["--noconf", "--tool", "--isbn-normalise", "--validate-datamodel", "isbn.bib"]
+outputs = ["isbn_bibertool.bib"]
+log = "isbn.bib.blg"
+tags = ["suite:tool", "feature:tool"]
