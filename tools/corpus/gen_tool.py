@@ -294,6 +294,22 @@ def main():
                      "--output-field-order=options,abstract,dates,names", "--output-legacy-dates",
                      "--output-fieldcase=lower"]),
     ]
+    # ISBN ranges added or changed between Business::ISBN::Data 20260218.001
+    # (bundled until biber 2.23) and 20261128.001 (biber 2.24's binaries):
+    # hyphenation and validation follow data/isbn/RangeMessage.xml.
+    isbn_bib = "".join(
+        f"@book{{{k},\n  title = {{T}},\n  isbn = {{{v}}},\n}}\n\n"
+        for k, v in [
+            ("de040", "9783040123458"),   # 978-3: 040-044 now 3-digit publishers
+            ("de045", "9783045012344"),   # 978-3: 05- starts later
+            ("en0643", "9780643250017"),  # 978-0: 0643250-0653749 new 7-digit range
+            ("su503", "9785030123455"),   # 978-5: 602 now ends the 3-digit range
+            ("cai", "978-981-96-0100-4"), # plk/biber#582
+        ]
+    )
+    tool_case("isbn-ranges-2026-11", ["--isbn-normalise", "--validate-datamodel"],
+              "--isbn-normalise and ISBN validation for ranges changed in the 2026-11-28 range data",
+              files={"isbn.bib": isbn_bib}, data=("isbn.bib",))
     for name, opts in combos:
         tool_case(f"tool-{name}", opts, "tool mode over t/tdata/tool.bib: " + " ".join(opts),
                   files=tb, data=("tool.bib",))

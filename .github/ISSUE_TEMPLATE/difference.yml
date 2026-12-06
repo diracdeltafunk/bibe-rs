@@ -32,6 +32,6 @@ body:
     attributes:
       label: Versions
       description: Output of `bibers --version` and `biber --version`, and your OS.
-      placeholder: "bibers version: 2.24.0 (biber 2.24 compatible); biber version: 2.24; macOS 26"
+      placeholder: "bibers version: 2.24.1 (biber 2.24 compatible); biber version: 2.24; macOS 26"
     validations:
       required: true

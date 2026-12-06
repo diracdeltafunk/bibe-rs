@@ -376,7 +376,7 @@ Not planned at all: the deprecated `bblxml` and `dot` outputs (with `--dot-inclu
   Contributors to the `btparse` crate work from the spec and test results, not from the LGPL C sources. The spec may describe *behaviour* in any detail, but must not paraphrase code. The crate is Artistic-2.0 like the rest of bibers.
 - `ucollate`'s tailoring data (`Locale/*.pl`) is itself derived from CLDR (Unicode licence, permissive).
 - Lingua::Translit tables are under Perl terms (in `perl-compat::translit`).
-- ISBN ranges: `data/isbn/RangeMessage.xml` is vendored verbatim from Business-ISBN-Data 20260218.001 (Artistic-2.0), byte-identical to biber 2.22's bundled copy. It is compiled into the binary at build time, so there is no network dependency, and `ISBN_RANGE_MESSAGE` overrides it at run time. See `data/isbn/README.md`.
+- ISBN ranges: `data/isbn/RangeMessage.xml` is vendored verbatim from Business-ISBN-Data 20261128.001 (Artistic-2.0), byte-identical to the copy bundled in the biber 2.24 binaries (until bibers 2.24.0: 20260218.001, biber 2.22's). It is compiled into the binary at build time, so there is no network dependency, and `ISBN_RANGE_MESSAGE` overrides it at run time. See `data/isbn/README.md`.
 - biber's `recode_data.xml` is Artistic-2.0, same as us.
 
 ---

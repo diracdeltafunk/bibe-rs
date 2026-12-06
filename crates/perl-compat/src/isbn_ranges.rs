@@ -1,5 +1,5 @@
 //! Parser for the ISBN International `RangeMessage.xml`, replicating
-//! `Business::ISBN::Data::_parse_range_message` (20260218.001). Shared by
+//! `Business::ISBN::Data::_parse_range_message` (20261128.001). Shared by
 //! `build.rs` (which compiles the vendored file into static tables) and by the
 //! runtime `ISBN_RANGE_MESSAGE` override.
 //!

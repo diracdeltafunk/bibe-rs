@@ -32,8 +32,8 @@ The crates `ucollate` and `perl-compat` reproduce the exact behaviour of Perl mo
 
 | Module | Copyright | Used in |
 |---|---|---|
-| Business::ISBN 3.012, Business::ISSN 1.008, Business::ISMN 1.205 | © 1999–2025 brian d foy | `perl-compat::isbn` |
-| Business::ISBN::Data 20260218.001 | © brian d foy; range data from the International ISBN Agency | `data/isbn/RangeMessage.xml` (verbatim, see `data/isbn/README.md`) |
+| Business::ISBN 3.014, Business::ISSN 1.008, Business::ISMN 1.205 | © 1999–2025 brian d foy | `perl-compat::isbn` |
+| Business::ISBN::Data 20261128.001 | © brian d foy; range data from the International ISBN Agency | `data/isbn/RangeMessage.xml` (verbatim, see `data/isbn/README.md`) |
 
 **Under its own terms:**
 

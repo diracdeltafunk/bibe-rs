@@ -17,8 +17,8 @@
 ]>
 <ISBNRangeMessage>
   <MessageSource>International ISBN Agency</MessageSource>
-  <MessageSerialNumber>e721aab7-2855-4332-955f-7fdc697cabac</MessageSerialNumber>
-  <MessageDate>Wed, 18 Feb 2026 04:26:53 GMT</MessageDate>
+  <MessageSerialNumber>cd70b1f2-9a2f-4116-a0da-3b0c47ef18fa</MessageSerialNumber>
+  <MessageDate>Sat, 28 Nov 2026 12:17:07 UTC</MessageDate>
   <EAN.UCCPrefixes>
     <EAN.UCC>
       <Prefix>978</Prefix>
@@ -37,8 +37,16 @@
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>6600000-6999999</Range>
+          <Range>6600000-6699999</Range>
+          <Length>2</Length>
+        </Rule>
+        <Rule>
+          <Range>6700000-6998999</Range>
           <Length>0</Length>
+        </Rule>
+        <Rule>
+          <Range>6999000-6999999</Range>
+          <Length>5</Length>
         </Rule>
         <Rule>
           <Range>7000000-7999999</Range>
@@ -201,7 +209,15 @@
           <Length>4</Length>
         </Rule>
         <Rule>
-          <Range>0400000-0479999</Range>
+          <Range>0400000-0459999</Range>
+          <Length>3</Length>
+        </Rule>
+        <Rule>
+          <Range>0460000-0469999</Range>
+          <Length>4</Length>
+        </Rule>
+        <Rule>
+          <Range>0470000-0479999</Range>
           <Length>3</Length>
         </Rule>
         <Rule>
@@ -213,11 +229,19 @@
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>0600000-0669999</Range>
+          <Range>0600000-0643249</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>0670000-0699999</Range>
+          <Range>0643250-0643749</Range>
+          <Length>7</Length>
+        </Rule>
+        <Rule>
+          <Range>0643750-0653749</Range>
+          <Length>7</Length>
+        </Rule>
+        <Rule>
+          <Range>0653750-0699999</Range>
           <Length>7</Length>
         </Rule>
         <Rule>
@@ -493,11 +517,27 @@
           <Length>5</Length>
         </Rule>
         <Rule>
-          <Range>0400000-1999999</Range>
+          <Range>0400000-0449999</Range>
+          <Length>3</Length>
+        </Rule>
+        <Rule>
+          <Range>0450000-0499999</Range>
+          <Length>0</Length>
+        </Rule>
+        <Rule>
+          <Range>0500000-1999999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>2000000-3899999</Range>
+          <Range>2000000-3129999</Range>
+          <Length>3</Length>
+        </Rule>
+        <Rule>
+          <Range>3130000-3139999</Range>
+          <Length>4</Length>
+        </Rule>
+        <Rule>
+          <Range>3140000-3899999</Range>
           <Length>3</Length>
         </Rule>
         <Rule>
@@ -505,7 +545,15 @@
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>4000000-6889999</Range>
+          <Range>4000000-6759999</Range>
+          <Length>3</Length>
+        </Rule>
+        <Rule>
+          <Range>6760000-6879999</Range>
+          <Length>5</Length>
+        </Rule>
+        <Rule>
+          <Range>6880000-6889999</Range>
           <Length>3</Length>
         </Rule>
         <Rule>
@@ -629,11 +677,11 @@
           <Length>4</Length>
         </Rule>
         <Rule>
-          <Range>4500000-6039999</Range>
+          <Range>4500000-6029999</Range>
           <Length>3</Length>
         </Rule>
         <Rule>
-          <Range>6040000-6049999</Range>
+          <Range>6030000-6049999</Range>
           <Length>7</Length>
         </Rule>
         <Rule>
@@ -997,7 +1045,15 @@
           <Length>5</Length>
         </Rule>
         <Rule>
-          <Range>6000000-6919999</Range>
+          <Range>6000000-6799999</Range>
+          <Length>3</Length>
+        </Rule>
+        <Rule>
+          <Range>6800000-6899999</Range>
+          <Length>2</Length>
+        </Rule>
+        <Rule>
+          <Range>6900000-6919999</Range>
           <Length>3</Length>
         </Rule>
         <Rule>
@@ -1211,7 +1267,11 @@
           <Length>4</Length>
         </Rule>
         <Rule>
-          <Range>9000000-9999999</Range>
+          <Range>9000000-9049999</Range>
+          <Length>4</Length>
+        </Rule>
+        <Rule>
+          <Range>9050000-9999999</Range>
           <Length>5</Length>
         </Rule>
       </Rules>
@@ -1322,7 +1382,7 @@
         </Rule>
         <Rule>
           <Range>1800000-1829999</Range>
-          <Length>0</Length>
+          <Length>3</Length>
         </Rule>
         <Rule>
           <Range>1830000-1899999</Range>
@@ -1330,7 +1390,7 @@
         </Rule>
         <Rule>
           <Range>1900000-1949999</Range>
-          <Length>0</Length>
+          <Length>3</Length>
         </Rule>
         <Rule>
           <Range>1950000-1999999</Range>
@@ -1393,11 +1453,11 @@
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>4850000-6899999</Range>
+          <Range>4850000-7199999</Range>
           <Length>4</Length>
         </Rule>
         <Rule>
-          <Range>6900000-9099999</Range>
+          <Range>7200000-9099999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
@@ -1411,12 +1471,16 @@
       <Agency>Türkiye</Agency>
       <Rules>
         <Rule>
-          <Range>0000000-0199999</Range>
+          <Range>0000000-0299999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>0200000-3199999</Range>
+          <Range>0300000-2999999</Range>
           <Length>0</Length>
+        </Rule>
+        <Rule>
+          <Range>3000000-3199999</Range>
+          <Length>5</Length>
         </Rule>
         <Rule>
           <Range>3200000-4429999</Range>
@@ -1431,11 +1495,11 @@
           <Length>3</Length>
         </Rule>
         <Rule>
-          <Range>4500000-5499999</Range>
+          <Range>4500000-4999999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>5500000-7793999</Range>
+          <Range>5000000-7793999</Range>
           <Length>4</Length>
         </Rule>
         <Rule>
@@ -1469,11 +1533,11 @@
           <Length>3</Length>
         </Rule>
         <Rule>
-          <Range>5000000-6999999</Range>
+          <Range>5000000-6499999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>7000000-7999999</Range>
+          <Range>6500000-7999999</Range>
           <Length>4</Length>
         </Rule>
         <Rule>
@@ -1503,15 +1567,15 @@
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>5000000-5349999</Range>
+          <Range>5000000-5499999</Range>
           <Length>3</Length>
         </Rule>
         <Rule>
-          <Range>5350000-7399999</Range>
+          <Range>5500000-7199999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>7400000-7999999</Range>
+          <Range>7200000-7999999</Range>
           <Length>4</Length>
         </Rule>
         <Rule>
@@ -1519,11 +1583,11 @@
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>9450000-9514999</Range>
+          <Range>9450000-9554999</Range>
           <Length>5</Length>
         </Rule>
         <Rule>
-          <Range>9515000-9999999</Range>
+          <Range>9555000-9999999</Range>
           <Length>0</Length>
         </Rule>
       </Rules>
@@ -1579,19 +1643,19 @@
           <Length>3</Length>
         </Rule>
         <Rule>
-          <Range>5000000-7499999</Range>
+          <Range>5000000-7099999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>7500000-7999999</Range>
+          <Range>7100000-7999999</Range>
           <Length>4</Length>
         </Rule>
         <Rule>
-          <Range>8000000-9399999</Range>
+          <Range>8000000-9199999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>9400000-9999999</Range>
+          <Range>9200000-9999999</Range>
           <Length>5</Length>
         </Rule>
       </Rules>
@@ -1605,19 +1669,19 @@
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>3000000-3999999</Range>
+          <Range>3000000-4499999</Range>
           <Length>3</Length>
         </Rule>
         <Rule>
-          <Range>4000000-6499999</Range>
+          <Range>4500000-6499999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>6500000-6849999</Range>
+          <Range>6500000-6999999</Range>
           <Length>4</Length>
         </Rule>
         <Rule>
-          <Range>6850000-9499999</Range>
+          <Range>7000000-9499999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
@@ -1721,27 +1785,61 @@
       <Agency>Indonesia</Agency>
       <Rules>
         <Rule>
+          <Range>0000000-0599999</Range>
+          <Length>2</Length>
+        </Rule>
+        <Rule>
+          <Range>0600000-1999999</Range>
+          <Length>0</Length>
+        </Rule>
+        <Rule>
+          <Range>2000000-3999999</Range>
+          <Length>3</Length>
+        </Rule>
+        <Rule>
+          <Range>4000000-6999999</Range>
+          <Length>0</Length>
+        </Rule>
+        <Rule>
+          <Range>7000000-8499999</Range>
+          <Length>4</Length>
+        </Rule>
+        <Rule>
+          <Range>8500000-9599999</Range>
+          <Length>0</Length>
+        </Rule>
+        <Rule>
+          <Range>9600000-9999999</Range>
+          <Length>5</Length>
+        </Rule>
+      </Rules>
+    </Group>
+    <Group>
+      <Prefix>978-635</Prefix>
+      <Agency>Iran</Agency>
+      <Rules>
+        <Rule>
           <Range>0000000-0499999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>0500000-1999999</Range>
+          <Range>0500000-2499999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>2000000-3499999</Range>
+          <Range>2500000-3249999</Range>
           <Length>3</Length>
         </Rule>
         <Rule>
-          <Range>3500000-6999999</Range>
+          <Range>3250000-5799999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>7000000-7999999</Range>
+          <Range>5800000-6999999</Range>
           <Length>4</Length>
         </Rule>
         <Rule>
-          <Range>8000000-9599999</Range>
+          <Range>7000000-9599999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
@@ -1755,11 +1853,11 @@
       <Agency>Brazil</Agency>
       <Rules>
         <Rule>
-          <Range>0000000-0199999</Range>
+          <Range>0000000-0299999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>0200000-2499999</Range>
+          <Range>0300000-2499999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
@@ -1775,11 +1873,11 @@
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>5000000-6199999</Range>
+          <Range>5000000-6349999</Range>
           <Length>4</Length>
         </Rule>
         <Rule>
-          <Range>6200000-7999999</Range>
+          <Range>6350000-7999999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
@@ -1787,11 +1885,11 @@
           <Length>5</Length>
         </Rule>
         <Rule>
-          <Range>8182500-8264999</Range>
+          <Range>8182500-8199999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>8265000-8999999</Range>
+          <Range>8200000-8999999</Range>
           <Length>5</Length>
         </Rule>
         <Rule>
@@ -1799,12 +1897,60 @@
           <Length>6</Length>
         </Rule>
         <Rule>
-          <Range>9024500-9784999</Range>
+          <Range>9024500-9699999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>9785000-9999999</Range>
+          <Range>9700000-9999999</Range>
           <Length>6</Length>
+        </Rule>
+      </Rules>
+    </Group>
+    <Group>
+      <Prefix>978-66</Prefix>
+      <Agency>Federated Panel</Agency>
+      <Rules>
+        <Rule>
+          <Range>0000000-2999999</Range>
+          <Length>0</Length>
+        </Rule>
+        <Rule>
+          <Range>3000000-3099999</Range>
+          <Length>2</Length>
+        </Rule>
+        <Rule>
+          <Range>3100000-8499999</Range>
+          <Length>0</Length>
+        </Rule>
+        <Rule>
+          <Range>8500000-8509999</Range>
+          <Length>3</Length>
+        </Rule>
+        <Rule>
+          <Range>8510000-9999999</Range>
+          <Length>0</Length>
+        </Rule>
+      </Rules>
+    </Group>
+    <Group>
+      <Prefix>978-69990</Prefix>
+      <Agency>Zambia registration group</Agency>
+      <Rules>
+        <Rule>
+          <Range>0000000-4999999</Range>
+          <Length>0</Length>
+        </Rule>
+        <Rule>
+          <Range>5000000-5399999</Range>
+          <Length>2</Length>
+        </Rule>
+        <Rule>
+          <Range>5400000-9799999</Range>
+          <Length>0</Length>
+        </Rule>
+        <Rule>
+          <Range>9800000-9999999</Range>
+          <Length>3</Length>
         </Rule>
       </Rules>
     </Group>
@@ -1881,16 +2027,60 @@
       <Agency>India</Agency>
       <Rules>
         <Rule>
-          <Range>0000000-1899999</Range>
+          <Range>0000000-1499999</Range>
           <Length>2</Length>
+        </Rule>
+        <Rule>
+          <Range>1500000-1599999</Range>
+          <Length>5</Length>
+        </Rule>
+        <Rule>
+          <Range>1600000-1699999</Range>
+          <Length>5</Length>
+        </Rule>
+        <Rule>
+          <Range>1700000-1799999</Range>
+          <Length>5</Length>
+        </Rule>
+        <Rule>
+          <Range>1800000-1899999</Range>
+          <Length>6</Length>
         </Rule>
         <Rule>
           <Range>1900000-1999999</Range>
           <Length>5</Length>
         </Rule>
         <Rule>
-          <Range>2000000-6899999</Range>
+          <Range>2000000-5999999</Range>
           <Length>3</Length>
+        </Rule>
+        <Rule>
+          <Range>6000000-6249999</Range>
+          <Length>4</Length>
+        </Rule>
+        <Rule>
+          <Range>6250000-6469999</Range>
+          <Length>4</Length>
+        </Rule>
+        <Rule>
+          <Range>6470000-6479999</Range>
+          <Length>3</Length>
+        </Rule>
+        <Rule>
+          <Range>6480000-6699999</Range>
+          <Length>4</Length>
+        </Rule>
+        <Rule>
+          <Range>6700000-6799999</Range>
+          <Length>4</Length>
+        </Rule>
+        <Rule>
+          <Range>6800000-6849999</Range>
+          <Length>5</Length>
+        </Rule>
+        <Rule>
+          <Range>6850000-6899999</Range>
+          <Length>6</Length>
         </Rule>
         <Rule>
           <Range>6900000-6999999</Range>
@@ -2453,8 +2643,12 @@
       <Agency>India</Agency>
       <Rules>
         <Rule>
-          <Range>0000000-0999999</Range>
+          <Range>0000000-0899999</Range>
           <Length>2</Length>
+        </Rule>
+        <Rule>
+          <Range>0900000-0999999</Range>
+          <Length>4</Length>
         </Rule>
         <Rule>
           <Range>1000000-4699999</Range>
@@ -3021,8 +3215,12 @@
       <Agency>Finland</Agency>
       <Rules>
         <Rule>
-          <Range>0000000-1899999</Range>
+          <Range>0000000-1799999</Range>
           <Length>2</Length>
+        </Rule>
+        <Rule>
+          <Range>1800000-1899999</Range>
+          <Length>3</Length>
         </Rule>
         <Rule>
           <Range>1900000-1949999</Range>
@@ -3221,15 +3419,7 @@
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>0800000-0849999</Range>
-          <Length>5</Length>
-        </Rule>
-        <Rule>
-          <Range>0850000-0899999</Range>
-          <Length>0</Length>
-        </Rule>
-        <Rule>
-          <Range>0900000-0999999</Range>
+          <Range>0800000-0999999</Range>
           <Length>5</Length>
         </Rule>
         <Rule>
@@ -4033,11 +4223,11 @@
           <Length>4</Length>
         </Rule>
         <Rule>
-          <Range>3000000-6799999</Range>
+          <Range>3000000-6699999</Range>
           <Length>5</Length>
         </Rule>
         <Rule>
-          <Range>6800000-6899999</Range>
+          <Range>6700000-6899999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
@@ -4151,8 +4341,16 @@
           <Length>4</Length>
         </Rule>
         <Rule>
-          <Range>6000000-9199999</Range>
+          <Range>6000000-8999999</Range>
           <Length>0</Length>
+        </Rule>
+        <Rule>
+          <Range>9000000-9099999</Range>
+          <Length>2</Length>
+        </Rule>
+        <Rule>
+          <Range>9100000-9199999</Range>
+          <Length>5</Length>
         </Rule>
         <Rule>
           <Range>9200000-9999999</Range>
@@ -4455,8 +4653,12 @@
           <Length>5</Length>
         </Rule>
         <Rule>
-          <Range>3700000-4899999</Range>
+          <Range>3700000-4699999</Range>
           <Length>2</Length>
+        </Rule>
+        <Rule>
+          <Range>4700000-4899999</Range>
+          <Length>3</Length>
         </Rule>
         <Rule>
           <Range>4900000-4999999</Range>
@@ -4485,6 +4687,40 @@
       </Rules>
     </Group>
     <Group>
+      <Prefix>978-9905</Prefix>
+      <Agency>Nepal</Agency>
+      <Rules>
+        <Rule>
+          <Range>0000000-0999999</Range>
+          <Length>1</Length>
+        </Rule>
+        <Rule>
+          <Range>1000000-1999999</Range>
+          <Length>0</Length>
+        </Rule>
+        <Rule>
+          <Range>2000000-2399999</Range>
+          <Length>2</Length>
+        </Rule>
+        <Rule>
+          <Range>2400000-5999999</Range>
+          <Length>0</Length>
+        </Rule>
+        <Rule>
+          <Range>6000000-6249999</Range>
+          <Length>3</Length>
+        </Rule>
+        <Rule>
+          <Range>6250000-9799999</Range>
+          <Length>0</Length>
+        </Rule>
+        <Rule>
+          <Range>9800000-9999999</Range>
+          <Length>4</Length>
+        </Rule>
+      </Rules>
+    </Group>
+    <Group>
       <Prefix>978-9906</Prefix>
       <Agency>Tajikistan</Agency>
       <Rules>
@@ -4493,11 +4729,11 @@
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>2000000-2099999</Range>
+          <Range>2000000-2299999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>2100000-6999999</Range>
+          <Range>2300000-6999999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
@@ -4553,19 +4789,23 @@
       <Agency>Estonia</Agency>
       <Rules>
         <Rule>
-          <Range>0000000-1999999</Range>
+          <Range>0000000-3999999</Range>
           <Length>1</Length>
         </Rule>
         <Rule>
-          <Range>2000000-4999999</Range>
-          <Length>0</Length>
-        </Rule>
-        <Rule>
-          <Range>5000000-6999999</Range>
+          <Range>4000000-6999999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>7000000-8249999</Range>
+          <Range>7000000-7999999</Range>
+          <Length>1</Length>
+        </Rule>
+        <Rule>
+          <Range>8000000-8199999</Range>
+          <Length>2</Length>
+        </Rule>
+        <Rule>
+          <Range>8200000-8249999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
@@ -4573,8 +4813,16 @@
           <Length>3</Length>
         </Rule>
         <Rule>
-          <Range>9000000-9699999</Range>
+          <Range>9000000-9299999</Range>
+          <Length>2</Length>
+        </Rule>
+        <Rule>
+          <Range>9300000-9599999</Range>
           <Length>0</Length>
+        </Rule>
+        <Rule>
+          <Range>9600000-9699999</Range>
+          <Length>4</Length>
         </Rule>
         <Rule>
           <Range>9700000-9999999</Range>
@@ -4617,23 +4865,19 @@
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>0100000-1599999</Range>
+          <Range>0100000-1899999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>1600000-2249999</Range>
+          <Range>1900000-2249999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>2250000-2999999</Range>
+          <Range>2250000-4499999</Range>
           <Length>3</Length>
         </Rule>
         <Rule>
-          <Range>3000000-4999999</Range>
-          <Length>0</Length>
-        </Rule>
-        <Rule>
-          <Range>5000000-5499999</Range>
+          <Range>4500000-5499999</Range>
           <Length>4</Length>
         </Rule>
         <Rule>
@@ -4697,11 +4941,11 @@
           <Length>3</Length>
         </Rule>
         <Rule>
-          <Range>8000000-9799999</Range>
+          <Range>8000000-9699999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>9800000-9999999</Range>
+          <Range>9700000-9999999</Range>
           <Length>4</Length>
         </Rule>
       </Rules>
@@ -4737,11 +4981,11 @@
       <Agency>Kenya</Agency>
       <Rules>
         <Rule>
-          <Range>0000000-2699999</Range>
+          <Range>0000000-2399999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>2700000-5599999</Range>
+          <Range>2400000-5599999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
@@ -4753,11 +4997,11 @@
           <Length>3</Length>
         </Rule>
         <Rule>
-          <Range>8000000-9349999</Range>
+          <Range>8000000-8999999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>9350000-9999999</Range>
+          <Range>9000000-9999999</Range>
           <Length>4</Length>
         </Rule>
       </Rules>
@@ -4783,11 +5027,11 @@
           <Length>3</Length>
         </Rule>
         <Rule>
-          <Range>8000000-9299999</Range>
+          <Range>8000000-9049999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>9300000-9999999</Range>
+          <Range>9050000-9999999</Range>
           <Length>4</Length>
         </Rule>
       </Rules>
@@ -4855,11 +5099,11 @@
           <Length>3</Length>
         </Rule>
         <Rule>
-          <Range>7000000-9624999</Range>
+          <Range>7000000-9499999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>9625000-9999999</Range>
+          <Range>9500000-9999999</Range>
           <Length>4</Length>
         </Rule>
       </Rules>
@@ -4937,8 +5181,16 @@
       <Agency>Morocco</Agency>
       <Rules>
         <Rule>
-          <Range>0000000-1999999</Range>
+          <Range>0000000-0299999</Range>
+          <Length>2</Length>
+        </Rule>
+        <Rule>
+          <Range>0300000-1299999</Range>
           <Length>0</Length>
+        </Rule>
+        <Rule>
+          <Range>1300000-1999999</Range>
+          <Length>3</Length>
         </Rule>
         <Rule>
           <Range>2000000-2299999</Range>
@@ -4953,8 +5205,12 @@
           <Length>3</Length>
         </Rule>
         <Rule>
-          <Range>8000000-8549999</Range>
+          <Range>8000000-8299999</Range>
           <Length>0</Length>
+        </Rule>
+        <Rule>
+          <Range>8300000-8549999</Range>
+          <Length>4</Length>
         </Rule>
         <Rule>
           <Range>8550000-9999999</Range>
@@ -5001,16 +5257,24 @@
       <Agency>Iraq</Agency>
       <Rules>
         <Rule>
-          <Range>0000000-1999999</Range>
+          <Range>0000000-1499999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>2000000-2999999</Range>
+          <Range>1500000-2999999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>3000000-5999999</Range>
+          <Range>3000000-4999999</Range>
           <Length>0</Length>
+        </Rule>
+        <Rule>
+          <Range>5000000-5499999</Range>
+          <Length>3</Length>
+        </Rule>
+        <Rule>
+          <Range>5500000-5999999</Range>
+          <Length>4</Length>
         </Rule>
         <Rule>
           <Range>6000000-7999999</Range>
@@ -5053,11 +5317,11 @@
       <Agency>Cambodia</Agency>
       <Rules>
         <Rule>
-          <Range>0000000-2799999</Range>
+          <Range>0000000-2599999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>2800000-3999999</Range>
+          <Range>2600000-3999999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
@@ -5065,15 +5329,15 @@
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>5000000-6599999</Range>
+          <Range>5000000-6699999</Range>
           <Length>3</Length>
         </Rule>
         <Rule>
-          <Range>6600000-8949999</Range>
+          <Range>6700000-8899999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>8950000-9999999</Range>
+          <Range>8900000-9999999</Range>
           <Length>4</Length>
         </Rule>
       </Rules>
@@ -5191,8 +5455,24 @@
           <Length>3</Length>
         </Rule>
         <Rule>
-          <Range>8000000-9999999</Range>
+          <Range>8000000-8699999</Range>
           <Length>4</Length>
+        </Rule>
+        <Rule>
+          <Range>8700000-8999999</Range>
+          <Length>2</Length>
+        </Rule>
+        <Rule>
+          <Range>9000000-9299999</Range>
+          <Length>0</Length>
+        </Rule>
+        <Rule>
+          <Range>9300000-9799999</Range>
+          <Length>3</Length>
+        </Rule>
+        <Rule>
+          <Range>9800000-9999999</Range>
+          <Length>3</Length>
         </Rule>
       </Rules>
     </Group>
@@ -5467,8 +5747,12 @@
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>4000000-7899999</Range>
+          <Range>4000000-7499999</Range>
           <Length>3</Length>
+        </Rule>
+        <Rule>
+          <Range>7500000-7899999</Range>
+          <Length>2</Length>
         </Rule>
         <Rule>
           <Range>7900000-7999999</Range>
@@ -5665,11 +5949,43 @@
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>4000000-8499999</Range>
+          <Range>4000000-5199999</Range>
           <Length>3</Length>
         </Rule>
         <Rule>
-          <Range>8500000-9999999</Range>
+          <Range>5200000-5399999</Range>
+          <Length>2</Length>
+        </Rule>
+        <Rule>
+          <Range>5400000-5999999</Range>
+          <Length>3</Length>
+        </Rule>
+        <Rule>
+          <Range>6000000-6099999</Range>
+          <Length>3</Length>
+        </Rule>
+        <Rule>
+          <Range>6100000-6199999</Range>
+          <Length>3</Length>
+        </Rule>
+        <Rule>
+          <Range>6200000-8499999</Range>
+          <Length>3</Length>
+        </Rule>
+        <Rule>
+          <Range>8500000-9924999</Range>
+          <Length>4</Length>
+        </Rule>
+        <Rule>
+          <Range>9925000-9949999</Range>
+          <Length>4</Length>
+        </Rule>
+        <Rule>
+          <Range>9950000-9974999</Range>
+          <Length>4</Length>
+        </Rule>
+        <Rule>
+          <Range>9975000-9999999</Range>
           <Length>4</Length>
         </Rule>
       </Rules>
@@ -6219,23 +6535,23 @@
       <Agency>Algeria</Agency>
       <Rules>
         <Rule>
-          <Range>0000000-1299999</Range>
+          <Range>0000000-1999999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>1300000-4999999</Range>
+          <Range>2000000-4999999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>5000000-6749999</Range>
+          <Range>5000000-7499999</Range>
           <Length>3</Length>
         </Rule>
         <Rule>
-          <Range>6750000-9649999</Range>
+          <Range>7500000-9299999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>9650000-9999999</Range>
+          <Range>9300000-9999999</Range>
           <Length>4</Length>
         </Rule>
       </Rules>
@@ -6915,7 +7231,15 @@
       <Agency>Lesotho</Agency>
       <Rules>
         <Rule>
-          <Range>0000000-5999999</Range>
+          <Range>0000000-4699999</Range>
+          <Length>2</Length>
+        </Rule>
+        <Rule>
+          <Range>4700000-4799999</Range>
+          <Length>3</Length>
+        </Rule>
+        <Rule>
+          <Range>4800000-5999999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
@@ -7737,8 +8061,16 @@
       <Agency>Mali</Agency>
       <Rules>
         <Rule>
-          <Range>0000000-4999999</Range>
+          <Range>0000000-3999999</Range>
           <Length>1</Length>
+        </Rule>
+        <Rule>
+          <Range>4000000-4299999</Range>
+          <Length>2</Length>
+        </Rule>
+        <Rule>
+          <Range>4300000-4999999</Range>
+          <Length>3</Length>
         </Rule>
         <Rule>
           <Range>5000000-7999999</Range>
@@ -8353,19 +8685,19 @@
           <Length>1</Length>
         </Rule>
         <Rule>
-          <Range>1000000-2999999</Range>
+          <Range>1000000-1999999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>3000000-6499999</Range>
+          <Range>2000000-2499999</Range>
+          <Length>3</Length>
+        </Rule>
+        <Rule>
+          <Range>2500000-6699999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>6500000-6999999</Range>
-          <Length>0</Length>
-        </Rule>
-        <Rule>
-          <Range>7000000-9999999</Range>
+          <Range>6700000-9999999</Range>
           <Length>3</Length>
         </Rule>
       </Rules>
@@ -8409,23 +8741,19 @@
       <Agency>Benin</Agency>
       <Rules>
         <Rule>
-          <Range>0000000-3999999</Range>
+          <Range>0000000-4999999</Range>
           <Length>1</Length>
         </Rule>
         <Rule>
-          <Range>4000000-4999999</Range>
-          <Length>0</Length>
-        </Rule>
-        <Rule>
-          <Range>5000000-7699999</Range>
+          <Range>5000000-7999999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>7700000-8649999</Range>
+          <Range>8000000-8449999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>8650000-9999999</Range>
+          <Range>8450000-9999999</Range>
           <Length>3</Length>
         </Rule>
       </Rules>
@@ -8535,11 +8863,11 @@
       <Agency>Luxembourg</Agency>
       <Rules>
         <Rule>
-          <Range>0000000-5499999</Range>
+          <Range>0000000-3999999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>5500000-9999999</Range>
+          <Range>4000000-9999999</Range>
           <Length>3</Length>
         </Rule>
       </Rules>
@@ -8553,11 +8881,11 @@
           <Length>1</Length>
         </Rule>
         <Rule>
-          <Range>1000000-1099999</Range>
+          <Range>1000000-1199999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>1100000-4999999</Range>
+          <Range>1200000-4999999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
@@ -8583,23 +8911,23 @@
       <Agency>Paraguay</Agency>
       <Rules>
         <Rule>
-          <Range>0000000-1999999</Range>
+          <Range>0000000-2999999</Range>
           <Length>1</Length>
         </Rule>
         <Rule>
-          <Range>2000000-4999999</Range>
+          <Range>3000000-3499999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>5000000-7999999</Range>
+          <Range>3500000-7999999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>8000000-8999999</Range>
+          <Range>8000000-8499999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>9000000-9999999</Range>
+          <Range>8500000-9999999</Range>
           <Length>3</Length>
         </Rule>
       </Rules>
@@ -8617,15 +8945,15 @@
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>4500000-5799999</Range>
+          <Range>4500000-6099999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>5800000-9299999</Range>
+          <Range>6100000-9199999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>9300000-9999999</Range>
+          <Range>9200000-9999999</Range>
           <Length>3</Length>
         </Rule>
       </Rules>
@@ -8639,19 +8967,19 @@
           <Length>1</Length>
         </Rule>
         <Rule>
-          <Range>1000000-4999999</Range>
+          <Range>1000000-4899999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>5000000-6099999</Range>
+          <Range>4900000-6099999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>6100000-9599999</Range>
+          <Range>6100000-9549999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>9600000-9999999</Range>
+          <Range>9550000-9999999</Range>
           <Length>3</Length>
         </Rule>
       </Rules>
@@ -8687,12 +9015,8 @@
       <Agency>Mauritius</Agency>
       <Rules>
         <Rule>
-          <Range>0000000-3999999</Range>
+          <Range>0000000-4999999</Range>
           <Length>1</Length>
-        </Rule>
-        <Rule>
-          <Range>4000000-4999999</Range>
-          <Length>0</Length>
         </Rule>
         <Rule>
           <Range>5000000-5499999</Range>
@@ -8743,15 +9067,15 @@
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>5000000-5599999</Range>
+          <Range>5000000-5899999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>5600000-9749999</Range>
+          <Range>5900000-9599999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>9750000-9999999</Range>
+          <Range>9600000-9999999</Range>
           <Length>3</Length>
         </Rule>
       </Rules>
@@ -8769,15 +9093,15 @@
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>4000000-5999999</Range>
+          <Range>4000000-7499999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>6000000-8999999</Range>
+          <Range>7500000-8499999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>9000000-9999999</Range>
+          <Range>8500000-9999999</Range>
           <Length>3</Length>
         </Rule>
       </Rules>
@@ -8795,15 +9119,15 @@
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>4000000-5499999</Range>
+          <Range>4000000-6199999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>5500000-9499999</Range>
+          <Range>6200000-9199999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>9500000-9999999</Range>
+          <Range>9200000-9999999</Range>
           <Length>3</Length>
         </Rule>
       </Rules>
@@ -8857,11 +9181,15 @@
       <Agency>Korea, Republic</Agency>
       <Rules>
         <Rule>
-          <Range>0000000-2399999</Range>
+          <Range>0000000-2199999</Range>
           <Length>2</Length>
         </Rule>
         <Rule>
-          <Range>2400000-2499999</Range>
+          <Range>2200000-2299999</Range>
+          <Length>6</Length>
+        </Rule>
+        <Rule>
+          <Range>2300000-2499999</Range>
           <Length>5</Length>
         </Rule>
         <Rule>
@@ -8967,15 +9295,39 @@
       <Agency>United States</Agency>
       <Rules>
         <Rule>
-          <Range>0000000-1999999</Range>
+          <Range>0000000-0299999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>2000000-2299999</Range>
+          <Range>0300000-0349999</Range>
           <Length>3</Length>
         </Rule>
         <Rule>
-          <Range>2300000-2399999</Range>
+          <Range>0350000-1399999</Range>
+          <Length>0</Length>
+        </Rule>
+        <Rule>
+          <Range>1400000-1599999</Range>
+          <Length>4</Length>
+        </Rule>
+        <Rule>
+          <Range>1600000-1699999</Range>
+          <Length>4</Length>
+        </Rule>
+        <Rule>
+          <Range>1700000-1799999</Range>
+          <Length>4</Length>
+        </Rule>
+        <Rule>
+          <Range>1800000-1949999</Range>
+          <Length>4</Length>
+        </Rule>
+        <Rule>
+          <Range>1950000-1999999</Range>
+          <Length>4</Length>
+        </Rule>
+        <Rule>
+          <Range>2000000-2399999</Range>
           <Length>3</Length>
         </Rule>
         <Rule>
@@ -8987,19 +9339,7 @@
           <Length>4</Length>
         </Rule>
         <Rule>
-          <Range>2800000-2999999</Range>
-          <Length>4</Length>
-        </Rule>
-        <Rule>
-          <Range>3000000-3199999</Range>
-          <Length>4</Length>
-        </Rule>
-        <Rule>
-          <Range>3200000-3499999</Range>
-          <Length>4</Length>
-        </Rule>
-        <Rule>
-          <Range>3500000-8849999</Range>
+          <Range>2800000-8849999</Range>
           <Length>4</Length>
         </Rule>
         <Rule>
@@ -9011,23 +9351,27 @@
           <Length>5</Length>
         </Rule>
         <Rule>
-          <Range>9100000-9499999</Range>
+          <Range>9100000-9449999</Range>
           <Length>0</Length>
+        </Rule>
+        <Rule>
+          <Range>9450000-9499999</Range>
+          <Length>5</Length>
         </Rule>
         <Rule>
           <Range>9500000-9699999</Range>
           <Length>6</Length>
         </Rule>
         <Rule>
-          <Range>9700000-9849999</Range>
+          <Range>9700000-9819999</Range>
           <Length>0</Length>
         </Rule>
         <Rule>
-          <Range>9850000-9899999</Range>
+          <Range>9820000-9849999</Range>
           <Length>7</Length>
         </Rule>
         <Rule>
-          <Range>9900000-9929999</Range>
+          <Range>9850000-9929999</Range>
           <Length>7</Length>
         </Rule>
         <Rule>
@@ -9036,7 +9380,7 @@
         </Rule>
         <Rule>
           <Range>9960000-9984999</Range>
-          <Length>0</Length>
+          <Length>7</Length>
         </Rule>
         <Rule>
           <Range>9985000-9999999</Range>

@@ -119,10 +119,10 @@ Key versions:
 * Unicode::LineBreak 2019.001 (sombok 2.4.0, Unicode **8.0.0**)
 * Text::BibTeX 1.00 (0.91 until biber 2.22)
 * XML::LibXML 2.0210 and XML::LibXSLT 2.003000, using libxml2 2.9.13 and libxslt 1.1.35
-* Business::ISBN 3.012 with Business::ISBN::Data 20260218.001
+* Business::ISBN 3.014 with Business::ISBN::Data 20261128.001 (3.012 / 20260218.001 until bibers 2.24.0; biber 2.24's binaries bundle the newer ones)
 * Lingua::Translit 0.29
 * List::Util 1.70
-* Mozilla::CA 20250602
+* Mozilla::CA 20261204 (20250602 until bibers 2.24.0)
 
 The PAR also bundles 6 dual-life modules in versions newer than perl 5.42.0's core;
 these were pinned to the PAR versions: Scalar-List-Utils 1.70, File-Temp 0.2312,
@@ -277,7 +277,7 @@ These are facts read from the distribution files; they are not legal advice.
   Rona Linke, 2009-2022 Lingua-Systems / Netzum Sorglos Software GmbH. The XML
   transliteration tables (`xml/*.xml`, e.g. `iast_devanagari.xml`) are part of the dist
   and carry no separate licence.
-* **Business-ISBN-Data 20260218.001**: Artistic-2.0 (LICENSE file, META
+* **Business-ISBN-Data 20261128.001** (20260218.001 before): Artistic-2.0 (LICENSE file, META
   `artistic_2`; © brian d foy). `lib/Business/ISBN/RangeMessage.xml` is the
   International ISBN Agency's range file (`<MessageSource>International ISBN
   Agency</MessageSource>`, from isbn-international.org). It has no copyright or licence

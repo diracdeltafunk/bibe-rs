@@ -1,6 +1,6 @@
 #!/usr/bin/env perl
-# Differential vectors for perl_compat::isbn (Business::ISBN 3.012 with
-# Business::ISBN::Data 20260218.001 = data/isbn/RangeMessage.xml,
+# Differential vectors for perl_compat::isbn (Business::ISBN 3.014 with
+# Business::ISBN::Data 20261128.001 = data/isbn/RangeMessage.xml,
 # Business::ISSN 1.008, Business::ISMN 1.205). Deterministic.
 #
 #   vendor/perl/bin/perl tools/oracle/probes/perl-compat/isbn_vectors.pl \
